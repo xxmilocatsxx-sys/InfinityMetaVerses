@@ -83,7 +83,7 @@ registerForm.addEventListener('submit', async event => {
   authError.textContent = '';
   const form = new FormData(registerForm);
   try {
-    const data = await apiRequest('/api/register', { username: form.get('username'), email: form.get('email'), password: form.get('password') });
+    const data = await apiRequest('/api/register', { username: form.get('username'), password: form.get('password') });
     closeAuth();
     showToast(data.user?.username ? 'Welcome to InfinityMetaVerse, ' + data.user.username + '!' : 'Account created successfully!');
     signInButton.textContent = data.user?.username || 'Account';
