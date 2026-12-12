@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b16">
+  <title>InfinityMetaVerse</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">∞</span> InfinityMetaVerse</a>
+    <nav><a href="#discover">Discover</a><a href="#create">Create</a><a href="#avatar">Avatar</a></nav>
+    <button class="button button-small" id="signIn">Sign in</button>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">YOUR WORLD. YOUR ADVENTURE.</p>
+        <h1>Imagine it.<br><span>Build your universe.</span></h1>
+        <p class="intro">Explore experiences, meet friends, and dream up worlds of your own in InfinityMetaVerse.</p>
+        <div class="hero-actions">
+          <a class="button" href="#discover">Explore worlds</a>
+          <a class="button button-ghost" href="#create">Start creating</a>
+        </div>
+        <p class="small-note">An independent community project — not affiliated with Roblox.</p>
+      </div>
+      <div class="hero-art" aria-label="Abstract glowing virtual world artwork">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="planet">∞</div><div class="spark spark-one">✦</div><div class="spark spark-two">✧</div>
+      </div>
+    </section>
+    <section class="section" id="discover">
+      <div class="section-heading">
+        <div><p class="eyebrow">FIND YOUR NEXT ADVENTURE</p><h2>Discover experiences</h2></div>
+        <input id="search" class="search" type="search" placeholder="Search experiences..." aria-label="Search experiences">
+      </div>
+      <div class="filters" id="filters">
+        <button class="filter active" data-filter="all">All</button>
+        <button class="filter" data-filter="adventure">Adventure</button>
+        <button class="filter" data-filter="social">Social</button>
+        <button class="filter" data-filter="obby">Obby</button>
+      </div>
+      <div class="game-grid" id="gameGrid">
+        <article class="game-card" data-category="adventure"><div class="game-art art-purple">✦</div><div class="card-info"><h3>Starfall Islands</h3><p>Explore · Adventure</p><span class="status">Coming soon</span></div></article>
+        <article class="game-card" data-category="social"><div class="game-art art-blue">☁</div><div class="card-info"><h3>Cloud City</h3><p>Hangout · Social</p><span class="status">Coming soon</span></div></article>
+        <article class="game-card" data-category="obby"><div class="game-art art-orange">◇</div><div class="card-info"><h3>Neon Tower</h3><p>Platformer · Obby</p><span class="status">Coming soon</span></div></article>
+      </div>
+      <p class="empty-state" id="emptyState" hidden>No experiences match your search.</p>
+    </section>
+    <section class="feature-grid">
+      <article class="feature" id="create"><div class="feature-icon">🛠️</div><p class="eyebrow">CREATOR STUDIO</p><h2>Make something amazing</h2><p>Creation tools are part of the roadmap. Build your own worlds and share them with the community when they are ready.</p></article>
+      <article class="feature" id="avatar"><div class="feature-icon">✧</div><p class="eyebrow">MAKE IT YOURS</p><h2>Your avatar, your style</h2><p>Avatar customization and a community item shop are planned for a future update.</p></article>
+    </section>
+    <section class="roadmap"><p class="eyebrow">THE JOURNEY STARTS HERE</p><h2>Built one step at a time.</h2><p>InfinityMetaVerse is an early prototype. Accounts, multiplayer, game creation, and virtual currency are not available yet.</p></section>
+  </main>
+  <footer><a class="brand" href="#"><span class="brand-mark">∞</span> InfinityMetaVerse</a><p>Made for imagination. Built by the community.</p></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
