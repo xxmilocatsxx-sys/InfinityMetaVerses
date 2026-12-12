@@ -26,10 +26,9 @@ function setAuthMode(mode) {
   authTitle.textContent = registering ? 'Create account' : 'Sign in';
   authMessage.textContent = registering ? 'Create your InfinityMetaVerse account.' : 'Sign in to your InfinityMetaVerse account.';
   authSwitch.innerHTML = registering
-    ? 'Already have an account? <button type="button" id="showLogin">Sign in</button>'
-    : 'New here? <button type="button" id="showRegister">Create an account</button>';
+    ? 'Already have an account? <button type="button" data-auth-mode="login">Sign in</button>'
+    : 'New here? <button type="button" data-auth-mode="register">Create an account</button>';
   authError.textContent = '';
-  document.getElementById(registering ? 'showLogin' : 'showRegister').addEventListener('click', () => setAuthMode(registering ? 'login' : 'register'));
 }
 
 function openAuth(mode = 'login') {
@@ -41,10 +40,28 @@ function closeAuth() {
   authPanel.hidden = true;
   document.body.classList.remove('auth-open');
 }
-document.getElementById('closeAuth').addEventListener('click', closeAuth);
-authPanel.addEventListener('click', event => { if (event.target === authPanel) closeAuth(); });
-document.addEventListener('keydown', event => { if (event.key === 'Escape') closeAuth(); });
-signInButton.addEventListener('click', () => openAuth('login'));
+
+document.addEventListener('click', event => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  if (target.closest('#signIn')) {
+    openAuth('login');
+    return;
+  }
+  const modeButton = target.closest('[data-auth-mode]');
+  if (modeButton) {
+    setAuthMode(modeButton.dataset.authMode);
+    return;
+  }
+  if (target.closest('#closeAuth')) {
+    closeAuth();
+    return;
+  }
+  if (target === authPanel) closeAuth();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeAuth();
+});
 
 async function apiRequest(path, body) {
   const response = await fetch(API + path, {
