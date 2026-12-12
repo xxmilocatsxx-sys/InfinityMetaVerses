@@ -111,14 +111,11 @@ export default {
     if (request.method === "POST" && url.pathname === "/api/register") {
       const body = await bodyJson(request);
       const username = String(body?.username || "").trim();
-      const email = String(body?.email || "").trim().toLowerCase();
+      const email = username.toLowerCase() + "@accounts.infinitymetaverse.invalid";
       const password = String(body?.password || "");
 
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
         return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-        return json({ error: "Enter a valid email address." }, 400, headers);
       }
       if (password.length < 10 || password.length > 128) {
         return json({ error: "Password must be between 10 and 128 characters." }, 400, headers);
