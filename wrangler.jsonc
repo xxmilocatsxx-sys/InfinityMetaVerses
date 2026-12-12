@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "infinitymetaverse-api",
+  "main": "api/worker.js",
+  "compatibility_date": "2026-12-12",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "infinitymetaverse-db",
+      "database_id": "06ef58d5-c216-4f04-8a3e-bc9ad9b7ac00"
+    }
+  ]
+}
