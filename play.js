@@ -14,6 +14,8 @@ for(let i=0;i<45;i++){const cloud=new THREE.Group();const x=(Math.random()-.5)*1
 // Trees and crystal landmarks
 function tree(x,z){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,1.7,7),mat(0x80583c));trunk.position.set(x,1,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.15,2.5,7),mat(0x267d67));crown.position.set(x,2.9,z);scene.add(crown)}
 tree(-4,2);tree(4,-3);tree(-15,-10);tree(12,-19);
+// Floating stepping-stone trail links the home island to the distant portal.
+const trailMat=mat(0x8296a8);for(let i=0;i<12;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(2.7,.32,2.1),trailMat);step.position.set(Math.sin(i*.8)*.8,-.48,-7-i*2.15);step.rotation.y=Math.sin(i)*.12;step.castShadow=true;scene.add(step)}
 const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(1.15),new THREE.MeshStandardMaterial({color:0x77eaff,emissive:0x1989b9,emissiveIntensity:1.5,metalness:.2,roughness:.2}));crystal.position.set(13,6,-18);scene.add(crystal);
 const portal=new THREE.Mesh(new THREE.TorusGeometry(1.7,.18,12,48),portalMat);portal.position.set(2,2,-34);scene.add(portal);const portalCore=new THREE.Mesh(new THREE.CircleGeometry(1.48,40),new THREE.MeshBasicMaterial({color:0x4bcbef,transparent:true,opacity:.22,side:THREE.DoubleSide}));portalCore.position.set(2,2,-34);scene.add(portalCore);
 // Original simple player avatar
