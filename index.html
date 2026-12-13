@@ -9,7 +9,7 @@
 <header class="topbar">
 <a class="brand" href="#"><span class="brand-mark">∞</span><span>InfinityMetaVerse</span></a>
 <div class="top-search"><span>⌕</span><input id="search" type="search" placeholder="Search games and experiences..." aria-label="Search experiences"></div>
-<div class="top-actions"><a class="create-link" href="#create">＋ Create</a><button class="button button-small" id="signIn" type="button">Sign in</button></div>
+<div class="top-actions"><a class="create-link" href="create-account.html">＋ Create account</a><a class="button button-small" id="signIn" href="login.html">Log in</a></div>
 </header>
 <div class="page-layout">
 <aside class="sidebar">
@@ -45,12 +45,6 @@
 </section>
 <footer><a class="brand" href="#"><span class="brand-mark">∞</span> InfinityMetaVerse</a><p>Made for imagination. Built by the community.</p></footer>
 </main></div>
-<section class="auth-backdrop" id="authPanel" hidden aria-labelledby="authTitle"><div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-<button class="auth-close" id="closeAuth" type="button" aria-label="Close">×</button><p class="eyebrow">WELCOME TO YOUR UNIVERSE</p><h2 id="authTitle">Sign in</h2><p class="auth-message" id="authMessage">Sign in to your InfinityMetaVerse account.</p>
-<form id="loginForm"><label>Username or email<input name="identifier" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button auth-submit" type="submit">Sign in</button></form>
-<form id="registerForm" hidden><label>Username<input name="username" autocomplete="username" minlength="3" maxlength="20" required></label><label>Password<input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label><button class="button auth-submit" type="submit">Create account</button></form>
-<p class="auth-switch" id="authSwitch">New here? <button type="button" data-auth-mode="register">Create an account</button></p><p class="auth-error" id="authError" role="alert"></p>
-</div></section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js?v=20261213-2"></script><script src="auth.js?v=20261213-2"></script>
 </body></html>
