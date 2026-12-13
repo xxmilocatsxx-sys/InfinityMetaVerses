@@ -84,3 +84,12 @@ body.discover-page{background:#f2f4f7;color:#232a35;font-family:Arial,Helvetica,
 .discover-page,.discover-page *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .discover-page input,.discover-page textarea,.discover-page [contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .discover-page img,.discover-page a{-webkit-user-drag:none}
+
+/* Separate full-page account screens */
+.auth-page{min-height:100vh;background:#f2f4f7}
+.auth-page-main{min-height:calc(100vh - 64px);display:grid;place-items:center;padding:30px 16px}
+.auth-standalone{width:min(100%,430px);padding:32px;background:#fff;border:1px solid #dfe3e8;border-radius:12px;box-shadow:0 8px 30px #17203312}
+.auth-standalone h2{font-size:30px;color:#252d39;margin:8px 0}
+.auth-standalone .auth-switch a{color:#2454e8;font-weight:700;text-decoration:none}
+.auth-standalone .auth-switch a:hover{text-decoration:underline}
+@media(max-width:600px){.auth-page-main{min-height:calc(100vh - 60px)}.auth-standalone{padding:25px 20px}}
