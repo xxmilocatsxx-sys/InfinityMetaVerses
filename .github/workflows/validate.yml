@@ -1,0 +1,44 @@
+name: Validate InfinityMetaVerse
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check auth.js
+          node --input-type=module --check < api/worker.js
+          node --input-type=module --check < play.js
+      - name: Check required site files
+        run: |
+          test -f index.html
+          test -f style.css
+          test -f play.html
+          test -f play.css
+          test -f play.js
+      - name: Validate D1 migration against existing auth tables
+        run: |
+          python - <<'PY'
+          import sqlite3
+          db = sqlite3.connect(":memory:")
+          db.execute("PRAGMA foreign_keys = ON")
+          db.executescript("""
+          CREATE TABLE users (id TEXT PRIMARY KEY, username TEXT UNIQUE, email TEXT UNIQUE, password_hash TEXT);
+          CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id TEXT, expires_at INTEGER);
+          """)
+          with open("migrations/0001_platform.sql", encoding="utf-8") as f:
+              db.executescript(f.read())
+          expected = {"profiles", "games", "friendships", "avatar_items", "inventory"}
+          actual = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+          assert expected <= actual, (expected - actual)
+          print("D1 migration validated.")
+          PY
