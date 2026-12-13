@@ -1,6 +1,42 @@
 (() => {
   'use strict';
   const API = 'https://infinitymetaverse-api.xxmilocatsxx.workers.dev';
+  const page = document.body.dataset.authPage;
+  if (page === 'login' || page === 'register') {
+    const form = document.getElementById(page === 'login' ? 'loginForm' : 'registerForm');
+    const error = document.getElementById('authError');
+    if (!form || !error) return;
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      error.textContent = '';
+      const values = new FormData(form);
+      const payload = page === 'login'
+        ? { identifier: values.get('identifier'), password: values.get('password') }
+        : { username: values.get('username'), password: values.get('password') };
+      try {
+        const response = await fetch(API + (page === 'login' ? '/api/login' : '/api/register'), {
+          method: 'POST', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || data.message || 'Please try again.');
+        form.reset();
+        window.location.href = 'index.html';
+      } catch (err) {
+        error.textContent = err.message || 'Something went wrong. Please try again.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return;
+  }
+})();
+(() => {
+  'use strict';
+  const API = 'https://infinitymetaverse-api.xxmilocatsxx.workers.dev';
   const byId = id => document.getElementById(id);
   const panel = byId('authPanel');
   const loginForm = byId('loginForm');
