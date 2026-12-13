@@ -183,6 +183,105 @@ export default {
       });
     }
 
+    if (request.method === "GET" && url.pathname === "/api/games") {
+      const result = await env.DB.prepare(
+        "SELECT id, title, description, category, thumbnail_url, launch_path, created_at FROM games WHERE visibility = 'public' ORDER BY created_at DESC LIMIT 50"
+      ).all();
+      return json({ games: result.results || [] }, 200, headers);
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/games") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to publish a game." }, 401, headers);
+      const body = await bodyJson(request);
+      const title = String(body?.title || "").trim();
+      const description = String(body?.description || "").trim();
+      const category = String(body?.category || "adventure").toLowerCase();
+      const visibility = String(body?.visibility || "public").toLowerCase();
+      const launchPath = String(body?.launch_path || "").trim();
+      if (title.length < 3 || title.length > 50) return json({ error: "Game title must be 3–50 characters." }, 400, headers);
+      if (description.length > 500) return json({ error: "Description must be 500 characters or fewer." }, 400, headers);
+      if (!["adventure", "social", "obby", "roleplay", "simulator", "other"].includes(category)) {
+        return json({ error: "Choose a valid game category." }, 400, headers);
+      }
+      if (!["public", "private", "unlisted"].includes(visibility)) return json({ error: "Choose a valid visibility setting." }, 400, headers);
+      if (launchPath && (!/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.html$/.test(launchPath) || launchPath.includes(".."))) {
+        return json({ error: "Game launch path must be a relative HTML page in this platform." }, 400, headers);
+      }
+      const id = randomHex(16);
+      await env.DB.prepare(
+        "INSERT INTO games (id, creator_id, title, description, category, launch_path, visibility) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      ).bind(id, user.id, title, description, category, launchPath || null, visibility).run();
+      return json({ ok: true, game: { id, title, description, category, launch_path: launchPath || null, visibility } }, 201, headers);
+    }
+
+    if (url.pathname === "/api/profile" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to view your profile." }, 401, headers);
+      await env.DB.prepare("INSERT OR IGNORE INTO profiles (user_id) VALUES (?)").bind(user.id).run();
+      const profile = await env.DB.prepare(
+        "SELECT display_name, description, avatar_color, created_at FROM profiles WHERE user_id = ? LIMIT 1"
+      ).bind(user.id).first();
+      return json({ user: { id: user.id, username: user.username }, profile }, 200, headers);
+    }
+
+    if (url.pathname === "/api/profile" && request.method === "PUT") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to edit your profile." }, 401, headers);
+      const body = await bodyJson(request);
+      const displayName = String(body?.display_name || "").trim();
+      const description = String(body?.description || "").trim();
+      const avatarColor = String(body?.avatar_color || "#7657d9");
+      if (displayName.length > 24) return json({ error: "Display name must be 24 characters or fewer." }, 400, headers);
+      if (description.length > 160) return json({ error: "Profile description must be 160 characters or fewer." }, 400, headers);
+      if (!/^#[0-9a-fA-F]{6}$/.test(avatarColor)) return json({ error: "Choose a valid avatar color." }, 400, headers);
+      await env.DB.prepare(
+        "INSERT INTO profiles (user_id, display_name, description, avatar_color, updated_at) VALUES (?, ?, ?, ?, unixepoch()) ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, description = excluded.description, avatar_color = excluded.avatar_color, updated_at = unixepoch()"
+      ).bind(user.id, displayName || null, description, avatarColor).run();
+      return json({ ok: true, profile: { display_name: displayName || null, description, avatar_color: avatarColor } }, 200, headers);
+    }
+
+    if (url.pathname === "/api/friends" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to view friends." }, 401, headers);
+      const result = await env.DB.prepare(
+        "SELECT f.requester_id, f.addressee_id, f.status, u.username AS other_username FROM friendships f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status <> 'blocked' ORDER BY f.created_at DESC LIMIT 100"
+      ).bind(user.id, user.id, user.id).all();
+      return json({ friends: result.results || [] }, 200, headers);
+    }
+
+    if (url.pathname === "/api/friends/request" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to add friends." }, 401, headers);
+      const body = await bodyJson(request);
+      const username = String(body?.username || "").trim();
+      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Enter a valid username." }, 400, headers);
+      const target = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = lower(?) LIMIT 1").bind(username).first();
+      if (!target) return json({ error: "No account found with that username." }, 404, headers);
+      if (target.id === user.id) return json({ error: "You cannot add yourself." }, 400, headers);
+      try {
+        await env.DB.prepare(
+          "INSERT INTO friendships (requester_id, addressee_id, status) VALUES (?, ?, 'pending')"
+        ).bind(user.id, target.id).run();
+      } catch {
+        return json({ error: "A friend request already exists or this connection is unavailable." }, 409, headers);
+      }
+      return json({ ok: true }, 201, headers);
+    }
+
+    if (url.pathname === "/api/friends/accept" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to accept friend requests." }, 401, headers);
+      const body = await bodyJson(request);
+      const requesterId = String(body?.requester_id || "");
+      if (!requesterId || requesterId.length > 64) return json({ error: "Invalid friend request." }, 400, headers);
+      const result = await env.DB.prepare(
+        "UPDATE friendships SET status = 'accepted' WHERE requester_id = ? AND addressee_id = ? AND status = 'pending'"
+      ).bind(requesterId, user.id).run();
+      if (!result.meta?.changes) return json({ error: "That pending request was not found." }, 404, headers);
+      return json({ ok: true }, 200, headers);
+    }
+
     return json({ error: "Not found" }, 404, headers);
   }
 };
