@@ -78,3 +78,9 @@ body.discover-page{background:#f2f4f7;color:#232a35;font-family:Arial,Helvetica,
 .discover-page .toast{background:#fff;color:#252d39;border:1px solid #dfe3e8;box-shadow:0 5px 20px #17203320}
 @media(max-width:850px){.discover-page .page-layout{grid-template-columns:68px minmax(0,1fr)}}
 @media(max-width:600px){.discover-page .topbar{height:60px}.discover-page .brand{font-size:13px}.discover-page .page-layout{grid-template-columns:48px minmax(0,1fr)}.discover-page .sidebar{top:60px;height:calc(100vh - 60px)}.discover-page .featured-banner{border-radius:10px}.discover-page .banner-copy h2{font-size:26px}.discover-page .game-grid{grid-template-columns:1fr}.discover-page .game-art{aspect-ratio:16/9}.discover-page .section-heading h2{font-size:20px}}
+
+
+/* Roblox-like touch behavior: prevent long-press text selection/copy menus */
+.discover-page,.discover-page *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.discover-page input,.discover-page textarea,.discover-page [contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.discover-page img,.discover-page a{-webkit-user-drag:none}
