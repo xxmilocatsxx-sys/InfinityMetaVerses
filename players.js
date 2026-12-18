@@ -63,7 +63,7 @@
     event.preventDefault();
     loadPlayers(queryInput.value.trim());
   });
-  const username = new URLSearchParams(location.search).get('username');
+  api('/api/me').catch(() => {});\n  window.setInterval(() => api('/api/me').catch(() => {}), 120000);\n  const username = new URLSearchParams(location.search).get('username');
   if (username) loadProfile(username);
   else loadPlayers();
 })();
