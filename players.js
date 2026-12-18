@@ -1,0 +1,69 @@
+(() => {
+  'use strict';
+  const API = 'https://infinitymetaverse-api.xxmilocatsxx.workers.dev';
+  const grid = document.getElementById('playersGrid');
+  const status = document.getElementById('playersStatus');
+  const form = document.getElementById('playerSearch');
+  const queryInput = document.getElementById('playerQuery');
+  const directory = document.getElementById('directoryView');
+  const profileView = document.getElementById('profileView');
+
+  async function api(path) {
+    const response = await fetch(API + path, { credentials: 'include' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Could not load players.');
+    return data;
+  }
+  function avatar(player, large = false) {
+    const name = player.display_name || player.username;
+    return '<div class="player-avatar" style="background:' + safeColor(player.avatar_color) + '">' +
+      escapeHtml(name.slice(0, 1).toUpperCase()) + '</div>';
+  }
+  function safeColor(value) {
+    return /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#7657d9';
+  }
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  }
+  async function loadPlayers(query = '') {
+    status.textContent = 'Loading players...';
+    grid.innerHTML = '';
+    try {
+      const data = await api('/api/players?q=' + encodeURIComponent(query));
+      const players = data.players || [];
+      status.textContent = players.length ? players.length + ' player' + (players.length === 1 ? '' : 's') + ' found' : 'No players found yet.';
+      grid.innerHTML = players.map(player =>
+        '<a class="player-card" href="players.html?username=' + encodeURIComponent(player.username) + '">' +
+          avatar(player) + '<div class="player-meta"><strong>' + escapeHtml(player.display_name || player.username) + '</strong>' +
+          '<span>@' + escapeHtml(player.username) + '</span><span class="presence ' + (player.is_online ? 'online' : '') + '">' +
+          (player.is_online ? 'Online' : 'Offline') + '</span></div></a>'
+      ).join('');
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+  async function loadProfile(username) {
+    directory.hidden = true;
+    profileView.hidden = false;
+    profileView.innerHTML = '<p class="players-status">Loading player profile...</p>';
+    try {
+      const data = await api('/api/players/' + encodeURIComponent(username));
+      const player = data.player;
+      profileView.innerHTML = '<section class="player-profile">' + avatar(player, true) +
+        '<h2>' + escapeHtml(player.display_name || player.username) + '</h2>' +
+        '<p>@' + escapeHtml(player.username) + '</p>' +
+        '<p class="presence ' + (player.is_online ? 'online' : '') + '">' + (player.is_online ? 'Online' : 'Offline') + '</p>' +
+        '<p>' + (player.description ? escapeHtml(player.description) : 'This player has not written an About Me yet.') + '</p>' +
+        '<a class="back-link" href="players.html">← All players</a></section>';
+    } catch (error) {
+      profileView.innerHTML = '<section class="player-profile"><p>' + escapeHtml(error.message) + '</p><a class="back-link" href="players.html">← All players</a></section>';
+    }
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    loadPlayers(queryInput.value.trim());
+  });
+  const username = new URLSearchParams(location.search).get('username');
+  if (username) loadProfile(username);
+  else loadPlayers();
+})();
