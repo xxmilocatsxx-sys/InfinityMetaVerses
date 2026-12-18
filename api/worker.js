@@ -10,6 +10,7 @@ function isAllowedOrigin(origin) {
     const url = new URL(origin);
     if (url.protocol !== "https:" || url.origin !== origin) return false;
     return ALLOWED_ORIGINS.has(origin) ||
+      /^(?:[a-z0-9-]+\.)*infinitymetaverse(?:s)?\.pages\.dev$/i.test(url.hostname) ||
       /^infinitymetaverse(?:s)?-[a-z0-9-]+\.pages\.dev$/i.test(url.hostname);
   } catch {
     return false;
