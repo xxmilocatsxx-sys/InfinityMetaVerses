@@ -1,4 +1,20 @@
-const ALLOWED_ORIGIN = "https://infinitymetaverse.xxmilocatsxx.workers.dev";
+const ALLOWED_ORIGINS = new Set([
+  "https://infinitymetaverse.xxmilocatsxx.workers.dev",
+  "https://infinitymetaverse.pages.dev",
+  "https://infinitymetaverses.pages.dev"
+]);
+
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== "https:" || url.origin !== origin) return false;
+    return ALLOWED_ORIGINS.has(origin) ||
+      /^infinitymetaverse(?:s)?-[a-z0-9-]+\.pages\.dev$/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
 const PBKDF2_ITERATIONS = 310000;
 
@@ -10,12 +26,13 @@ function json(data, status = 200, headers = {}) {
 }
 
 function cors(origin) {
-  if (origin !== ALLOWED_ORIGIN) return {};
+  if (!isAllowedOrigin(origin)) return {};
   return {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+    "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Headers": "Content-Type",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+    "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
 }
@@ -93,7 +110,7 @@ export default {
     const headers = cors(origin);
 
     if (request.method === "OPTIONS") {
-      if (origin !== ALLOWED_ORIGIN) return new Response(null, { status: 403 });
+      if (!isAllowedOrigin(origin)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers });
     }
 
@@ -106,7 +123,7 @@ export default {
     }
 
     if (!env.DB) return json({ error: "Database is not configured." }, 500, headers);
-    if (origin !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed." }, 403);
+    if (!isAllowedOrigin(origin)) return json({ error: "Origin not allowed." }, 403);
 
     if (request.method === "POST" && url.pathname === "/api/register") {
       const body = await bodyJson(request);
