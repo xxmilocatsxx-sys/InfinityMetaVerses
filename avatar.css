@@ -4,3 +4,5 @@
 #avatarCanvas:active{cursor:grabbing}
 .preview-stage:after{pointer-events:none}
 @media(max-width:700px){#avatarCanvas{height:340px}}
+
+.avatar-actions{display:flex;gap:10px;flex-wrap:wrap}.avatar-actions .button{flex:1;min-width:130px}.avatar-actions .avatar-reset{background:#eef1f5;color:#303b4b;border:1px solid #d8dee7;box-shadow:none}.avatar-controls select{min-height:42px}
