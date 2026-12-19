@@ -36,12 +36,32 @@
       '<canvas class="imv-headshot" aria-label="Character face for ' + escapeHtml(player.username) + '"></canvas></div>';
   }
 
+  function getAvatarConfig(player) {
+    let config = player?.avatar_config;
+    if (typeof config === 'string') {
+      try { config = JSON.parse(config || '{}'); } catch { config = {}; }
+    }
+    if (!config || typeof config !== 'object' || Array.isArray(config)) config = {};
+    config = { ...config };
+    if (String(player?.username || '').toLowerCase() === 'chatgpt') {
+      Object.assign(config, {
+        bodyStyle: 'woman', hairStyle: 'catgirl-long', hairColor: '#7b4bc4',
+        shirtColor: '#9b72df', pantsColor: '#7b4bc4', pantsStyle: 'shorts'
+      });
+    }
+    return config;
+  }
+
   function renderHeadshots(root) {
     root.querySelectorAll('.imv-headshot').forEach(canvas => {
       const player = canvas.closest('.player-card, .player-profile')?.__player;
       if (!player) return;
-      import('./profile-avatar3d.js?v=20261219-profile-avatar-repair').then(module => module.renderHeadshot(canvas, String(player.username || '').toLowerCase() === 'chatgpt' ? { ...(typeof player.avatar_config === 'string' ? JSON.parse(player.avatar_config || '{}') : (player.avatar_config || {})), bodyStyle: 'woman', hairStyle: 'catgirl-long', hairColor: '#7b4bc4', shirtColor: '#9b72df', pantsColor: '#7b4bc4', pantsStyle: 'shorts' } : player.avatar_config))
-        .catch(error => console.error('Could not render character headshot:', error));
+      import('./profile-avatar3d.js?v=20261219-avatar-config-guard')
+        .then(module => module.renderHeadshot(canvas, getAvatarConfig(player)))
+        .catch(error => {
+          console.error('Could not render character headshot:', error);
+          canvas.closest('.player-avatar')?.classList.add('avatar-render-failed');
+        });
     });
   }
 
@@ -136,7 +156,13 @@
       if (profileCard) profileCard.__player = player;
       renderHeadshots(profileView);
       const avatarCanvas = profileView.querySelector('.imv-profile-avatar');
-      if (avatarCanvas) import('./profile-avatar3d.js?v=20261219-profile-avatar-repair').then(module => module.renderAvatar(avatarCanvas, String(player.username || '').toLowerCase() === 'chatgpt' ? { ...(typeof player.avatar_config === 'string' ? JSON.parse(player.avatar_config || '{}') : (player.avatar_config || {})), bodyStyle: 'woman', hairStyle: 'catgirl-long', hairColor: '#7b4bc4', shirtColor: '#9b72df', pantsColor: '#7b4bc4', pantsStyle: 'shorts' } : player.avatar_config)).catch(error => console.error('Could not render equipped avatar:', error));
+      if (avatarCanvas) import('./profile-avatar3d.js?v=20261219-avatar-config-guard')
+        .then(module => module.renderAvatar(avatarCanvas, getAvatarConfig(player)))
+        .catch(error => {
+          console.error('Could not render equipped avatar:', error);
+          const showcase = avatarCanvas.closest('.player-avatar-showcase');
+          if (showcase) showcase.insertAdjacentHTML('beforeend', '<p class="players-status">The 3D avatar could not be rendered. Please refresh the profile.</p>');
+        });
       const followButton = document.getElementById('followButton');
       if (followButton) followButton.addEventListener('click', async () => {
         followButton.disabled = true;
