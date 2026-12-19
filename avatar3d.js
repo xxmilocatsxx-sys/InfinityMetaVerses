@@ -1,5 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { RoundedBoxGeometry } from 'https://esm.sh/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { createAvatar } from './avatar-rig.js';
 (() => {
 'use strict';
 const canvas=document.getElementById('avatarCanvas');
@@ -123,50 +123,7 @@ function addClothingDetails(parent,shirtStyle,pantsStyle,shirtColor,pantsColor,b
 }
 function build(){
  avatar.clear();
- const skin=mat(controls.skinColor.value),shirt=mat(controls.shirtColor.value),pants=mat(controls.pantsColor.value),hair=mat(controls.hairColor.value),shoe=mat('#263142'),eye=mat('#202b3a'),gold=mat('#f5c542',.35,.55);
- const woman=controls.bodyStyle.value==='woman';
- const shirtStyle=controls.clothingStyle.value,pantsStyle=controls.pantsStyle.value;
- // Classic Roblox proportions, with an optional purchased articulated body.
- box(avatar,.82,.92,.42,0,1.53,0,shirt);
- box(avatar,.72,.72,.68,0,2.42,0,skin);
- box(avatar,.78,.12,.72,0,2.78,0,hair);
- for(const x of [-.16,.16])box(avatar,.07,.09,.025,x,2.48,.347,eye);
- const smile=mat('#985c55');box(avatar,.16,.025,.02,0,2.28,.35,smile);
- const legW=woman?.34:.32;
- if(bodyDetail==='detailed'){
-   box(avatar,.88,.48,.44,0,1.72,0,shirt);
-   box(avatar,.72,.32,.4,0,1.34,0,shirt);
-   for(const side of [-1,1]){
-     box(avatar,.29,.48,.32,side*.59,1.78,0,shirt);
-     box(avatar,.25,.43,.3,side*.59,1.32,0,skin);
-     box(avatar,.27,.2,.29,side*.59,1.02,.01,skin);
-     box(avatar,legW,.43,.36,side*.2,.7,0,pantsStyle==='shorts'?skin:pants);
-     box(avatar,legW,.43,.35,side*.2,.27,0,pantsStyle==='shorts'?skin:pants);
-     box(avatar,.36,.2,.5,side*.2,.08,.07,shoe);
-   }
-   box(avatar,.22,.16,.44,0,1.10,0,pants);
-   box(avatar,.12,.12,.025,0,1.94,.23,mat('#ffffff'));
- }else{
-   box(avatar,.27,.92,.3,-.59,1.52,0,skin);box(avatar,.27,.92,.3,.59,1.52,0,skin);
-   sphere(avatar,.14,-.43,2.4,0,skin);sphere(avatar,.14,.43,2.4,0,skin);box(avatar,.16,.1,.12,0,2.38,.37,skin);
-   box(avatar,legW,.88,.34,-.2,.48,0,pantsStyle==='shorts'?skin:pants);box(avatar,legW,.88,.34,.2,.48,0,pantsStyle==='shorts'?skin:pants);
-   box(avatar,.34,.22,.48,-.2,.12,.06,shoe);box(avatar,.34,.22,.48,.2,.12,.06,shoe);
-   box(avatar,.3,.12,.025,0,1.94,.218,mat('#ffffff'));
- }
- addClothingDetails(avatar,shirtStyle,pantsStyle,controls.shirtColor.value,controls.pantsColor.value,(w,h,d,x,y,z,m)=>box(avatar,w,h,d,x,y,z,m),color=>mat(color));
- // Detailed layered hair, including curls, braids and long back layers.
- addDetailedHair(avatar,controls.hairStyle.value,hair,(w,h,d,x,y,z,m)=>box(avatar,w,h,d,x,y,z,m),(r,x,y,z,m,sx=1,sy=1,sz=1)=>sphere(avatar,r,x,y,z,m,sx,sy,sz));
- // Optional headwear/accessories.
- const accessory=controls.accessory.value;
- if(accessory==='cap'){
-  box(avatar,.84,.14,.8,0,2.9,-.02,mat('#e34c4c'));box(avatar,.72,.06,.42,0,2.82,.34,mat('#e34c4c'));
- }else if(accessory==='crown'){
-  const crownMat=gold;box(avatar,.76,.13,.64,0,2.88,0,crownMat);
-  for(let i=0;i<5;i++){const point=new THREE.Mesh(new THREE.ConeGeometry(.09,.25,4),crownMat);point.position.set(-.3+i*.15,3.07,0);avatar.add(point);}
- }else if(accessory==='headphones'){
-  const band=new THREE.Mesh(new THREE.TorusGeometry(.43,.055,8,24,Math.PI),mat('#303847'));band.position.set(0,2.55,0);band.rotation.z=Math.PI;avatar.add(band);
-  box(avatar,.16,.35,.16,-.43,2.48,0,mat('#303847'));box(avatar,.16,.35,.16,.43,2.48,0,mat('#303847'));
- }
+ avatar.add(createAvatar(getSettings()));
 }
 function getSettings(){return {...Object.fromEntries(ids.map(id=>[id,controls[id].value])),bodyDetail};}
 function applySettings(data){for(const id of ids)if(data&&typeof data[id]==='string'&&controls[id].querySelector('option[value="'+CSS.escape(data[id])+'"]'))controls[id].value=data[id];bodyDetail=data?.bodyDetail==='detailed'?'detailed':'classic';build();}
