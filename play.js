@@ -18,8 +18,48 @@ tree(-4,2);tree(4,-3);tree(-15,-10);tree(12,-19);
 const trailMat=mat(0x8296a8);for(let i=0;i<12;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(2.7,.32,2.1),trailMat);step.position.set(Math.sin(i*.8)*.8,-.48,-7-i*2.15);step.rotation.y=Math.sin(i)*.12;step.castShadow=true;scene.add(step)}
 const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(1.15),new THREE.MeshStandardMaterial({color:0x77eaff,emissive:0x1989b9,emissiveIntensity:1.5,metalness:.2,roughness:.2}));crystal.position.set(13,6,-18);scene.add(crystal);
 const portal=new THREE.Mesh(new THREE.TorusGeometry(1.7,.18,12,48),portalMat);portal.position.set(2,2,-34);scene.add(portal);const portalCore=new THREE.Mesh(new THREE.CircleGeometry(1.48,40),new THREE.MeshBasicMaterial({color:0x4bcbef,transparent:true,opacity:.22,side:THREE.DoubleSide}));portalCore.position.set(2,2,-34);scene.add(portalCore);
-// Original simple player avatar
-const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),mat(0x7657d9));body.position.y=1.05;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.39,18,14),mat(0xffd2b5));head.position.y=1.95;head.castShadow=true;player.add(head);const eyeMat=mat(0x18243a);for(const x of [-.14,.14]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),eyeMat);eye.position.set(x,2,-.34);player.add(eye)}const footMat=mat(0x26334d);for(const x of [-.23,.23]){const foot=new THREE.Mesh(new THREE.BoxGeometry(.3,.38,.42),footMat);foot.position.set(x,.22,0);player.add(foot)}player.position.set(0,0,0);scene.add(player);
+// Roblox-style player character, built from the signed-in player's saved avatar.
+const player=new THREE.Group();let body;
+scene.add(player);
+function makePlayerAvatar(rawConfig={}) {
+  while(player.children.length) { const child=player.children.pop(); child.geometry?.dispose(); }
+  let c=rawConfig||{}; if(typeof c==='string'){try{c=JSON.parse(c)}catch{c={}}}
+  const pick=(k,d)=>typeof c[k]==='string'&&c[k].length<32?c[k]:d;
+  const skin=mat(pick('skinColor','#f2c6a0')),shirt=mat(pick('shirtColor','#335fff')),pants=mat(pick('pantsColor','#26364f')),hair=mat(pick('hairColor','#38251f')),shoe=mat('#263142'),dark=mat('#202b3a');
+  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;player.add(o);return o};
+  // Classic blocky Roblox proportions.
+  body=box(.92,1.05,.48,0,1.48,0,shirt);
+  box(.72,.72,.68,0,2.42,0,skin);
+  box(.34,.08,.035,-.16,2.48,.35,dark);box(.34,.08,.035,.16,2.48,.35,dark);
+  box(.25,.035,.025,0,2.28,.355,mat('#985c55'));
+  box(.27,.92,.3,-.61,1.52,0,skin);box(.27,.92,.3,.61,1.52,0,skin);
+  box(.32,.88,.34,-.22,.48,0,pants);box(.32,.88,.34,.22,.48,0,pants);
+  box(.35,.22,.48,-.22,.12,.06,shoe);box(.35,.22,.48,.22,.12,.06,shoe);
+  const style=pick('hairStyle','short');
+  if(style==='long'){box(.78,.18,.74,0,2.76,0,hair);box(.78,1.62,.2,0,1.91,-.31,hair);box(.16,1.62,.22,-.38,1.91,-.12,hair);box(.16,1.62,.22,.38,1.91,-.12,hair);}
+  else if(style==='spiky'){for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.14,.42,5),hair);p.position.set(-.28+i*.14,2.98,(i%2)*.12-.04);player.add(p)}}
+  else if(style==='ponytail'){box(.78,.15,.72,0,2.77,0,hair);box(.13,.48,.15,.38,2.48,-.28,hair)}
+  else if(style==='buns'){box(.78,.14,.72,0,2.77,0,hair);for(const x of [-.38,.38]){const bun=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),hair);bun.position.set(x,2.83,0);player.add(bun)}}
+  else {box(.78,.15,.72,0,2.77,0,hair);box(.12,.2,.7,-.34,2.68,.02,hair)}
+  const accessory=pick('accessory','none');
+  if(accessory==='cap'){box(.84,.14,.8,0,2.9,-.02,mat('#e34c4c'));box(.72,.06,.42,0,2.82,.34,mat('#e34c4c'))}
+  else if(accessory==='crown'){const gold=mat('#f5c542');box(.76,.13,.64,0,2.88,0,gold);for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.09,.25,4),gold);p.position.set(-.3+i*.15,3.07,0);player.add(p)}}
+  else if(accessory==='headphones'){const band=new THREE.Mesh(new THREE.TorusGeometry(.43,.055,8,24,Math.PI),dark);band.position.set(0,2.55,0);band.rotation.z=Math.PI;player.add(band);box(.16,.35,.16,-.43,2.48,0,dark);box(.16,.35,.16,.43,2.48,0,dark)}
+  player.position.set(0,0,0);
+}
+makePlayerAvatar();
+(async()=>{
+  try {
+    const meResponse=await fetch('https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/me',{credentials:'include'});
+    const meData=await meResponse.json();
+    const me=meData.user;
+    if(!me?.public_id) return;
+    const profileResponse=await fetch('https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/users/'+encodeURIComponent(me.public_id)+'/profile',{credentials:'include'});
+    if(!profileResponse.ok) throw new Error('Could not load your saved avatar.');
+    const profileData=await profileResponse.json();
+    if(profileData.player?.avatar_config) makePlayerAvatar(profileData.player.avatar_config);
+  } catch(error) { console.warn('Using default game avatar because saved avatar could not be loaded:',error); }
+})();
 const keys={};let jumping=false,vy=0,look=0,camPitch=.22,drag=false,lastX=0,lastY=0;const mobile={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'&&!jumping){vy=8;jumping=true}});addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;look-=(e.clientX-lastX)*.006;camPitch=Math.max(-.05,Math.min(.7,camPitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});
