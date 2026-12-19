@@ -145,6 +145,14 @@ export default {
         "SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1"
       ).bind(username, now).first();
       if (reservation) return json({ error: "That username is temporarily reserved." }, 409, headers);
+      if (username.toLowerCase() === "chatgpt") {
+        const wasTerminated = await env.DB.prepare(
+          "SELECT 1 AS found FROM username_history h JOIN users u ON u.id = h.user_id WHERE lower(h.username) = 'chatgpt' AND u.is_terminated = 1 LIMIT 1"
+        ).first();
+        if (!wasTerminated) {
+          return json({ error: "The ChatGPT username is reserved for the platform account." }, 409, headers);
+        }
+      }
 
       const salt = randomHex(16);
       const storedHash = salt + "$" + await passwordHash(password, salt);
