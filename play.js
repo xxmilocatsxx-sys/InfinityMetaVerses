@@ -21,7 +21,34 @@ const portal=new THREE.Mesh(new THREE.TorusGeometry(1.7,.18,12,48),portalMat);po
 // Roblox-style player character, built from the signed-in player's saved avatar.
 const player=new THREE.Group();let body;
 scene.add(player);
-function makePlayerAvatar(rawConfig={}) {
+function addDetailedHair(parent,style,hair,boxFn,sphereFn){
+ const b=(w,h,d,x,y,z)=>boxFn(w,h,d,x,y,z,hair);
+ const s=(r,x,y,z,sx=1,sy=1,sz=1)=>sphereFn(r,x,y,z,hair,sx,sy,sz);
+ if(style==='none')return;
+ if(style==='long'||style==='layered'){
+  b(.82,.2,.76,0,2.78,0);b(.78,1.35,.22,0,2.03,-.34);
+  for(const x of [-.34,0,.34]){b(.16,1.55,.23,x,1.92,-.19);b(.13,.62,.25,x*1.08,1.35,-.17);}
+  b(.78,.24,.24,0,2.61,.27);b(.2,.34,.2,-.3,2.53,.32);b(.2,.28,.2,.28,2.55,.32);
+ }else if(style==='bob'){
+  b(.82,.2,.76,0,2.78,0);b(.8,.72,.23,0,2.35,-.31);
+  for(const x of [-.38,.38]){b(.18,.72,.28,x,2.22,-.12);b(.2,.2,.3,x,1.86,-.12);}b(.78,.2,.24,0,2.62,.25);
+ }else if(style==='curly'){
+  b(.82,.2,.76,0,2.76,0);for(let row=0;row<3;row++)for(let i=0;i<7;i++){const x=-.42+i*.14,z=row===0?.27:((i%2)*.16-.12);s(.12,x,2.69+row*.16,z,1,1,.9);}for(let x=-.4;x<=.4;x+=.2)s(.12,x,2.9,-.12);
+ }else if(style==='braids'){
+  b(.82,.2,.76,0,2.78,0);b(.78,.25,.24,0,2.63,.25);
+  for(const x of [-.4,.4]){for(let i=0;i<5;i++)s(.105,x+(i%2)*.035,2.35-i*.25,-.08,1,1.25,1);s(.1,x,1.12,-.08,1,.8,1);}
+ }else if(style==='ponytail'){
+  b(.82,.2,.76,0,2.78,0);b(.78,.18,.28,0,2.64,.23);s(.16,.36,2.5,-.3);
+  for(let i=0;i<5;i++)s(.12,.38+i*.025,2.28-i*.22,-.42-i*.025,1,1.35,1);b(.18,.28,.2,-.35,2.48,.28);
+ }else if(style==='buns'){
+  b(.82,.2,.76,0,2.78,0);b(.78,.18,.25,0,2.64,.24);for(const x of [-.48,.48]){s(.2,x,2.85,-.02,1.2,1,1);s(.14,x,2.85,.1);}
+ }else if(style==='spiky'){
+  b(.78,.16,.7,0,2.76,0);for(let i=0;i<7;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.13,.42+(i%2)*.12,6),hair);p.position.set(-.36+i*.12,2.98,(i%3)*.1-.08);p.castShadow=true;parent.add(p);}
+ }else{
+  b(.82,.2,.76,0,2.78,0);b(.78,.18,.25,0,2.64,.24);b(.16,.32,.3,-.34,2.5,.18);
+ }
+}
+\nfunction makePlayerAvatar(rawConfig={}) {
   while(player.children.length) {
     const child=player.children[player.children.length - 1];
     player.remove(child);
@@ -38,16 +65,10 @@ function makePlayerAvatar(rawConfig={}) {
   box(.13,.12,.045,-.19,2.47,.385,dark);
   box(.13,.12,.045,.19,2.47,.385,dark);
   box(.28,.045,.04,0,2.22,.39,mat('#985c55'));
-  box(.27,.92,.3,-.61,1.52,0,skin);box(.27,.92,.3,.61,1.52,0,skin);
+  box(.27,.92,.3,-.61,1.52,0,skin);box(.27,.92,.3,.61,1.52,0,skin);\n  sphere(.14,-.43,2.4,0,skin);sphere(.14,.43,2.4,0,skin);box(.16,.1,.12,0,2.38,.37,skin);
   box(.32,.88,.34,-.22,.48,0,pants);box(.32,.88,.34,.22,.48,0,pants);
   box(.35,.22,.48,-.22,.12,.06,shoe);box(.35,.22,.48,.22,.12,.06,shoe);
-  const style=pick('hairStyle','short');
-  if(style==='long'){box(.84,.16,.76,0,2.86,-.02,hair);box(.2,.3,.74,-.29,2.76,.22,hair);box(.78,1.55,.2,0,1.91,-.39,hair);box(.16,1.55,.22,-.41,1.91,-.13,hair);box(.16,1.55,.22,.41,1.91,-.13,hair);}
-  else if(style==='spiky'){for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.14,.42,5),hair);p.position.set(-.28+i*.14,2.98,(i%2)*.12-.04);player.add(p)}}
-  else if(style==='ponytail'){box(.78,.15,.72,0,2.77,0,hair);box(.13,.48,.15,.38,2.48,-.28,hair)}
-  else if(style==='buns'){box(.78,.14,.72,0,2.77,0,hair);for(const x of [-.38,.38]){const bun=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),hair);bun.position.set(x,2.83,0);player.add(bun)}}
-  else {box(.84,.16,.76,0,2.86,0,hair);box(.14,.18,.74,-.34,2.76,.03,hair)}
-  const accessory=pick('accessory','none');
+  const style=pick('hairStyle','short');\n  addDetailedHair(player,style,hair,box,sphere);\n  const accessory=pick('accessory','none');
   if(accessory==='cap'){box(.84,.14,.8,0,2.9,-.02,mat('#e34c4c'));box(.72,.06,.42,0,2.82,.34,mat('#e34c4c'))}
   else if(accessory==='crown'){const gold=mat('#f5c542');box(.76,.13,.64,0,2.88,0,gold);for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.09,.25,4),gold);p.position.set(-.3+i*.15,3.07,0);player.add(p)}}
   else if(accessory==='headphones'){const band=new THREE.Mesh(new THREE.TorusGeometry(.43,.055,8,24,Math.PI),dark);band.position.set(0,2.55,0);band.rotation.z=Math.PI;player.add(band);box(.16,.35,.16,-.43,2.48,0,dark);box(.16,.35,.16,.43,2.48,0,dark)}
