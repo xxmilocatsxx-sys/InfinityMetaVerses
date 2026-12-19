@@ -58,52 +58,67 @@
     }
   }
 
-  // Update the homepage navigation based on the real server session.
-  const signIn = document.getElementById('signIn');
-  if (!signIn) return;
+  // Keep every page's header in sync with the same server-side session.
+  const signInLinks = Array.from(document.querySelectorAll(
+    '#signIn, header a[href="login.html"]'
+  ));
 
   function showSignedOut() {
-    signIn.textContent = 'Log in';
-    signIn.href = 'login.html';
-    signIn.removeAttribute('aria-label');
+    signInLinks.forEach(link => {
+      link.textContent = 'Log in';
+      link.href = 'login.html';
+      link.removeAttribute('aria-label');
+      link.removeAttribute('aria-disabled');
+    });
   }
 
   function showSignedIn(username) {
-    signIn.textContent = 'Log out';
-    signIn.href = '#logout';
-    signIn.setAttribute('aria-label', 'Log out ' + username);
+    signInLinks.forEach(link => {
+      link.textContent = 'Log out';
+      link.href = '#logout';
+      link.setAttribute('aria-label', 'Log out ' + username);
+      link.removeAttribute('aria-disabled');
+    });
   }
 
-  signIn.addEventListener('click', async event => {
-    if (signIn.getAttribute('href') !== '#logout') return;
-    event.preventDefault();
-    signIn.textContent = 'Logging out...';
-    signIn.setAttribute('aria-disabled', 'true');
-    try {
-      const response = await fetch(API + '/api/logout', {
-        method: 'POST',
-        credentials: 'include'
+  signInLinks.forEach(link => {
+    link.addEventListener('click', async event => {
+      if (link.getAttribute('href') !== '#logout') return;
+      event.preventDefault();
+      signInLinks.forEach(item => {
+        item.textContent = 'Logging out...';
+        item.setAttribute('aria-disabled', 'true');
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Could not log out.');
-      showSignedOut();
-    } catch (error) {
-      signIn.textContent = 'Log out';
-      signIn.removeAttribute('aria-disabled');
-      console.error('InfinityMetaVerse logout:', error);
-      window.alert('Could not log out: ' + error.message);
-    }
+      try {
+        const response = await fetch(API + '/api/logout', {
+          method: 'POST',
+          credentials: 'include'
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Could not log out.');
+        showSignedOut();
+      } catch (error) {
+        signInLinks.forEach(item => {
+          item.textContent = 'Log out';
+          item.removeAttribute('aria-disabled');
+        });
+        console.error('InfinityMetaVerse logout:', error);
+        window.alert('Could not log out: ' + error.message);
+      }
+    });
   });
 
-  fetch(API + '/api/me', { credentials: 'include' })
-    .then(async response => {
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Could not check sign-in status.');
-      if (data.user && data.user.username) showSignedIn(data.user.username);
-      else showSignedOut();
-    })
-    .catch(error => {
-      console.error('InfinityMetaVerse session check:', error);
-      showSignedOut();
-    });
+  if (signInLinks.length) {
+    fetch(API + '/api/me', { credentials: 'include' })
+      .then(async response => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Could not check sign-in status.');
+        if (data.user && data.user.username) showSignedIn(data.user.username);
+        else showSignedOut();
+      })
+      .catch(error => {
+        // Do not falsely log the user out when the session check has a network error.
+        console.error('InfinityMetaVerse session check:', error);
+      });
+  }
 })();
