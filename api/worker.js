@@ -435,6 +435,32 @@ export default {
       return json({ ok: true, game: { id, title, description, category, launch_path: launchPath || null, visibility } }, 201, headers);
     }
 
+    if (url.pathname === "/api/avatar/body" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to view avatar upgrades." }, 401, headers);
+      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
+      const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
+      const unlock = await env.DB.prepare("SELECT 1 AS unlocked FROM avatar_body_unlocks WHERE user_id = ? LIMIT 1").bind(user.id).first();
+      return json({ balance: user.is_admin ? null : (wallet?.balance || 0), unlocked: Boolean(unlock) || user.is_admin === 1, admin_free: user.is_admin === 1, price: 250 }, 200, headers);
+    }
+
+    if (url.pathname === "/api/avatar/body/unlock" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to unlock the detailed body." }, 401, headers);
+      if (user.is_admin === 1) return json({ ok: true, unlocked: true, admin_free: true }, 200, headers);
+      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
+      const inserted = await env.DB.prepare("INSERT OR IGNORE INTO avatar_body_unlocks (user_id) VALUES (?)").bind(user.id).run();
+      if (!inserted.meta?.changes) return json({ ok: true, unlocked: true, already_owned: true }, 200, headers);
+      const charged = await env.DB.prepare("UPDATE imv_wallets SET balance = balance - 250, updated_at = unixepoch() WHERE user_id = ? AND balance >= 250").bind(user.id).run();
+      if (!charged.meta?.changes) {
+        await env.DB.prepare("DELETE FROM avatar_body_unlocks WHERE user_id = ?").bind(user.id).run();
+        const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
+        return json({ error: "You need 250 IMV Coins. Your current balance is " + (wallet?.balance || 0) + ".", balance: wallet?.balance || 0 }, 400, headers);
+      }
+      const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
+      return json({ ok: true, unlocked: true, balance: wallet?.balance || 0 }, 200, headers);
+    }
+
     if (url.pathname === "/api/profile" && request.method === "GET") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "Sign in to view your profile." }, 401, headers);
@@ -454,6 +480,12 @@ export default {
       const avatarColor = String(body?.avatar_color || "#7657d9");
       const avatarConfig = typeof body?.avatar_config === "string" ? body.avatar_config : JSON.stringify(body?.avatar_config || {});
       if (avatarConfig.length > 4000) return json({ error: "Avatar settings are too large." }, 400, headers);
+      let requestedAvatar;
+      try { requestedAvatar = JSON.parse(avatarConfig); } catch { return json({ error: "Invalid avatar settings." }, 400, headers); }
+      if (requestedAvatar.bodyDetail === "detailed" && user.is_admin !== 1) {
+        const owned = await env.DB.prepare("SELECT 1 AS unlocked FROM avatar_body_unlocks WHERE user_id = ? LIMIT 1").bind(user.id).first();
+        if (!owned) return json({ error: "Unlock the detailed body with IMV Coins before saving it." }, 403, headers);
+      }
       try { const parsed = JSON.parse(avatarConfig); if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(); } catch { return json({ error: "Invalid avatar settings." }, 400, headers); }
       if (displayName.length > 24) return json({ error: "Display name must be 24 characters or fewer." }, 400, headers);
       if (description.length > 160) return json({ error: "Description must be 160 characters or fewer." }, 400, headers);
