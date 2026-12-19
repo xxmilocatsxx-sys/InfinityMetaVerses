@@ -303,7 +303,7 @@ export default {
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
       const result = await env.DB.prepare(
-        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.is_terminated = 0 AND (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
+        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.is_terminated = 0 AND (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
       ).bind(Math.floor(Date.now() / 1000) - 300, query, query, query, limit).all();
       return json({ players: result.results || [] }, 200, headers);
     }
@@ -313,7 +313,7 @@ export default {
       const publicId = Number(rawId);
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Player not found." }, 404, headers);
       const player = await env.DB.prepare(
-        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? AND u.is_terminated = 0 LIMIT 1"
+        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? AND u.is_terminated = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, publicId).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
       const history = await env.DB.prepare(
@@ -329,7 +329,7 @@ export default {
       catch { return json({ error: "Invalid username." }, 400, headers); }
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Player not found." }, 404, headers);
       const player = await env.DB.prepare(
-        "SELECT u.id, u.username, u.is_admin, u.is_premium, u.is_verified, u.joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) AND u.is_terminated = 0 LIMIT 1"
+        "SELECT u.id, u.username, u.is_admin, u.is_premium, u.is_verified, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) AND u.is_terminated = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, username).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
       const history = await env.DB.prepare(
