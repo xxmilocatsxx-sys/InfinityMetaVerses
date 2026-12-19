@@ -6,7 +6,7 @@
 <title>Avatar — InfinityMetaVerse</title>
 <link rel="stylesheet" href="style.css?v=20261219-15">
 <link rel="stylesheet" href="roblox-2025.css?v=2">
-<link rel="stylesheet" href="avatar.css?v=1">
+<link rel="stylesheet" href="avatar.css?v=2">
 </head>
 <body class="discover-page">
 <header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">∞</span><span>InfinityMetaVerse</span></a><div class="top-actions"><a class="create-link" href="games.html">Games</a><a class="button button-small" href="login.html">Log in</a></div></header>
@@ -17,13 +17,17 @@
 <section class="avatar-editor">
 <div class="avatar-preview-card"><div class="preview-stage"><canvas id="avatarCanvas" aria-label="Interactive 3D avatar preview"></canvas></div><div class="preview-caption"><strong>Your IMV character</strong><span>3D preview · drag to rotate</span></div></div>
 <div class="avatar-controls"><h2>Customize</h2><p>Choose colors for your character.</p>
-<label for="bodyStyle">Character</label><select id="bodyStyle"><option value="man">Man</option><option value="woman">Woman</option></select>\n<label for="skinColor">Skin tone</label><select id="skinColor"><option value="#f2c6a0">Light</option><option value="#d99a70">Warm</option><option value="#a96845">Brown</option><option value="#70452f">Deep</option><option value="#f0d2b8">Pale</option></select>
+<label for="bodyStyle">Character</label><select id="bodyStyle"><option value="man">Man</option><option value="woman">Woman</option></select>
+<label for="skinColor">Skin tone</label><select id="skinColor"><option value="#f2c6a0">Light</option><option value="#d99a70">Warm</option><option value="#a96845">Brown</option><option value="#70452f">Deep</option><option value="#f0d2b8">Pale</option></select>
+<label for="hairStyle">Hairstyle</label><select id="hairStyle"><option value="short">Short swept hair</option><option value="long">Long hair</option><option value="spiky">Spiky hair</option><option value="ponytail">Ponytail</option><option value="buns">Double buns</option><option value="none">No hair</option></select>
+<label for="hairColor">Hair color</label><select id="hairColor"><option value="#38251f">Dark brown</option><option value="#171717">Black</option><option value="#8b542d">Brown</option><option value="#e4bd62">Blonde</option><option value="#d94d65">Pink</option><option value="#7650b8">Purple</option></select>
+<label for="accessory">Accessory</label><select id="accessory"><option value="none">None</option><option value="cap">Classic cap</option><option value="crown">Golden crown</option><option value="headphones">Headphones</option></select>
 <label for="shirtColor">Shirt color</label><select id="shirtColor"><option value="#335fff">Classic blue</option><option value="#e34c4c">Red</option><option value="#20a66a">Green</option><option value="#8a55c7">Purple</option><option value="#252a35">Black</option><option value="#f0b83e">Yellow</option></select>
 <label for="pantsColor">Pants color</label><select id="pantsColor"><option value="#26364f">Navy</option><option value="#454b55">Grey</option><option value="#252525">Black</option><option value="#47734d">Green</option><option value="#9a653c">Brown</option></select>
-<button class="button" id="resetAvatar" type="button">Reset avatar</button><p class="avatar-note" role="status">This is a preview prototype. Saving outfits and choosing accessories will be added with the avatar inventory system.</p>
+<div class="avatar-actions"><button class="button" id="saveAvatar" type="button">Save Avatar</button><button class="button avatar-reset" id="resetAvatar" type="button">Reset</button></div><p class="avatar-note" id="avatarStatus" role="status" aria-live="polite">Choose your character, then select Save Avatar. Your design is saved on this device.</p>
 </div>
 </section>
 <footer><a class="brand" href="index.html"><span class="brand-mark">∞</span> InfinityMetaVerse</a><p>Made for imagination. Built by the community.</p></footer>
 </main></div>
-<script type="module" src="avatar3d.js?v=1"></script><script src="deployment-notice.js?v=20261219-1"></script>
+<script type="module" src="avatar3d.js?v=2"></script><script src="deployment-notice.js?v=20261219-1"></script>
 </body></html>
