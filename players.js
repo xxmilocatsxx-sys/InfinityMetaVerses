@@ -43,6 +43,25 @@
     return html ? '<span class="account-badges">' + html + '</span>' : '';
   }
 
+  function fullAvatar(player) {
+    const shirt = safeColor(player.avatar_color);
+    return '<div class="imv-full-avatar" role="img" aria-label="' +
+      escapeHtml((player.display_name || player.username || 'Player') + ' full avatar') + '">' +
+      '<svg viewBox="0 0 240 280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<ellipse cx="120" cy="264" rx="68" ry="9" fill="#000" opacity=".12"/>' +
+      '<path d="M77 190h39v66H77zM124 190h39v66h-39z" fill="#3155a5"/>' +
+      '<path d="M73 248h45v17H68q-5-8 5-17zM122 248h45q10 9 5 17h-50z" fill="#252a35"/>' +
+      '<path d="M66 108h108v91H66z" rx="8" fill="' + shirt + '"/>' +
+      '<path d="M66 116 42 132l-17 54 21 7 27-51M174 116l24 16 17 54-21 7-27-51" fill="' + shirt + '"/>' +
+      '<path d="M25 184h22v16H25zM193 184h22v16h-22z" fill="#f0c6a2"/>' +
+      '<path d="M87 84h66v78H87z" fill="#f0c6a2"/>' +
+      '<path d="M83 82q-4-43 37-47 43 2 40 48l-10 5-4-20q-30 13-56 0l-2 18z" fill="#302a26"/>' +
+      '<path d="M102 111h7v8h-7zM132 111h7v8h-7z" fill="#252525"/>' +
+      '<path d="M108 137q12 10 24 0" fill="none" stroke="#9b5548" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M88 154h64v8H88z" fill="#e5b58f" opacity=".35"/>' +
+      '</svg></div>';
+  }
+
   async function loadPlayers(query = '') {
     status.textContent = 'Loading players...';
     grid.innerHTML = '';
@@ -102,7 +121,7 @@
         actions +
         '<p>' + (player.description ? escapeHtml(player.description) :
           'This player has not written an About Me yet.') + '</p>' +
-        '<div class="player-avatar-showcase">' + avatar(player, true) + '</div>' +
+        '<div class="player-avatar-showcase">' + fullAvatar(player) + '</div>' +
         '<details class="profile-more"><summary>View More</summary><div class="profile-more-content">' +
           '<p><strong>Username:</strong> @' + escapeHtml(player.username) + '</p>' +
           '<p><strong>Previous usernames:</strong> ' + previousUsernames + '</p>' +
