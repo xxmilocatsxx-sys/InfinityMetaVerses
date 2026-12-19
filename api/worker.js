@@ -220,7 +220,7 @@ export default {
       catch { return json({ error: "Invalid username." }, 400, headers); }
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Player not found." }, 404, headers);
       const player = await env.DB.prepare(
-        "SELECT u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, p.avatar_image AS avatar_image, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) LIMIT 1"
+        "SELECT u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, username).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
       return json({ player }, 200, headers);
