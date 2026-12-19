@@ -15,9 +15,9 @@
 <main class="main-content avatar-main">
 <section class="welcome-row"><div><p class="eyebrow">MAKE YOUR CHARACTER</p><h1>Avatar</h1><p class="welcome-sub">Build an original IMV block-style character.</p></div></section>
 <section class="avatar-editor">
-<div class="avatar-preview-card"><div class="preview-stage"><div class="block-avatar" id="avatarPreview" style="--skin:#f2c6a0;--shirt:#335fff;--pants:#26364f"><div class="avatar-head"><div class="avatar-face"><i></i><i></i><b></b></div></div><div class="avatar-torso"></div><div class="avatar-arm left"></div><div class="avatar-arm right"></div><div class="avatar-leg left"></div><div class="avatar-leg right"></div></div></div><div class="preview-caption"><strong>Your IMV character</strong><span>Live preview</span></div></div>
+<div class="avatar-preview-card"><div class="preview-stage"><canvas id="avatarCanvas" aria-label="Interactive 3D avatar preview"></canvas></div><div class="preview-caption"><strong>Your IMV character</strong><span>3D preview · drag to rotate</span></div></div>
 <div class="avatar-controls"><h2>Customize</h2><p>Choose colors for your character.</p>
-<label for="skinColor">Skin tone</label><select id="skinColor"><option value="#f2c6a0">Light</option><option value="#d99a70">Warm</option><option value="#a96845">Brown</option><option value="#70452f">Deep</option><option value="#f0d2b8">Pale</option></select>
+<label for="bodyStyle">Character</label><select id="bodyStyle"><option value="man">Man</option><option value="woman">Woman</option></select>\n<label for="skinColor">Skin tone</label><select id="skinColor"><option value="#f2c6a0">Light</option><option value="#d99a70">Warm</option><option value="#a96845">Brown</option><option value="#70452f">Deep</option><option value="#f0d2b8">Pale</option></select>
 <label for="shirtColor">Shirt color</label><select id="shirtColor"><option value="#335fff">Classic blue</option><option value="#e34c4c">Red</option><option value="#20a66a">Green</option><option value="#8a55c7">Purple</option><option value="#252a35">Black</option><option value="#f0b83e">Yellow</option></select>
 <label for="pantsColor">Pants color</label><select id="pantsColor"><option value="#26364f">Navy</option><option value="#454b55">Grey</option><option value="#252525">Black</option><option value="#47734d">Green</option><option value="#9a653c">Brown</option></select>
 <button class="button" id="resetAvatar" type="button">Reset avatar</button><p class="avatar-note" role="status">This is a preview prototype. Saving outfits and choosing accessories will be added with the avatar inventory system.</p>
@@ -25,5 +25,5 @@
 </section>
 <footer><a class="brand" href="index.html"><span class="brand-mark">∞</span> InfinityMetaVerse</a><p>Made for imagination. Built by the community.</p></footer>
 </main></div>
-<script src="avatar.js?v=1"></script><script src="deployment-notice.js?v=20261219-1"></script>
+<script type="module" src="avatar3d.js?v=1"></script><script src="deployment-notice.js?v=20261219-1"></script>
 </body></html>
