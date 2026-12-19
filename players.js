@@ -26,10 +26,13 @@
   }
 
   function avatar(player, large = false) {
+    const isChatGPT = String(player.username || '').toLowerCase() === 'chatgpt';
     const name = player.display_name || player.username || '?';
+    const initials = isChatGPT ? 'GPT' : name.slice(0, 1).toUpperCase();
     return '<div class="player-avatar' + (large ? ' player-avatar-large' : '') +
+      (isChatGPT ? ' chatgpt-avatar' : '') +
       '" style="background:' + safeColor(player.avatar_color) + '">' +
-      escapeHtml(name.slice(0, 1).toUpperCase()) + '</div>';
+      escapeHtml(initials) + '</div>';
   }
 
   function badges(player) {
