@@ -40,7 +40,7 @@
     root.querySelectorAll('.imv-headshot').forEach(canvas => {
       const player = canvas.closest('.player-card, .player-profile')?.__player;
       if (!player) return;
-      import('./profile-avatar3d.js?v=20261219-feminine-headshot-hair').then(module => module.renderHeadshot(canvas, player.avatar_config))
+      import('./profile-avatar3d.js?v=20261219-roblox-rounded-avatar').then(module => module.renderHeadshot(canvas, player.avatar_config))
         .catch(error => console.error('Could not render character headshot:', error));
     });
   }
