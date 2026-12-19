@@ -87,7 +87,7 @@
       const rawJoinDate = player.joined_at ?? player.created_at ?? player.createdAt ?? player.join_date;
       const parsedJoinDate = rawJoinDate == null || rawJoinDate === ''
         ? null
-        : (typeof rawJoinDate === 'number' || /^\\d+(?:\\.\\d+)?$/.test(String(rawJoinDate).trim()))
+        : (typeof rawJoinDate === 'number' || /^\d+(?:\.\d+)?$/.test(String(rawJoinDate).trim()))
           ? new Date(Number(rawJoinDate) < 100000000000 ? Number(rawJoinDate) * 1000 : Number(rawJoinDate))
           : new Date(rawJoinDate);
       const joinDate = Number(player.public_id) === 1
