@@ -101,7 +101,19 @@ function addClothingDetails(parent,shirtStyle,pantsStyle,shirtColor,pantsColor,b
  }else if(pantsStyle==='cargo'){
   for(const x of [-.2,.2]){b(.34,.9,.36,x,.49,0,pants);b(.16,.24,.055,x*1.9,.58,.21,materialFn('#66764c'));}
  }else if(pantsStyle==='shorts'){
-  for(const x of [-.2,.2])b(.34,.42,.37,x,.7,0,pants);
+  // Matching-color shorts over matching fishnet tights.
+  const netColor=new THREE.Color(pantsColor).multiplyScalar(.48);
+  const fishnet=materialFn('#'+netColor.getHexString());
+  for(const x of [-.2,.2]){
+   b(.34,.48,.36,x,.27,0,pants);
+   b(.34,.42,.37,x,.7,0,pants);
+   for(let y=.10;y<=.43;y+=.105){
+    for(let dx=-.105;dx<=.105;dx+=.105){
+     const left=b(.014,.15,.016,x+dx,y,.191,fishnet);left.rotation.z=-.62;
+     const right=b(.014,.15,.016,x+dx,y,.192,fishnet);right.rotation.z=.62;
+    }
+   }
+  }
   b(.025,.42,.025,0,.7,.2,trim);
  }
 }
