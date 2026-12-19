@@ -118,7 +118,7 @@ async function currentUser(request, env) {
   const tokenHash = await digest(token);
   const now = Math.floor(Date.now() / 1000);
   const row = await env.DB.prepare(
-    "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, users.is_premium FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.is_terminated = 0 LIMIT 1"
+    "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, users.is_premium, users.is_verified FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.is_terminated = 0 LIMIT 1"
   ).bind(tokenHash, now).first();
   return row || null;
 }
@@ -408,23 +408,23 @@ export default {
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid public player ID." }, 400, headers);
       const isAdmin = body?.is_admin;
       const isPremium = body?.is_premium;
-      if (typeof isAdmin !== "boolean" && typeof isPremium !== "boolean") {
-        return json({ error: "Choose an Administrator or Premium badge change." }, 400, headers);
+      const isVerified = body?.is_verified;
+      if (typeof isAdmin !== "boolean" && typeof isPremium !== "boolean" && typeof isVerified !== "boolean") {
+        return json({ error: "Choose an Administrator, Premium, or Verified badge change." }, 400, headers);
       }
       const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found." }, 404, headers);
       if (typeof isAdmin === "boolean" && target.id === admin.id && !isAdmin) {
         return json({ error: "You cannot remove your own Administrator role here." }, 400, headers);
       }
-      if (typeof isAdmin === "boolean" && typeof isPremium === "boolean") {
-        await env.DB.prepare("UPDATE users SET is_admin = ?, is_premium = ? WHERE id = ?")
-          .bind(isAdmin ? 1 : 0, isPremium ? 1 : 0, target.id).run();
-      } else if (typeof isAdmin === "boolean") {
-        await env.DB.prepare("UPDATE users SET is_admin = ? WHERE id = ?").bind(isAdmin ? 1 : 0, target.id).run();
-      } else {
-        await env.DB.prepare("UPDATE users SET is_premium = ? WHERE id = ?").bind(isPremium ? 1 : 0, target.id).run();
-      }
-      return json({ ok: true, public_id: publicId, is_admin: isAdmin, is_premium: isPremium }, 200, headers);
+      const updates = [];
+      const values = [];
+      if (typeof isAdmin === "boolean") { updates.push("is_admin = ?"); values.push(isAdmin ? 1 : 0); }
+      if (typeof isPremium === "boolean") { updates.push("is_premium = ?"); values.push(isPremium ? 1 : 0); }
+      if (typeof isVerified === "boolean") { updates.push("is_verified = ?"); values.push(isVerified ? 1 : 0); }
+      values.push(target.id);
+      await env.DB.prepare("UPDATE users SET " + updates.join(", ") + " WHERE id = ?").bind(...values).run();
+      return json({ ok: true, public_id: publicId, is_admin: isAdmin, is_premium: isPremium, is_verified: isVerified }, 200, headers);
     }
 
     if (request.method === "GET" && url.pathname === "/api/games") {
