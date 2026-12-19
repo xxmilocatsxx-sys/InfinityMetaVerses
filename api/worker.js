@@ -171,6 +171,9 @@ export default {
       if (builderGirl && builderGirl.id !== id) {
         await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, followed_id) VALUES (?, ?)")
           .bind(builderGirl.id, id).run();
+        await env.DB.prepare(
+          "UPDATE users SET is_verified = 1 WHERE id = ? AND EXISTS (SELECT 1 FROM follows f JOIN users follower ON follower.id = f.follower_id WHERE f.followed_id = users.id AND follower.is_admin = 1 AND follower.is_terminated = 0)"
+        ).bind(id).run();
       }
       const token = await createSession(env, id);
       return json({ ok: true, user: { id, public_id: createdUser.public_id, username, email } }, 201, {
@@ -296,6 +299,9 @@ export default {
         await env.DB.prepare(
           "INSERT OR IGNORE INTO follows (follower_id, followed_id) SELECT ?, id FROM users WHERE id <> ? AND is_terminated = 0"
         ).bind(builderGirl.id, builderGirl.id).run();
+        await env.DB.prepare(
+          "UPDATE users SET is_verified = 1 WHERE is_terminated = 0 AND EXISTS (SELECT 1 FROM follows f JOIN users follower ON follower.id = f.follower_id WHERE f.followed_id = users.id AND follower.is_admin = 1 AND follower.is_terminated = 0)"
+        ).run();
       }
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
@@ -537,13 +543,9 @@ export default {
       if (target.id === user.id) return json({ error: "You cannot follow yourself." }, 400, headers);
       if (url.pathname === "/api/follow") {
         await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, followed_id) VALUES (?, ?)").bind(user.id, target.id).run();
-        const targetUser = await env.DB.prepare("SELECT public_id FROM users WHERE id = ? LIMIT 1").bind(target.id).first();
-        if (targetUser && Number(targetUser.public_id) === 1) {
-          const followerCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM follows WHERE followed_id = ?").bind(target.id).first();
-          if (Number(followerCount?.total || 0) >= 1) {
-            await env.DB.prepare("UPDATE users SET is_verified = 1 WHERE id = ?").bind(target.id).run();
-          }
-        }
+        await env.DB.prepare(
+          "UPDATE users SET is_verified = 1 WHERE id = ? AND EXISTS (SELECT 1 FROM follows f JOIN users follower ON follower.id = f.follower_id WHERE f.followed_id = users.id AND follower.is_admin = 1 AND follower.is_terminated = 0)"
+        ).bind(target.id).run();
       } else {
         await env.DB.prepare("DELETE FROM follows WHERE follower_id = ? AND followed_id = ?").bind(user.id, target.id).run();
       }
