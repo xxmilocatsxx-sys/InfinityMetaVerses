@@ -31,6 +31,13 @@
       escapeHtml(name.slice(0, 1).toUpperCase()) + '</div>';
   }
 
+  function badges(player) {
+    let html = '';
+    if (Number(player.is_admin) === 1) html += '<span class="account-badge admin-badge">Administrator</span>';
+    if (Number(player.is_premium) === 1) html += '<span class="account-badge premium-badge">Premium</span>';
+    return html ? '<span class="account-badges">' + html + '</span>' : '';
+  }
+
   async function loadPlayers(query = '') {
     status.textContent = 'Loading players...';
     grid.innerHTML = '';
@@ -43,7 +50,7 @@
       grid.innerHTML = players.map(player =>
         '<a class="player-card" href="/players.html?public_id=' + encodeURIComponent(player.public_id) + '">' +
           avatar(player) + '<div class="player-meta"><strong>' +
-          escapeHtml(player.display_name || player.username) + '</strong>' +
+          escapeHtml(player.display_name || player.username) + '</strong>' + badges(player) +
           '<span>@' + escapeHtml(player.username) + '</span><span class="presence ' +
           (player.is_online ? 'online' : '') + '">' +
           (player.is_online ? 'Online' : 'Offline') + '</span></div></a>'
@@ -63,7 +70,7 @@
       const player = data.player;
       profileView.innerHTML = '<section class="player-profile">' + avatar(player) +
         '<h2>' + escapeHtml(player.display_name || player.username) + '</h2>' +
-        '<p>@' + escapeHtml(player.username) + '</p>' +
+        badges(player) + '<p>@' + escapeHtml(player.username) + '</p>' +
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
         (player.is_online ? 'Online' : 'Offline') + '</p>' +
         '<p>' + (player.description ? escapeHtml(player.description) :
