@@ -114,6 +114,11 @@ function addClothingDetails(parent,shirtStyle,pantsStyle,shirtColor,pantsColor,b
    }
   }
   b(.025,.42,.025,0,.7,.2,trim);
+ }else if(pantsStyle==='tights'){
+  // Smooth, opaque, full-length tights in the selected pants color.
+  const waistbandColor=new THREE.Color(pantsColor).multiplyScalar(.78);
+  const waistband=materialFn('#'+waistbandColor.getHexString());
+  b(.68,.09,.39,0,.91,0,waistband);
  }
 }
 function build(){
