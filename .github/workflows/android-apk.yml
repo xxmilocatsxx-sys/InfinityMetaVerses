@@ -31,10 +31,31 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon -p android :app:assembleDebug
 
-      - name: Upload APK
+      - name: Verify APK signature and package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          test -x "$AAPT"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$AAPT" dump badging "$APK" | tee apk-metadata.txt
+          grep -q "package: name='com.infinitymetaverse.app'" apk-metadata.txt
+          grep -q "sdkVersion:'23'" apk-metadata.txt
+          cp "$APK" InfinityMetaVerse.apk
+          sha256sum InfinityMetaVerse.apk > InfinityMetaVerse.apk.sha256
+          printf '\nBuild checks passed.\n' >> apk-metadata.txt
+
+      - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
-          name: InfinityMetaVerse-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: InfinityMetaVerse-Verified-Android-APK
+          path: |
+            InfinityMetaVerse.apk
+            InfinityMetaVerse.apk.sha256
+            apk-metadata.txt
           if-no-files-found: error
           retention-days: 30
