@@ -99,7 +99,7 @@ async function currentUser(request, env) {
   const tokenHash = await digest(token);
   const now = Math.floor(Date.now() / 1000);
   const row = await env.DB.prepare(
-    "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, users.is_premium FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? LIMIT 1"
+    "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, users.is_premium FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.is_terminated = 0 LIMIT 1"
   ).bind(tokenHash, now).first();
   return row || null;
 }
@@ -139,19 +139,31 @@ export default {
         return json({ error: "Password must be between 10 and 128 characters." }, 400, headers);
       }
 
+      const now = Math.floor(Date.now() / 1000);
+      await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
+      const reservation = await env.DB.prepare(
+        "SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1"
+      ).bind(username, now).first();
+      if (reservation) return json({ error: "That username is temporarily reserved." }, 409, headers);
+
       const salt = randomHex(16);
       const storedHash = salt + "$" + await passwordHash(password, salt);
       const id = randomHex(16);
 
       try {
         await env.DB.prepare(
-          "INSERT INTO users (id, username, email, password_hash) VALUES (?, ?, ?, ?)"
-        ).bind(id, username, email, storedHash).run();
+          "INSERT INTO users (id, username, email, password_hash, joined_at) VALUES (?, ?, ?, ?, ?)"
+        ).bind(id, username, email, storedHash, now).run();
       } catch {
         return json({ error: "That username or email may already be registered." }, 409, headers);
       }
 
       const createdUser = await env.DB.prepare("SELECT public_id FROM users WHERE id = ? LIMIT 1").bind(id).first();
+      const builderGirl = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = 'buildergirl' AND is_terminated = 0 LIMIT 1").first();
+      if (builderGirl && builderGirl.id !== id) {
+        await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, followed_id) VALUES (?, ?)")
+          .bind(builderGirl.id, id).run();
+      }
       const token = await createSession(env, id);
       return json({ ok: true, user: { id, public_id: createdUser.public_id, username, email } }, 201, {
         ...headers,
@@ -166,7 +178,7 @@ export default {
       if (!identifier || !password) return json({ error: "Enter your username or email and password." }, 400, headers);
 
       const user = await env.DB.prepare(
-        "SELECT id, public_id, username, email, password_hash FROM users WHERE email = ? OR username = ? LIMIT 1"
+        "SELECT id, public_id, username, email, password_hash FROM users WHERE (email = ? OR username = ?) AND is_terminated = 0 LIMIT 1"
       ).bind(identifier.toLowerCase(), identifier).first();
 
       if (!user || !String(user.password_hash).includes("$")) {
@@ -205,8 +217,8 @@ export default {
         const unusablePasswordHash = assistantSalt + "$" + await passwordHash(randomHex(48), assistantSalt);
         try {
           await env.DB.prepare(
-            "INSERT INTO users (id, username, email, password_hash) VALUES (?, 'ChatGPT', 'chatgpt@accounts.infinitymetaverse.invalid', ?)"
-          ).bind(assistantId, unusablePasswordHash).run();
+            "INSERT INTO users (id, username, email, password_hash, joined_at) VALUES (?, 'ChatGPT', 'chatgpt@accounts.infinitymetaverse.invalid', ?, ?)"
+          ).bind(assistantId, unusablePasswordHash, Math.floor(Date.now() / 1000)).run();
           assistant = { id: assistantId };
         } catch {
           assistant = await env.DB.prepare(
@@ -232,10 +244,16 @@ export default {
           }
         }
       }
+      const builderGirl = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = 'buildergirl' AND is_terminated = 0 LIMIT 1").first();
+      if (builderGirl) {
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO follows (follower_id, followed_id) SELECT ?, id FROM users WHERE id <> ? AND is_terminated = 0"
+        ).bind(builderGirl.id, builderGirl.id).run();
+      }
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
       const result = await env.DB.prepare(
-        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
+        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.is_terminated = 0 AND (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
       ).bind(Math.floor(Date.now() / 1000) - 300, query, query, query, limit).all();
       return json({ players: result.results || [] }, 200, headers);
     }
@@ -245,9 +263,13 @@ export default {
       const publicId = Number(rawId);
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Player not found." }, 404, headers);
       const player = await env.DB.prepare(
-        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? LIMIT 1"
+        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? AND u.is_terminated = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, publicId).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
+      const history = await env.DB.prepare(
+        "SELECT username FROM username_history WHERE user_id = (SELECT id FROM users WHERE public_id = ? LIMIT 1) ORDER BY changed_at ASC"
+      ).bind(publicId).all();
+      player.previous_usernames = (history.results || []).map(row => row.username);
       return json({ player }, 200, headers);
     }
 
@@ -257,9 +279,14 @@ export default {
       catch { return json({ error: "Invalid username." }, 400, headers); }
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Player not found." }, 404, headers);
       const player = await env.DB.prepare(
-        "SELECT u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) LIMIT 1"
+        "SELECT u.id, u.username, u.is_admin, u.is_premium, u.is_verified, u.joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) AND u.is_terminated = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, username).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
+      const history = await env.DB.prepare(
+        "SELECT username FROM username_history WHERE user_id = ? ORDER BY changed_at ASC"
+      ).bind(player.id).all();
+      player.previous_usernames = (history.results || []).map(row => row.username);
+      delete player.id;
       return json({ player }, 200, headers);
     }
 
@@ -273,6 +300,30 @@ export default {
         ...headers,
         "Set-Cookie": sessionCookie("", 0)
       });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/admin/terminate") {
+      const admin = await currentUser(request, env);
+      if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
+      const body = await bodyJson(request);
+      const publicId = Number(body?.public_id);
+      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid public player ID." }, 400, headers);
+      const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found." }, 404, headers);
+      if (target.id === admin.id) return json({ error: "You cannot terminate your own account." }, 400, headers);
+      const oldUsername = target.username;
+      const now = Math.floor(Date.now() / 1000);
+      await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)")
+        .bind(target.id, oldUsername).run();
+      const replacement = "terminated_" + randomHex(4);
+      await env.DB.prepare("UPDATE users SET username = ?, email = ?, is_terminated = 1, terminated_at = ? WHERE id = ?")
+        .bind(replacement, replacement + "@terminated.infinitymetaverse.invalid", now, target.id).run();
+      if (oldUsername.toLowerCase() === "chatgpt") {
+        await env.DB.prepare(
+          "INSERT INTO username_reservations (username, reserved_until, reason) VALUES ('ChatGPT', ?, 'permanent_termination') ON CONFLICT(username) DO UPDATE SET reserved_until = excluded.reserved_until, reason = excluded.reason"
+        ).bind(now + 30 * 24 * 60 * 60).run();
+      }
+      return json({ ok: true, terminated: true, reserved_username: oldUsername.toLowerCase() === "chatgpt" ? "ChatGPT" : null, reservation_days: oldUsername.toLowerCase() === "chatgpt" ? 30 : 0 }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/api/admin/badges") {
@@ -439,6 +490,13 @@ export default {
       if (target.id === user.id) return json({ error: "You cannot follow yourself." }, 400, headers);
       if (url.pathname === "/api/follow") {
         await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, followed_id) VALUES (?, ?)").bind(user.id, target.id).run();
+        const targetUser = await env.DB.prepare("SELECT username FROM users WHERE id = ? LIMIT 1").bind(target.id).first();
+        if (targetUser && targetUser.username.toLowerCase() === "buildergirl") {
+          const followerCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM follows WHERE followed_id = ?").bind(target.id).first();
+          if (Number(followerCount?.total || 0) >= 1) {
+            await env.DB.prepare("UPDATE users SET is_verified = 1 WHERE id = ?").bind(target.id).run();
+          }
+        }
       } else {
         await env.DB.prepare("DELETE FROM follows WHERE follower_id = ? AND followed_id = ?").bind(user.id, target.id).run();
       }
