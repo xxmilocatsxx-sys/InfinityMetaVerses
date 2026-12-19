@@ -505,7 +505,13 @@ export default {
       const displayName = String(body?.display_name || "").trim();
       const description = String(body?.description || "").trim();
       const avatarColor = String(body?.avatar_color || "#7657d9");
-      const avatarConfig = typeof body?.avatar_config === "string" ? body.avatar_config : JSON.stringify(body?.avatar_config || {});
+      // Profile-only edits must never reset the user's equipped avatar.
+      const existingProfile = await env.DB.prepare(
+        "SELECT avatar_config FROM profiles WHERE user_id = ? LIMIT 1"
+      ).bind(user.id).first();
+      const avatarConfig = body && Object.prototype.hasOwnProperty.call(body, "avatar_config")
+        ? (typeof body.avatar_config === "string" ? body.avatar_config : JSON.stringify(body.avatar_config || {}))
+        : (existingProfile?.avatar_config || "{}");
       if (avatarConfig.length > 4000) return json({ error: "Avatar settings are too large." }, 400, headers);
       let requestedAvatar;
       try { requestedAvatar = JSON.parse(avatarConfig); } catch { return json({ error: "Invalid avatar settings." }, 400, headers); }
