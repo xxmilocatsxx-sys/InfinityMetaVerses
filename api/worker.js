@@ -283,6 +283,12 @@ export default {
           }
         }
       }
+      const builderGirl = await env.DB.prepare("SELECT id FROM users WHERE public_id = 1 AND is_terminated = 0 LIMIT 1").first();
+      if (builderGirl) {
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO follows (follower_id, followed_id) SELECT ?, id FROM users WHERE id <> ? AND is_terminated = 0"
+        ).bind(builderGirl.id, builderGirl.id).run();
+      }
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
       const result = await env.DB.prepare(
