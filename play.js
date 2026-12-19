@@ -48,7 +48,8 @@ function addDetailedHair(parent,style,hair,boxFn,sphereFn){
   b(.82,.2,.76,0,2.78,0);b(.78,.18,.25,0,2.64,.24);b(.16,.32,.3,-.34,2.5,.18);
  }
 }
-\nfunction makePlayerAvatar(rawConfig={}) {
+
+function makePlayerAvatar(rawConfig={}) {
   while(player.children.length) {
     const child=player.children[player.children.length - 1];
     player.remove(child);
@@ -65,10 +66,13 @@ function addDetailedHair(parent,style,hair,boxFn,sphereFn){
   box(.13,.12,.045,-.19,2.47,.385,dark);
   box(.13,.12,.045,.19,2.47,.385,dark);
   box(.28,.045,.04,0,2.22,.39,mat('#985c55'));
-  box(.27,.92,.3,-.61,1.52,0,skin);box(.27,.92,.3,.61,1.52,0,skin);\n  sphere(.14,-.43,2.4,0,skin);sphere(.14,.43,2.4,0,skin);box(.16,.1,.12,0,2.38,.37,skin);
+  box(.27,.92,.3,-.61,1.52,0,skin);box(.27,.92,.3,.61,1.52,0,skin);
+  sphere(.14,-.43,2.4,0,skin);sphere(.14,.43,2.4,0,skin);box(.16,.1,.12,0,2.38,.37,skin);
   box(.32,.88,.34,-.22,.48,0,pants);box(.32,.88,.34,.22,.48,0,pants);
   box(.35,.22,.48,-.22,.12,.06,shoe);box(.35,.22,.48,.22,.12,.06,shoe);
-  const style=pick('hairStyle','short');\n  addDetailedHair(player,style,hair,box,(r,x,y,z,m,sx=1,sy=1,sz=1)=>sphere(player,r,x,y,z,m,sx,sy,sz));\n  const accessory=pick('accessory','none');
+  const style=pick('hairStyle','short');
+  addDetailedHair(player,style,hair,box,(r,x,y,z,m,sx=1,sy=1,sz=1)=>sphere(player,r,x,y,z,m,sx,sy,sz));
+  const accessory=pick('accessory','none');
   if(accessory==='cap'){box(.84,.14,.8,0,2.9,-.02,mat('#e34c4c'));box(.72,.06,.42,0,2.82,.34,mat('#e34c4c'))}
   else if(accessory==='crown'){const gold=mat('#f5c542');box(.76,.13,.64,0,2.88,0,gold);for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.09,.25,4),gold);p.position.set(-.3+i*.15,3.07,0);player.add(p)}}
   else if(accessory==='headphones'){const band=new THREE.Mesh(new THREE.TorusGeometry(.43,.055,8,24,Math.PI),dark);band.position.set(0,2.55,0);band.rotation.z=Math.PI;player.add(band);box(.16,.35,.16,-.43,2.48,0,dark);box(.16,.35,.16,.43,2.48,0,dark)}
