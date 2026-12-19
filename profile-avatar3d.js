@@ -83,8 +83,9 @@ export function renderHeadshot(canvas, rawConfig) {
   const torso=mat(pick('shirtColor','#335fff'));
   const neck=box(.34,.42,.34,0,-1.02,0,face);
   box(1.12,.76,.48,0,-1.48,-.02,torso);
-  sphere(.42,-.62,-1.22,-.01,torso,1.35,.9,1);
-  sphere(.42,.62,-1.22,-.01,torso,1.35,.9,1);
+  // Square shoulder blocks: keep the bust consistent with classic Roblox geometry.
+  box(.46,.54,.48,-.68,-1.28,-.02,torso);
+  box(.46,.54,.48,.68,-1.28,-.02,torso);
   // Roblox-style square head with visible ears, eyes, nose and a small smile.
   box(1.62,1.66,1.32,0,-.08,0,face);
   box(.19,.3,.16,-.88,-.12,0,face);box(.19,.3,.16,.88,-.12,0,face);
