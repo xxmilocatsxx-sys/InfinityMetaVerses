@@ -39,6 +39,7 @@
     let html = '';
     if (Number(player.is_admin) === 1) html += '<span class="account-badge admin-label">Administrator</span>';
     if (Number(player.is_premium) === 1) html += '<span class="account-badge premium-badge">Premium</span>';
+    if (Number(player.is_verified) === 1) html += '<span class="account-badge verified-badge" aria-label="Verified account">Verified</span>';
     return html ? '<span class="account-badges">' + html + '</span>' : '';
   }
 
@@ -82,10 +83,13 @@
         ({ friends: 'Friends', sent: 'Request sent', received: 'Accept friend request', none: 'Add Friend' }[social.friend_status] || 'Add Friend') +
         '</button></div>';
       const joinDate = Number(player.public_id) === 1
-        ? '<p class="join-date">Test Account</p>'
-        : Number(player.public_id) === 2
-          ? '<p class="join-date">Joined 09/12/2026</p>'
-          : '';
+        ? 'Test Account'
+        : player.joined_at
+          ? 'Joined ' + new Date(Number(player.joined_at) * 1000).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
+          : 'Not available';
+      const previousUsernames = Array.isArray(player.previous_usernames) && player.previous_usernames.length
+        ? player.previous_usernames.map(name => '@' + escapeHtml(name)).join(', ')
+        : 'None';
       profileView.innerHTML = '<section class="player-profile">' + avatar(player) +
         '<h2>' + escapeHtml(player.display_name || player.username) + '</h2>' +
         badges(player) + '<p>@' + escapeHtml(player.username) + '</p>' +
@@ -99,7 +103,12 @@
         '<p>' + (player.description ? escapeHtml(player.description) :
           'This player has not written an About Me yet.') + '</p>' +
         '<div class="player-avatar-showcase">' + avatar(player, true) + '</div>' +
-        joinDate +
+        '<details class="profile-more"><summary>View More</summary><div class="profile-more-content">' +
+          '<p><strong>Username:</strong> @' + escapeHtml(player.username) + '</p>' +
+          '<p><strong>Previous usernames:</strong> ' + previousUsernames + '</p>' +
+          '<p><strong>Bio:</strong> ' + (player.description ? escapeHtml(player.description) : 'This player has not written an About Me yet.') + '</p>' +
+          '<p><strong>Join Date:</strong> ' + escapeHtml(joinDate) + '</p>' +
+        '</div></details>' +
         '<p class="players-status" id="socialStatus" role="status"></p>' +
         '<a class="back-link" href="players.html">← All players</a></section>';
       const followButton = document.getElementById('followButton');
