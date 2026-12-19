@@ -59,17 +59,18 @@ function makePlayerAvatar(rawConfig={}) {
   const pick=(k,d)=>typeof c[k]==='string'&&c[k].length<32?c[k]:d;
   const skin=mat(pick('skinColor','#f2c6a0')),shirt=mat(pick('shirtColor','#335fff')),pants=mat(pick('pantsColor','#26364f')),hair=mat(pick('hairColor','#38251f')),shoe=mat('#263142'),dark=mat('#202b3a');
   const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;player.add(o);return o};
-  // Classic blocky Roblox proportions.
+  // Classic Roblox proportions with the same purchased detailed-body option as the editor.
   body=box(.92,1.05,.48,0,1.43,0,shirt);
-  // A clearly visible, separate block head with a forward-facing face panel.
   box(.78,.82,.72,0,2.40,0,skin);
-  box(.13,.12,.045,-.19,2.47,.385,dark);
-  box(.13,.12,.045,.19,2.47,.385,dark);
-  box(.28,.045,.04,0,2.22,.39,mat('#985c55'));
-  box(.27,.92,.3,-.61,1.52,0,skin);box(.27,.92,.3,.61,1.52,0,skin);
-  sphere(.14,-.43,2.4,0,skin);sphere(.14,.43,2.4,0,skin);box(.16,.1,.12,0,2.38,.37,skin);
-  box(.32,.88,.34,-.22,.48,0,pants);box(.32,.88,.34,.22,.48,0,pants);
-  box(.35,.22,.48,-.22,.12,.06,shoe);box(.35,.22,.48,.22,.12,.06,shoe);
+  box(.13,.12,.045,-.19,2.47,.385,dark);box(.13,.12,.045,.19,2.47,.385,dark);box(.28,.045,.04,0,2.22,.39,mat('#985c55'));
+  if(pick('bodyDetail','classic')==='detailed'){
+    box(.88,.48,.44,0,1.72,0,shirt);box(.72,.42,.4,0,1.27,0,shirt);
+    for(const side of [-1,1]){box(.29,.48,.32,side*.61,1.78,0,shirt);box(.25,.43,.3,side*.61,1.32,0,skin);box(.27,.2,.29,side*.61,1.02,.01,skin);box(.32,.43,.36,side*.22,.7,0,pants);box(.32,.43,.35,side*.22,.27,0,pants);box(.36,.2,.5,side*.22,.08,.07,shoe);}
+    box(.22,.12,.44,0,1.02,0,pants);
+  }else{
+    box(.27,.92,.3,-.61,1.52,0,skin);box(.27,.92,.3,.61,1.52,0,skin);
+    box(.32,.88,.34,-.22,.48,0,pants);box(.32,.88,.34,.22,.48,0,pants);box(.35,.22,.48,-.22,.12,.06,shoe);box(.35,.22,.48,.22,.12,.06,shoe);
+  }
   const style=pick('hairStyle','short');
   addDetailedHair(player,style,hair,box,(r,x,y,z,m,sx=1,sy=1,sz=1)=>sphere(player,r,x,y,z,m,sx,sy,sz));
   const accessory=pick('accessory','none');
