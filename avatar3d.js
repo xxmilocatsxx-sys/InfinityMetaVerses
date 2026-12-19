@@ -37,7 +37,7 @@ function build(){
  box(avatar,.3,.12,.025,0,1.94,.218,mat('#ffffff'));
  // Selectable original IMV hair silhouettes.
  const style=controls.hairStyle.value;
- if(style==='long'){box(avatar,.78,.18,.74,0,2.76,0,hair);box(avatar,.78,1.08,.2,0,2.05,-.31,hair);box(avatar,.16,1.12,.22,-.38,2.02,-.12,hair);box(avatar,.16,1.12,.22,.38,2.02,-.12,hair);}else if(style==='spiky'){
+ if(style==='long'){box(avatar,.78,.18,.74,0,2.76,0,hair);box(avatar,.78,1.62,.2,0,1.91,-.31,hair);box(avatar,.16,1.62,.22,-.38,1.91,-.12,hair);box(avatar,.16,1.62,.22,.38,1.91,-.12,hair);}else if(style==='spiky'){
   for(let i=0;i<5;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.14,.42,5),hair);spike.position.set(-.28+i*.14,2.98,(i%2)*.12-.04);spike.castShadow=true;avatar.add(spike);}
  }else if(style==='ponytail'){
   box(avatar,.78,.15,.72,0,2.77,0,hair);box(avatar,.13,.48,.15,.38,2.48,-.28,hair);sphere(avatar,.13,.4,2.23,-.3,hair,1,1.5,1);
