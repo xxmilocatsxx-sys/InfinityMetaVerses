@@ -53,12 +53,12 @@
     }
   }
 
-  async function loadProfile(username) {
+  async function loadProfile(identifier, isPublicId = false) {
     directory.hidden = true;
     profileView.hidden = false;
     profileView.innerHTML = '<p class="players-status">Loading player profile...</p>';
     try {
-      const data = await api('/api/players/' + encodeURIComponent(username));
+      const data = await api(isPublicId ? '/api/users/' + encodeURIComponent(identifier) + '/profile' : '/api/players/' + encodeURIComponent(identifier));
       if (!data.player) throw new Error('The API did not return a player profile.');
       const player = data.player;
       profileView.innerHTML = '<section class="player-profile">' + avatar(player) +
@@ -85,7 +85,9 @@
     loadPlayers(queryInput.value.trim());
   });
 
-  const username = new URLSearchParams(window.location.search).get('username');
-  if (username) loadProfile(username);
+  const publicProfile = window.location.pathname.match(/^\\/users\\/(\\d+)\\/profile\\/?$/);
+  const legacyUsername = new URLSearchParams(window.location.search).get('username');
+  if (publicProfile) loadProfile(publicProfile[1], true);
+  else if (legacyUsername) loadProfile(legacyUsername);
   else loadPlayers();
 })();
