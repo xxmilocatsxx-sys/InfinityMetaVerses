@@ -3,9 +3,9 @@ import { RoundedBoxGeometry } from 'https://esm.sh/three@0.160.0/examples/jsm/ge
 (() => {
 'use strict';
 const canvas=document.getElementById('avatarCanvas');
-const ids=['bodyStyle','skinColor','shirtColor','pantsColor','hairStyle','hairColor','accessory'];
+const ids=['bodyStyle','skinColor','shirtColor','pantsColor','clothingStyle','pantsStyle','hairStyle','hairColor','accessory'];
 const controls=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
-const defaults={bodyStyle:'man',skinColor:'#f2c6a0',shirtColor:'#335fff',pantsColor:'#26364f',hairStyle:'short',hairColor:'#38251f',accessory:'none'};
+const defaults={bodyStyle:'man',skinColor:'#f2c6a0',shirtColor:'#335fff',pantsColor:'#26364f',clothingStyle:'classic',pantsStyle:'classic',hairStyle:'short',hairColor:'#38251f',accessory:'none'};
 let bodyDetail='classic';
 const storageKey='imv-avatar-v1';
 const status=document.getElementById('avatarStatus');
@@ -49,10 +49,43 @@ function addDetailedHair(parent,style,hair,boxFn,sphereFn){
  }
 }
 
+function addClothingDetails(parent,shirtStyle,pantsStyle,shirtColor,pantsColor,boxFn,materialFn){
+ const trim=materialFn('#dce5f2'),dark=materialFn('#263142'),accent=materialFn('#e34c4c'),denim=materialFn('#7795bd');
+ const b=(w,h,d,x,y,z,m)=>boxFn(w,h,d,x,y,z,m);
+ if(shirtStyle==='hoodie'){
+  b(.56,.38,.2,0,2.02,-.22,materialFn(shirtColor));
+  b(.46,.2,.035,0,1.28,.235,materialFn('#263142'));
+  b(.035,.48,.025,0,1.55,.235,trim);
+ }else if(shirtStyle==='jacket'){
+  b(.12,.88,.045,-.3,1.53,.235,trim);b(.12,.88,.045,.3,1.53,.235,trim);
+  b(.07,.82,.04,0,1.53,.255,dark);
+  b(.2,.22,.045,-.2,1.91,.24,trim);b(.2,.22,.045,.2,1.91,.24,trim);
+ }else if(shirtStyle==='suit'){
+  b(.42,.72,.045,0,1.55,.235,trim);
+  b(.09,.42,.055,0,1.55,.27,accent);
+  b(.2,.2,.055,-.22,1.91,.25,trim);b(.2,.2,.055,.22,1.91,.25,trim);
+ }else if(shirtStyle==='striped'){
+  for(const y of [1.28,1.48,1.68,1.88])b(.78,.055,.025,0,y,.225,trim);
+ }else if(shirtStyle==='graphic'){
+  b(.22,.22,.035,0,1.63,.24,trim);
+  b(.08,.08,.045,0,1.63,.265,accent);
+ }
+ if(pantsStyle==='jeans'){
+  b(.025,.72,.025,0,.5,.18,denim);
+  for(const x of [-.2,.2])b(.13,.13,.035,x,.82,.19,denim);
+ }else if(pantsStyle==='cargo'){
+  for(const x of [-.27,.27])b(.15,.25,.055,x,.58,.2,materialFn('#66764c'));
+ }else if(pantsStyle==='shorts'){
+  for(const x of [-.2,.2])b(.33,.16,.36,x,.65,0,materialFn(pantsColor));
+  b(.025,.18,.025,0,.65,.19,trim);
+ }
+}
+
 function build(){
  avatar.clear();
  const skin=mat(controls.skinColor.value),shirt=mat(controls.shirtColor.value),pants=mat(controls.pantsColor.value),hair=mat(controls.hairColor.value),shoe=mat('#263142'),eye=mat('#202b3a'),gold=mat('#f5c542',.35,.55);
  const woman=controls.bodyStyle.value==='woman';
+ const shirtStyle=controls.clothingStyle.value,pantsStyle=controls.pantsStyle.value;
  // Classic Roblox proportions, with an optional purchased articulated body.
  box(avatar,.82,.92,.42,0,1.53,0,shirt);
  box(avatar,.72,.72,.68,0,2.42,0,skin);
@@ -80,6 +113,7 @@ function build(){
    box(avatar,.34,.22,.48,-.2,.12,.06,shoe);box(avatar,.34,.22,.48,.2,.12,.06,shoe);
    box(avatar,.3,.12,.025,0,1.94,.218,mat('#ffffff'));
  }
+ addClothingDetails(avatar,shirtStyle,pantsStyle,controls.shirtColor.value,controls.pantsColor.value,(w,h,d,x,y,z,m)=>box(avatar,w,h,d,x,y,z,m),color=>mat(color));
  // Detailed layered hair, including curls, braids and long back layers.
  addDetailedHair(avatar,controls.hairStyle.value,hair,(w,h,d,x,y,z,m)=>box(avatar,w,h,d,x,y,z,m),(r,x,y,z,m,sx=1,sy=1,sz=1)=>sphere(avatar,r,x,y,z,m,sx,sy,sz));
  // Optional headwear/accessories.
