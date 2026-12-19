@@ -131,6 +131,7 @@ export function renderHeadshot(canvas, rawConfig) {
   } else if(style!=='none'){
     box(1.76,.25,1.4,0,.76,0,hm);box(.82,.2,.18,-.35,.58,.68,hm);
     box(.2,.48,.2,-.76,.35,.42,hm);
+    if(feminine){box(.88,.2,.16,0,.48,.73,hm);box(.18,.48,.18,.76,.28,.42,hm);}
   }
   if(accessory==='cap'){box(1.86,.18,1.55,0,1.0,0,mat('#e34c4c'));box(1.35,.08,.72,0,.88,.68,mat('#e34c4c'));}
   else if(accessory==='crown'){box(1.72,.13,1.4,0,.96,0,mat('#f5c542'));for(let i=0;i<5;i++){const point=new THREE.Mesh(new THREE.ConeGeometry(.1,.26,4),mat('#f5c542'));point.position.set(-.62+i*.31,1.14,0);head.add(point);}}
