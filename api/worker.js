@@ -408,6 +408,32 @@ export default {
       return json({ ok: true }, 200, headers);
     }
 
+
+    if (request.method === "GET" && url.pathname === "/api/social/list") {
+      const publicId = Number(url.searchParams.get("public_id"));
+      const type = String(url.searchParams.get("type") || "");
+      if (!Number.isSafeInteger(publicId) || publicId < 1 || !["friends", "followers", "following"].includes(type)) {
+        return json({ error: "Invalid social list request." }, 400, headers);
+      }
+      const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found." }, 404, headers);
+      let result;
+      if (type === "friends") {
+        result = await env.DB.prepare(
+          "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color FROM friendships f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END LEFT JOIN profiles p ON p.user_id = u.id WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted' ORDER BY u.username COLLATE NOCASE LIMIT 100"
+        ).bind(target.id, target.id, target.id).all();
+      } else if (type === "followers") {
+        result = await env.DB.prepare(
+          "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color FROM follows f JOIN users u ON u.id = f.follower_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.followed_id = ? ORDER BY f.created_at DESC LIMIT 100"
+        ).bind(target.id).all();
+      } else {
+        result = await env.DB.prepare(
+          "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color FROM follows f JOIN users u ON u.id = f.followed_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.follower_id = ? ORDER BY f.created_at DESC LIMIT 100"
+        ).bind(target.id).all();
+      }
+      return json({ players: result.results || [], type }, 200, headers);
+    }
+
     return json({ error: "Not found" }, 404, headers);
   }
 };
