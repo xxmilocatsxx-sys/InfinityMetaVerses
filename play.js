@@ -50,6 +50,38 @@ function addDetailedHair(parent,style,hair,boxFn,sphereFn){
  }
 }
 
+function addClothingDetails(parent,shirtStyle,pantsStyle,shirtColor,pantsColor,boxFn,materialFn){
+ const trim=materialFn('#dce5f2'),dark=materialFn('#263142'),accent=materialFn('#e34c4c'),denim=materialFn('#7795bd');
+ const b=(w,h,d,x,y,z,m)=>boxFn(w,h,d,x,y,z,m);
+ if(shirtStyle==='hoodie'){
+  b(.56,.38,.2,0,2.02,-.22,materialFn(shirtColor));
+  b(.46,.2,.035,0,1.28,.235,materialFn('#263142'));
+  b(.035,.48,.025,0,1.55,.235,trim);
+ }else if(shirtStyle==='jacket'){
+  b(.12,.88,.045,-.3,1.53,.235,trim);b(.12,.88,.045,.3,1.53,.235,trim);
+  b(.07,.82,.04,0,1.53,.255,dark);
+  b(.2,.22,.045,-.2,1.91,.24,trim);b(.2,.22,.045,.2,1.91,.24,trim);
+ }else if(shirtStyle==='suit'){
+  b(.42,.72,.045,0,1.55,.235,trim);
+  b(.09,.42,.055,0,1.55,.27,accent);
+  b(.2,.2,.055,-.22,1.91,.25,trim);b(.2,.2,.055,.22,1.91,.25,trim);
+ }else if(shirtStyle==='striped'){
+  for(const y of [1.28,1.48,1.68,1.88])b(.78,.055,.025,0,y,.225,trim);
+ }else if(shirtStyle==='graphic'){
+  b(.22,.22,.035,0,1.63,.24,trim);
+  b(.08,.08,.045,0,1.63,.265,accent);
+ }
+ if(pantsStyle==='jeans'){
+  b(.025,.72,.025,0,.5,.18,denim);
+  for(const x of [-.2,.2])b(.13,.13,.035,x,.82,.19,denim);
+ }else if(pantsStyle==='cargo'){
+  for(const x of [-.27,.27])b(.15,.25,.055,x,.58,.2,materialFn('#66764c'));
+ }else if(pantsStyle==='shorts'){
+  for(const x of [-.2,.2])b(.33,.16,.36,x,.65,0,materialFn(pantsColor));
+  b(.025,.18,.025,0,.65,.19,trim);
+ }
+}
+
 function makePlayerAvatar(rawConfig={}) {
   while(player.children.length) {
     const child=player.children[player.children.length - 1];
@@ -58,7 +90,7 @@ function makePlayerAvatar(rawConfig={}) {
   }
   let c=rawConfig||{}; if(typeof c==='string'){try{c=JSON.parse(c)}catch{c={}}}
   const pick=(k,d)=>typeof c[k]==='string'&&c[k].length<32?c[k]:d;
-  const skin=mat(pick('skinColor','#f2c6a0')),shirt=mat(pick('shirtColor','#335fff')),pants=mat(pick('pantsColor','#26364f')),hair=mat(pick('hairColor','#38251f')),shoe=mat('#263142'),dark=mat('#202b3a');
+  const skin=mat(pick('skinColor','#f2c6a0')),shirt=mat(pick('shirtColor','#335fff')),pants=mat(pick('pantsColor','#26364f')),shirtStyle=pick('clothingStyle','classic'),pantsStyle=pick('pantsStyle','classic'),hair=mat(pick('hairColor','#38251f')),shoe=mat('#263142'),dark=mat('#202b3a');
   const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,Math.min(.055,w*.12,h*.12,d*.12)),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;player.add(o);return o};
   // Classic Roblox proportions with the same purchased detailed-body option as the editor.
   body=box(.92,.92,.48,0,1.50,0,shirt);
@@ -72,6 +104,7 @@ function makePlayerAvatar(rawConfig={}) {
     box(.27,.92,.3,-.61,1.52,0,skin);box(.27,.92,.3,.61,1.52,0,skin);
     box(.32,.88,.34,-.22,.48,0,pants);box(.32,.88,.34,.22,.48,0,pants);box(.35,.22,.48,-.22,.12,.06,shoe);box(.35,.22,.48,.22,.12,.06,shoe);
   }
+  addClothingDetails(player,shirtStyle,pantsStyle,pick('shirtColor','#335fff'),pick('pantsColor','#26364f'),box,color=>mat(color));
   const style=pick('hairStyle','short');
   addDetailedHair(player,style,hair,box,(r,x,y,z,m,sx=1,sy=1,sz=1)=>sphere(player,r,x,y,z,m,sx,sy,sz));
   const accessory=pick('accessory','none');
