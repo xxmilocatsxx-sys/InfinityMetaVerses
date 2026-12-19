@@ -61,7 +61,7 @@ export function renderHeadshot(canvas, rawConfig) {
   const scene=new THREE.Scene();
   scene.background=new THREE.Color('#dce3eb');
   const camera=new THREE.PerspectiveCamera(38,1,.1,50);
-  camera.position.set(0,0,5.25); camera.lookAt(0,0,0);
+  camera.position.set(0,-.28,5.25); camera.lookAt(0,-.28,0);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -72,6 +72,12 @@ export function renderHeadshot(canvas, rawConfig) {
   const face=mat(skin), hm=mat(hair), dark=mat('#252b35'), mouth=mat('#985c55');
   const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);head.add(o);return o;};
   const sphere=(r,x,y,z,m,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);head.add(o);return o;};
+  // Upper torso and shoulders make this a Roblox-style bust headshot, not a floating head.
+  const torso=mat(pick('shirtColor','#335fff'));
+  const neck=box(.34,.42,.34,0,-1.02,0,face);
+  box(1.12,.76,.48,0,-1.48,-.02,torso);
+  sphere(.42,-.62,-1.22,-.01,torso,1.35,.9,1);
+  sphere(.42,.62,-1.22,-.01,torso,1.35,.9,1);
   // Roblox-style square head with visible ears, eyes, nose and a small smile.
   box(1.62,1.66,1.32,0,-.08,0,face);
   box(.19,.3,.16,-.88,-.12,0,face);box(.19,.3,.16,.88,-.12,0,face);
