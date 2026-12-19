@@ -93,3 +93,32 @@ body.discover-page,body.auth-page{background:var(--imv-bg);color:var(--imv-text)
 .mobile-controls .jump{background:#335fff;color:#fff;border:0}
 @media(max-width:850px){.discover-page .page-layout{grid-template-columns:68px minmax(0,1fr)}}
 @media(max-width:600px){.discover-page .topbar,.auth-page .topbar{height:60px;padding:0 12px}.discover-page .brand,.auth-page .brand{font-size:14px}.discover-page .page-layout{grid-template-columns:48px minmax(0,1fr)}.discover-page .sidebar{top:60px;height:calc(100vh - 60px)}.players-wrap,.social-wrap,.account-wrap{padding:22px 14px 48px}.players-search{flex-direction:column}.player-profile{padding:20px 14px}.player-profile .player-avatar-large{width:180px;height:180px}.social-panel{padding:18px}.auth-page-main{min-height:calc(100vh - 60px)}}
+
+
+/* Shared Roblox-inspired 2025 design system for every IMV page */
+:root{font-family:Arial,Helvetica,sans-serif;color-scheme:light;--imv-blue:#335fff;--imv-blue-hover:#244ed8;--imv-text:#191b1f;--imv-muted:#606975;--imv-line:#dfe2e7;--imv-bg:#f2f4f7;--imv-card:#fff}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--imv-bg);color:var(--imv-text)}
+a{color:var(--imv-blue)}
+button,.button,input,textarea,select{font-family:Arial,Helvetica,sans-serif}
+button,.button{border-radius:7px}
+input,textarea,select{color:var(--imv-text)}
+header:not(.playbar){background:#fff;color:var(--imv-text);border-bottom:1px solid var(--imv-line)}
+main{color:var(--imv-text)}
+section{color:inherit}
+article{border-radius:10px}
+hr{border:0;border-top:1px solid var(--imv-line)}
+/* Consistent form controls */
+input:not([type=color]),textarea,select{background:#fff;border:1px solid #cfd4dc;border-radius:7px;color:#20242b}
+input:focus,textarea:focus,select:focus{outline:2px solid #9bb5ff;outline-offset:1px;border-color:var(--imv-blue)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--imv-blue);outline-offset:2px}
+/* Shared social, profile, directory and settings surfaces */
+.players-wrap,.social-wrap,.account-wrap{color:#20242b}
+.player-card,.social-player,.player-profile,.social-panel,.account-card{background:#fff;color:#20242b;border:1px solid var(--imv-line);border-radius:10px;box-shadow:0 1px 3px #1822350b}
+.player-meta span,.social-player small,.players-status,.social-message,.account-status,.avatar-help{color:#69727e}
+.back-link,.social-back{color:var(--imv-blue)}
+.social-counts a{color:#4e5662}
+.social-counts strong{color:#20242b}
+.profile-more{border-color:var(--imv-line)}
+.profile-more-content{background:#f7f8fa;border-color:var(--imv-line)}
+.profile-more-content strong{color:#20242b}
+@media(max-width:600px){.players-wrap,.social-wrap,.account-wrap{padding-left:14px;padding-right:14px}}
