@@ -6,6 +6,7 @@
   const status = byId('accountStatus');
   const avatar = byId('accountAvatar');
   let username = '';
+  let savedAvatarConfig = {};
 
   async function request(path, options = {}) {
     const response = await fetch(API + path, {
@@ -45,6 +46,7 @@
       byId('displayName').value = profile.display_name || '';
       byId('description').value = profile.description || '';
       byId('avatarColor').value = profile.avatar_color || '#7657d9';
+      savedAvatarConfig = profile.avatar_config || {};
       paintAvatar();
       status.textContent = 'Profile loaded.';
     } catch (error) {
@@ -75,7 +77,8 @@
           display_name: byId('displayName').value.trim(),
           description: byId('description').value.trim(),
           avatar_color: byId('avatarColor').value,
-          avatar_image: null
+          avatar_image: null,
+          avatar_config: savedAvatarConfig
         })
       });
       status.textContent = 'Profile saved!';
