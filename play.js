@@ -69,37 +69,42 @@ function addDetailedHair(parent,style,hair,boxFn,sphereFn){
 }
 
 function addClothingDetails(parent,shirtStyle,pantsStyle,shirtColor,pantsColor,boxFn,materialFn){
- const trim=materialFn('#dce5f2'),dark=materialFn('#263142'),accent=materialFn('#e34c4c'),denim=materialFn('#7795bd');
+ const shirt=materialFn(shirtColor),pants=materialFn(pantsColor),trim=materialFn('#dce5f2'),dark=materialFn('#263142'),accent=materialFn('#e34c4c'),denim=materialFn('#7795bd');
  const b=(w,h,d,x,y,z,m)=>boxFn(w,h,d,x,y,z,m);
- if(shirtStyle==='hoodie'){
-  b(.56,.38,.2,0,2.02,-.22,materialFn(shirtColor));
-  b(.46,.2,.035,0,1.28,.235,materialFn('#263142'));
-  b(.035,.48,.025,0,1.55,.235,trim);
- }else if(shirtStyle==='jacket'){
-  b(.12,.88,.045,-.3,1.53,.235,trim);b(.12,.88,.045,.3,1.53,.235,trim);
-  b(.07,.82,.04,0,1.53,.255,dark);
-  b(.2,.22,.045,-.2,1.91,.24,trim);b(.2,.22,.045,.2,1.91,.24,trim);
- }else if(shirtStyle==='suit'){
-  b(.42,.72,.045,0,1.55,.235,trim);
-  b(.09,.42,.055,0,1.55,.27,accent);
-  b(.2,.2,.055,-.22,1.91,.25,trim);b(.2,.2,.055,.22,1.91,.25,trim);
- }else if(shirtStyle==='striped'){
-  for(const y of [1.28,1.48,1.68,1.88])b(.78,.055,.025,0,y,.225,trim);
- }else if(shirtStyle==='graphic'){
-  b(.22,.22,.035,0,1.63,.24,trim);
-  b(.08,.08,.045,0,1.63,.265,accent);
+ // Full-size garment layers cover the torso and both arms; details are added on top.
+ if(shirtStyle!=='classic'){
+  b(.86,.98,.47,0,1.53,0,shirt);
+  b(.34,.94,.38,-.61,1.52,0,shirt);b(.34,.94,.38,.61,1.52,0,shirt);
  }
+ if(shirtStyle==='hoodie'){
+  b(.5,.42,.22,0,2.02,-.25,shirt);
+  b(.44,.2,.035,0,1.3,.25,dark);
+  b(.035,.56,.025,0,1.56,.254,trim);
+  b(.16,.16,.025,-.22,1.34,.25,trim);b(.16,.16,.025,.22,1.34,.25,trim);
+ }else if(shirtStyle==='jacket'){
+  b(.28,.9,.035,-.25,1.54,.252,trim);b(.28,.9,.035,.25,1.54,.252,trim);
+  b(.055,.9,.045,0,1.54,.275,dark);
+  for(const y of [1.28,1.5,1.72,1.9])b(.035,.035,.025,.08,y,.3,trim);
+ }else if(shirtStyle==='suit'){
+  b(.27,.86,.04,-.25,1.55,.255,trim);b(.27,.86,.04,.25,1.55,.255,trim);
+  b(.09,.55,.055,0,1.58,.29,accent);
+  b(.13,.16,.05,-.2,1.94,.28,trim);b(.13,.16,.05,.2,1.94,.28,trim);
+ }else if(shirtStyle==='striped'){
+  for(const y of [1.2,1.4,1.6,1.8])b(.86,.065,.025,0,y,.25,trim);
+  for(const x of [-.61,.61])for(const y of [1.3,1.6,1.85])b(.35,.055,.025,x,y,.205,trim);
+ }else if(shirtStyle==='graphic'){
+  b(.3,.3,.035,0,1.62,.26,trim);b(.12,.12,.045,0,1.62,.285,accent);
+ }
+ // Pants styles now cover the full leg pieces instead of adding tiny floating patches.
  if(pantsStyle==='jeans'){
-  b(.025,.72,.025,0,.5,.18,denim);
-  for(const x of [-.2,.2])b(.13,.13,.035,x,.82,.19,denim);
+  for(const x of [-.2,.2]){b(.34,.9,.36,x,.49,0,denim);b(.035,.82,.025,x,.49,.195,dark);}
  }else if(pantsStyle==='cargo'){
-  for(const x of [-.27,.27])b(.15,.25,.055,x,.58,.2,materialFn('#66764c'));
+  for(const x of [-.2,.2]){b(.34,.9,.36,x,.49,0,pants);b(.16,.24,.055,x*1.9,.58,.21,materialFn('#66764c'));}
  }else if(pantsStyle==='shorts'){
-  for(const x of [-.2,.2])b(.33,.16,.36,x,.65,0,materialFn(pantsColor));
-  b(.025,.18,.025,0,.65,.19,trim);
+  for(const x of [-.2,.2])b(.34,.42,.37,x,.7,0,pants);
+  b(.025,.42,.025,0,.7,.2,trim);
  }
 }
-
 function makePlayerAvatar(rawConfig={}) {
   while(player.children.length) {
     const child=player.children[player.children.length - 1];
