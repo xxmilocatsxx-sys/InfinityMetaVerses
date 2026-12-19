@@ -61,39 +61,60 @@ export function renderHeadshot(canvas, rawConfig) {
   const scene=new THREE.Scene();
   scene.background=new THREE.Color('#dce3eb');
   const camera=new THREE.PerspectiveCamera(38,1,.1,50);
-  camera.position.set(0,0,5); camera.lookAt(0,0,0);
+  camera.position.set(0,0,5.25); camera.lookAt(0,0,0);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
-  const head=new THREE.Group(); scene.add(head);
-  const mat=color=>new THREE.MeshBasicMaterial({color});
-  const face=mat(skin), hm=mat(hair), dark=mat('#252b35');
-  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);head.add(o);};
-  const sphere=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),m);o.scale.set(w,h,d);o.position.set(x,y,z);head.add(o);};
-  box(1.72,1.72,1.42,0,-.02,0,face);
-  sphere(.09,.11,.06,-.34,.14,.75,dark); sphere(.09,.11,.06,.34,.14,.75,dark);
-  box(.34,.045,.035,0,-.38,.735,mat('#985c55'));
-  if(style==='long') {
-    box(1.82,.28,1.5,0,.82,-.02,hm); box(1.78,2.05,.22,0,-.72,-.69,hm);
-    for(const x of [-.84,.84])box(.22,1.55,.25,x,-.48,-.1,hm);
-  } else if(style==='spiky') {
-    for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.22,.48,5),hm);p.position.set(-.62+i*.31,.93,(i%2)*.12);head.add(p);}
-  } else {
-    box(1.82,.28,1.5,0,.82,0,hm);
-    if(style==='ponytail') sphere(.18,.5,.18,.86,.2,-.55,hm);
-    else if(style==='buns') for(const x of [-.88,.88])sphere(.25,.25,.25,x,.82,0,hm);
-    else box(.7,.22,.18,-.28,.62,.72,hm);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8493a6,2.1));
+  const light=new THREE.DirectionalLight(0xffffff,1.6);light.position.set(-2,4,5);scene.add(light);
+  const head=new THREE.Group();scene.add(head);
+  const mat=color=>new THREE.MeshStandardMaterial({color,roughness:.86});
+  const face=mat(skin), hm=mat(hair), dark=mat('#252b35'), mouth=mat('#985c55');
+  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);head.add(o);return o;};
+  const sphere=(r,x,y,z,m,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);head.add(o);return o;};
+  // Roblox-style square head with visible ears, eyes, nose and a small smile.
+  box(1.62,1.66,1.32,0,-.08,0,face);
+  box(.19,.3,.16,-.88,-.12,0,face);box(.19,.3,.16,.88,-.12,0,face);
+  box(.09,.11,.045,-.34,.12,.685,dark);box(.09,.11,.045,.34,.12,.685,dark);
+  box(.1,.09,.035,0,-.12,.69,face);
+  box(.3,.045,.035,0,-.43,.69,mouth);
+  // Build the selected hairstyle around the crown and back of the head.
+  if(style==='long'||style==='layered'){
+    box(1.76,.28,1.42,0,.78,-.02,hm);
+    box(1.7,1.75,.2,0,-.86,-.63,hm);
+    for(const x of [-.72,-.35,0,.35,.72])box(.18,1.45,.23,x,-.55,-.12,hm);
+    box(.2,.82,.24,-.78,-.25,.08,hm);box(.2,.82,.24,.78,-.25,.08,hm);
+    box(.9,.2,.18,0,.62,.69,hm);
+  } else if(style==='bob'){
+    box(1.76,.28,1.42,0,.78,0,hm);box(1.68,.75,.2,0,.42,-.62,hm);
+    for(const x of [-.78,.78])box(.22,.95,.24,x,-.23,-.08,hm);
+    box(.22,.38,.2,-.73,-.47,.48,hm);box(.22,.38,.2,.73,-.47,.48,hm);
+  } else if(style==='curly'){
+    box(1.72,.2,1.35,0,.76,0,hm);
+    for(let row=0;row<3;row++)for(let i=0;i<7;i++)sphere(.14,-.72+i*.24,.68+row*.13,row===0?.62:-.18,hm,1,1,.9);
+    for(const x of [-.76,-.52,.52,.76])sphere(.14,x,.1,-.03,hm);
+  } else if(style==='braids'){
+    box(1.76,.25,1.4,0,.76,0,hm);box(1.7,.18,.2,0,.58,.66,hm);
+    for(const x of [-.82,.82])for(let i=0;i<5;i++)sphere(.105,x,-.05-i*.25,.08,hm,1,1.25,1);
+  } else if(style==='ponytail'){
+    box(1.76,.25,1.4,0,.76,0,hm);box(1.7,.18,.2,0,.58,.65,hm);
+    sphere(.2,.65,.45,-.68,hm);for(let i=0;i<5;i++)sphere(.13,.68,-.02-i*.22,-.75,hm,1,1.25,1);
+    box(.22,.42,.2,-.72,.28,.52,hm);
+  } else if(style==='buns'){
+    box(1.76,.25,1.4,0,.76,0,hm);
+    for(const x of [-.9,.9]){sphere(.24,x,.82,-.02,hm,1.2,1,1);sphere(.17,x,.82,.18,hm);}
+    box(.22,.35,.18,-.73,.38,.55,hm);
+  } else if(style==='spiky'){
+    box(1.68,.18,1.3,0,.76,0,hm);
+    for(let i=0;i<7;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.14,.48+(i%2)*.12,6),hm);spike.position.set(-.72+i*.24,.98,(i%2)*.18);head.add(spike);}
+  } else if(style!=='none'){
+    box(1.76,.25,1.4,0,.76,0,hm);box(.82,.2,.18,-.35,.58,.68,hm);
+    box(.2,.48,.2,-.76,.35,.42,hm);
   }
-  if(accessory==='cap') box(1.9,.18,1.6,0,1.0,0,mat('#e34c4c'));
-  else if(accessory==='crown') box(1.8,.12,1.45,0,.94,0,mat('#f5c542'));
-  else if(accessory==='headphones') {
-    const band=new THREE.Mesh(new THREE.TorusGeometry(.96,.08,8,24,Math.PI),dark);
-    band.position.y=.2; band.rotation.z=Math.PI; head.add(band);
-  }
-  function resize(){
-    const w=Math.max(1,canvas.clientWidth||54), h=Math.max(1,canvas.clientHeight||54);
-    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.render(scene,camera);
-  }
-  if(typeof ResizeObserver!=='undefined') new ResizeObserver(resize).observe(canvas);
+  if(accessory==='cap'){box(1.86,.18,1.55,0,1.0,0,mat('#e34c4c'));box(1.35,.08,.72,0,.88,.68,mat('#e34c4c'));}
+  else if(accessory==='crown'){box(1.72,.13,1.4,0,.96,0,mat('#f5c542'));for(let i=0;i<5;i++){const point=new THREE.Mesh(new THREE.ConeGeometry(.1,.26,4),mat('#f5c542'));point.position.set(-.62+i*.31,1.14,0);head.add(point);}}
+  else if(accessory==='headphones'){const band=new THREE.Mesh(new THREE.TorusGeometry(.96,.08,8,24,Math.PI),dark);band.position.y=.18;band.rotation.z=Math.PI;head.add(band);box(.18,.48,.2,-.92,-.1,0,dark);box(.18,.48,.2,.92,-.1,0,dark);}
+  function resize(){const w=Math.max(1,canvas.clientWidth||54),h=Math.max(1,canvas.clientHeight||54);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.render(scene,camera);}
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(canvas);
   resize();
 }
