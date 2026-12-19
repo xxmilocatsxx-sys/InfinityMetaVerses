@@ -99,7 +99,7 @@ async function currentUser(request, env) {
   const tokenHash = await digest(token);
   const now = Math.floor(Date.now() / 1000);
   const row = await env.DB.prepare(
-    "SELECT users.id, users.username, users.email FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? LIMIT 1"
+    "SELECT users.id, users.public_id, users.username, users.email FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? LIMIT 1"
   ).bind(tokenHash, now).first();
   return row || null;
 }
@@ -151,8 +151,9 @@ export default {
         return json({ error: "That username or email may already be registered." }, 409, headers);
       }
 
+      const createdUser = await env.DB.prepare("SELECT public_id FROM users WHERE id = ? LIMIT 1").bind(id).first();
       const token = await createSession(env, id);
-      return json({ ok: true, user: { id, username, email } }, 201, {
+      return json({ ok: true, user: { id, public_id: createdUser.public_id, username, email } }, 201, {
         ...headers,
         "Set-Cookie": sessionCookie(token, SESSION_SECONDS)
       });
@@ -165,7 +166,7 @@ export default {
       if (!identifier || !password) return json({ error: "Enter your username or email and password." }, 400, headers);
 
       const user = await env.DB.prepare(
-        "SELECT id, username, email, password_hash FROM users WHERE email = ? OR username = ? LIMIT 1"
+        "SELECT id, public_id, username, email, password_hash FROM users WHERE email = ? OR username = ? LIMIT 1"
       ).bind(identifier.toLowerCase(), identifier).first();
 
       if (!user || !String(user.password_hash).includes("$")) {
@@ -177,7 +178,7 @@ export default {
       if (candidate !== savedHash) return json({ error: "Incorrect username/email or password." }, 401, headers);
 
       const token = await createSession(env, user.id);
-      return json({ ok: true, user: { id: user.id, username: user.username, email: user.email } }, 200, {
+      return json({ ok: true, user: { id: user.id, public_id: user.public_id, username: user.username, email: user.email } }, 200, {
         ...headers,
         "Set-Cookie": sessionCookie(token, SESSION_SECONDS)
       });
@@ -197,9 +198,20 @@ export default {
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
       const result = await env.DB.prepare(
-        "SELECT u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
+        "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
       ).bind(Math.floor(Date.now() / 1000) - 300, query, query, query, limit).all();
       return json({ players: result.results || [] }, 200, headers);
+    }
+
+    if (request.method === "GET" && url.pathname.startsWith("/api/users/") && url.pathname.endsWith("/profile")) {
+      const rawId = url.pathname.slice("/api/users/".length, -"/profile".length);
+      const publicId = Number(rawId);
+      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Player not found." }, 404, headers);
+      const player = await env.DB.prepare(
+        "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? LIMIT 1"
+      ).bind(Math.floor(Date.now() / 1000) - 300, publicId).first();
+      if (!player) return json({ error: "Player not found." }, 404, headers);
+      return json({ player }, 200, headers);
     }
 
     if (request.method === "GET" && url.pathname.startsWith("/api/players/")) {
