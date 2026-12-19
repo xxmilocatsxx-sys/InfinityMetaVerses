@@ -27,12 +27,9 @@
 
   function avatar(player, large = false) {
     const name = player.display_name || player.username || '?';
-    const validImage = typeof player.avatar_image === 'string' && player.avatar_image.length <= 300000 &&
-      /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(player.avatar_image);
     return '<div class="player-avatar' + (large ? ' player-avatar-large' : '') +
       '" style="background:' + safeColor(player.avatar_color) + '">' +
-      (validImage ? '<img src="' + player.avatar_image + '" alt="' + escapeHtml(name) + ' avatar">' :
-        escapeHtml(name.slice(0, 1).toUpperCase())) + '</div>';
+      escapeHtml(name.slice(0, 1).toUpperCase()) + '</div>';
   }
 
   function badges(player) {
