@@ -171,9 +171,6 @@ export default {
       if (builderGirl && builderGirl.id !== id) {
         await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, followed_id) VALUES (?, ?)")
           .bind(builderGirl.id, id).run();
-        await env.DB.prepare(
-          "UPDATE users SET is_verified = 1 WHERE id = ? AND EXISTS (SELECT 1 FROM follows f JOIN users follower ON follower.id = f.follower_id WHERE f.followed_id = users.id AND follower.is_admin = 1 AND follower.is_terminated = 0)"
-        ).bind(id).run();
       }
       const token = await createSession(env, id);
       return json({ ok: true, user: { id, public_id: createdUser.public_id, username, email } }, 201, {
@@ -300,7 +297,7 @@ export default {
           "INSERT OR IGNORE INTO follows (follower_id, followed_id) SELECT ?, id FROM users WHERE id <> ? AND is_terminated = 0"
         ).bind(builderGirl.id, builderGirl.id).run();
         await env.DB.prepare(
-          "UPDATE users SET is_verified = 1 WHERE is_terminated = 0 AND EXISTS (SELECT 1 FROM follows f JOIN users follower ON follower.id = f.follower_id WHERE f.followed_id = users.id AND follower.is_admin = 1 AND follower.is_terminated = 0)"
+          "UPDATE users SET is_verified = 1 WHERE is_admin = 1 AND is_terminated = 0 AND EXISTS (SELECT 1 FROM follows f WHERE f.followed_id = users.id)"
         ).run();
       }
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
@@ -544,7 +541,7 @@ export default {
       if (url.pathname === "/api/follow") {
         await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, followed_id) VALUES (?, ?)").bind(user.id, target.id).run();
         await env.DB.prepare(
-          "UPDATE users SET is_verified = 1 WHERE id = ? AND EXISTS (SELECT 1 FROM follows f JOIN users follower ON follower.id = f.follower_id WHERE f.followed_id = users.id AND follower.is_admin = 1 AND follower.is_terminated = 0)"
+          "UPDATE users SET is_verified = 1 WHERE id = ? AND is_admin = 1 AND EXISTS (SELECT 1 FROM follows f WHERE f.followed_id = users.id)"
         ).bind(target.id).run();
       } else {
         await env.DB.prepare("DELETE FROM follows WHERE follower_id = ? AND followed_id = ?").bind(user.id, target.id).run();
