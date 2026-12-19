@@ -107,7 +107,7 @@
         try {
           if (social.friend_status === 'received') {
             const pending = await api('/api/friends');
-            const request = (pending.friends || []).find(item => item.status === 'pending' && item.requester_id);
+            const request = (pending.friends || []).find(item => item.status === 'pending' && item.other_username && item.other_username.toLowerCase() === player.username.toLowerCase() && item.addressee_id);
             if (!request) throw new Error('Could not find the pending request.');
             const response = await fetch(API + '/api/friends/accept', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requester_id: request.requester_id }) });
             const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Could not accept request.');
