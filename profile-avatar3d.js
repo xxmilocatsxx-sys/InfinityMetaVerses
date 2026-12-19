@@ -114,11 +114,11 @@ export function renderAvatar(canvas, rawConfig) {
   box(.16,.025,.02,0,2.28,.35,mat('#985c55'));
   if(c.bodyDetail==='detailed'){
     box(.88,.48,.44,0,1.72,0,mat(shirt));box(.72,.42,.4,0,1.27,0,mat(shirt));
-    for(const side of [-1,1]){box(.29,.48,.32,side*.59,1.78,0,mat(shirt));box(.25,.43,.3,side*.59,1.32,0,sm);box(.27,.2,.29,side*.59,1.02,.01,sm);box(.32,.43,.36,side*.2,.7,0,mat(pants));box(.32,.43,.35,side*.2,.27,0,mat(pants));box(.36,.2,.5,side*.2,.08,.07,mat('#263142'));}
+    for(const side of [-1,1]){box(.29,.48,.32,side*.59,1.78,0,mat(shirt));box(.25,.43,.3,side*.59,1.32,0,sm);box(.27,.2,.29,side*.59,1.02,.01,sm);box(.32,.43,.36,side*.2,.7,0,mat(pantsStyle==='shorts'?skin:pants));box(.32,.43,.35,side*.2,.27,0,mat(pantsStyle==='shorts'?skin:pants));box(.36,.2,.5,side*.2,.08,.07,mat('#263142'));}
     box(.22,.12,.44,0,1.02,0,mat(pants));
   }else{
     box(.27,.92,.3,-.59,1.52,0,sm);box(.27,.92,.3,.59,1.52,0,sm);
-    box(.32,.88,.34,-.2,.48,0,mat(pants));box(.32,.88,.34,.2,.48,0,mat(pants));box(.34,.22,.48,-.2,.12,.06,mat('#263142'));box(.34,.22,.48,.2,.12,.06,mat('#263142'));
+    box(.32,.88,.34,-.2,.48,0,mat(pantsStyle==='shorts'?skin:pants));box(.32,.88,.34,.2,.48,0,mat(pantsStyle==='shorts'?skin:pants));box(.34,.22,.48,-.2,.12,.06,mat('#263142'));box(.34,.22,.48,.2,.12,.06,mat('#263142'));
   }
   addClothingDetails(avatar,shirtStyle,pantsStyle,shirt,pants,box,mat);
   addDetailedHair(avatar,style,hm,box,sphere);
