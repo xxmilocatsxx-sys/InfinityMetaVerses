@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js';
 (() => {
 'use strict';
 const canvas=document.getElementById('avatarCanvas');
@@ -18,7 +19,7 @@ const fill=new THREE.DirectionalLight(0xb8d9ff,.8);fill.position.set(4,3,-4);sce
 const floor=new THREE.Mesh(new THREE.CircleGeometry(3.2,64),new THREE.MeshStandardMaterial({color:0xd7e4f2,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;scene.add(floor);
 const avatar=new THREE.Group();scene.add(avatar);
 function mat(color,roughness=.82,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
-function box(parent,w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+function box(parent,w,h,d,x,y,z,m){const o=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,Math.min(.055,w*.12,h*.12,d*.12)),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 function sphere(parent,r,x,y,z,m,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o;}
 function addDetailedHair(parent,style,hair,boxFn,sphereFn){
  const b=(w,h,d,x,y,z)=>boxFn(w,h,d,x,y,z,hair);
