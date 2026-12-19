@@ -1,5 +1,4 @@
 import * as THREE from 'https://esm.sh/three@0.160.0';
-import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js';
 function addDetailedHair(parent,style,hair,boxFn,sphereFn){
  const b=(w,h,d,x,y,z)=>boxFn(w,h,d,x,y,z,hair);
  const s=(r,x,y,z,sx=1,sy=1,sz=1)=>sphereFn(r,x,y,z,hair,sx,sy,sz);
@@ -112,7 +111,7 @@ export function renderAvatar(canvas, rawConfig) {
   scene.add(new THREE.HemisphereLight(0xffffff,0x9aa9bf,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-3,7,5);scene.add(light);
   const avatar=new THREE.Group();scene.add(avatar);
   const mat=color=>new THREE.MeshStandardMaterial({color,roughness:.82});
-  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,Math.min(.055,w*.12,h*.12,d*.12)),m);o.position.set(x,y,z);avatar.add(o);};
+  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);avatar.add(o);};
   const sphere=(r,x,y,z,m,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);avatar.add(o);};
   const sm=mat(skin),hm=mat(hair);
   box(.82,1.02,.42,0,1.48,0,mat(shirt));box(.72,.72,.68,0,2.42,0,sm);box(.78,.12,.72,0,2.78,0,hm);
@@ -150,7 +149,7 @@ export function renderHeadshot(canvas, rawConfig) {
   const avatar=new THREE.Group();scene.add(avatar);
   const mat=color=>new THREE.MeshStandardMaterial({color,roughness:.86});
   const face=mat(skin),hm=mat(hair),dark=mat('#202b3a'),mouth=mat('#985c55'),torso=mat(shirt);
-  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,Math.min(.055,w*.12,h*.12,d*.12)),m);o.position.set(x,y,z);o.castShadow=true;avatar.add(o);return o;};
+  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;avatar.add(o);return o;};
   const sphere=(r,x,y,z,m,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);avatar.add(o);return o;};
   // Keep the head, face, hair and accessories identical to the full equipped avatar.
   box(.92,.92,.48,0,1.5,0,torso);
