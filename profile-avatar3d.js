@@ -63,79 +63,35 @@ export function renderHeadshot(canvas, rawConfig) {
   let c = rawConfig || {};
   if (typeof c === 'string') { try { c = JSON.parse(c); } catch { c = {}; } }
   const pick=(key,fallback)=>typeof c[key]==='string'&&c[key].length<32?c[key]:fallback;
-  const skin=pick('skinColor','#f2c6a0'), hair=pick('hairColor','#38251f');
-  const style=pick('hairStyle','short'), accessory=pick('accessory','none'), feminine=pick('bodyStyle','man')==='woman';
-  const scene=new THREE.Scene();
-  scene.background=new THREE.Color('#dce3eb');
+  const skin=pick('skinColor','#f2c6a0'),shirt=pick('shirtColor','#335fff');
+  const hair=pick('hairColor','#38251f'),style=pick('hairStyle','short'),accessory=pick('accessory','none');
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#dce3eb');
   const camera=new THREE.PerspectiveCamera(38,1,.1,50);
-  camera.position.set(0,-.28,5.25); camera.lookAt(0,-.28,0);
+  camera.position.set(0,2.2,5.4);camera.lookAt(0,2.0,0);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
-  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
   scene.add(new THREE.HemisphereLight(0xffffff,0x8493a6,2.1));
   const light=new THREE.DirectionalLight(0xffffff,1.6);light.position.set(-2,4,5);scene.add(light);
-  const head=new THREE.Group();scene.add(head);
+  const avatar=new THREE.Group();scene.add(avatar);
   const mat=color=>new THREE.MeshStandardMaterial({color,roughness:.86});
-  const face=mat(skin), hm=mat(hair), dark=mat('#252b35'), mouth=mat('#985c55');
-  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);head.add(o);return o;};
-  const sphere=(r,x,y,z,m,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);head.add(o);return o;};
-  // Upper torso and shoulders make this a Roblox-style bust headshot, not a floating head.
-  const torso=mat(pick('shirtColor','#335fff'));
-  const neck=box(.34,.42,.34,0,-1.02,0,face);
-  box(1.12,.76,.48,0,-1.48,-.02,torso);
-  // Square shoulder blocks: keep the bust consistent with classic Roblox geometry.
-  box(.46,.54,.48,-.68,-1.28,-.02,torso);
-  box(.46,.54,.48,.68,-1.28,-.02,torso);
-  // Roblox-style square head with visible ears, eyes, nose and a small smile.
-  box(1.62,1.66,1.32,0,-.08,0,face);
-  box(.19,.3,.16,-.88,-.12,0,face);box(.19,.3,.16,.88,-.12,0,face);
-  box(.09,.11,.045,-.34,.12,.685,dark);box(.09,.11,.045,.34,.12,.685,dark);
-  box(.1,.09,.035,0,-.12,.69,face);
-  box(.3,.045,.035,0,-.43,.69,mouth);
-  // Build the selected hairstyle around the crown and back of the head.
-  if(style==='long'||style==='layered'){
-    box(1.76,.28,1.42,0,.78,-.02,hm);
-    box(1.7,1.75,.2,0,-.86,-.63,hm);
-    for(const x of [-.72,-.35,0,.35,.72])box(.18,1.45,.23,x,-.55,-.12,hm);
-    box(.2,.82,.24,-.78,-.25,.08,hm);box(.2,.82,.24,.78,-.25,.08,hm);
-    box(.9,.2,.18,0,.62,.69,hm);
-    if(feminine){
-      // Soft squared fringe and longer face-framing side locks for the female headshot.
-      box(.72,.2,.16,0,.48,.73,hm);
-      box(.2,.38,.17,-.48,.27,.68,hm);box(.2,.38,.17,.48,.27,.68,hm);
-      box(.18,.62,.18,-.78,-.38,.36,hm);box(.18,.62,.18,.78,-.38,.36,hm);
-    }
-  } else if(style==='bob'){
-    box(1.76,.28,1.42,0,.78,0,hm);box(1.68,.75,.2,0,.42,-.62,hm);
-    for(const x of [-.78,.78])box(.22,.95,.24,x,-.23,-.08,hm);
-    box(.22,.38,.2,-.73,-.47,.48,hm);box(.22,.38,.2,.73,-.47,.48,hm);
-    if(feminine)box(.92,.18,.16,0,.49,.72,hm);
-  } else if(style==='curly'){
-    box(1.72,.2,1.35,0,.76,0,hm);
-    for(let row=0;row<3;row++)for(let i=0;i<7;i++)sphere(.14,-.72+i*.24,.68+row*.13,row===0?.62:-.18,hm,1,1,.9);
-    for(const x of [-.76,-.52,.52,.76])sphere(.14,x,.1,-.03,hm);
-  } else if(style==='braids'){
-    box(1.76,.25,1.4,0,.76,0,hm);box(1.7,.18,.2,0,.58,.66,hm);
-    for(const x of [-.82,.82])for(let i=0;i<5;i++)sphere(.105,x,-.05-i*.25,.08,hm,1,1.25,1);
-  } else if(style==='ponytail'){
-    box(1.76,.25,1.4,0,.76,0,hm);box(1.7,.18,.2,0,.58,.65,hm);
-    sphere(.2,.65,.45,-.68,hm);for(let i=0;i<5;i++)sphere(.13,.68,-.02-i*.22,-.75,hm,1,1.25,1);
-    box(.22,.42,.2,-.72,.28,.52,hm);
-  } else if(style==='buns'){
-    box(1.76,.25,1.4,0,.76,0,hm);
-    for(const x of [-.9,.9]){sphere(.24,x,.82,-.02,hm,1.2,1,1);sphere(.17,x,.82,.18,hm);}
-    box(.22,.35,.18,-.73,.38,.55,hm);
-  } else if(style==='spiky'){
-    box(1.68,.18,1.3,0,.76,0,hm);
-    for(let i=0;i<7;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.14,.48+(i%2)*.12,6),hm);spike.position.set(-.72+i*.24,.98,(i%2)*.18);head.add(spike);}
-  } else if(style!=='none'){
-    box(1.76,.25,1.4,0,.76,0,hm);box(.82,.2,.18,-.35,.58,.68,hm);
-    box(.2,.48,.2,-.76,.35,.42,hm);
-    if(feminine){box(.88,.2,.16,0,.48,.73,hm);box(.18,.48,.18,.76,.28,.42,hm);}
-  }
-  if(accessory==='cap'){box(1.86,.18,1.55,0,1.0,0,mat('#e34c4c'));box(1.35,.08,.72,0,.88,.68,mat('#e34c4c'));}
-  else if(accessory==='crown'){box(1.72,.13,1.4,0,.96,0,mat('#f5c542'));for(let i=0;i<5;i++){const point=new THREE.Mesh(new THREE.ConeGeometry(.1,.26,4),mat('#f5c542'));point.position.set(-.62+i*.31,1.14,0);head.add(point);}}
-  else if(accessory==='headphones'){const band=new THREE.Mesh(new THREE.TorusGeometry(.96,.08,8,24,Math.PI),dark);band.position.y=.18;band.rotation.z=Math.PI;head.add(band);box(.18,.48,.2,-.92,-.1,0,dark);box(.18,.48,.2,.92,-.1,0,dark);}
+  const face=mat(skin),hm=mat(hair),dark=mat('#202b3a'),mouth=mat('#985c55'),torso=mat(shirt);
+  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;avatar.add(o);return o;};
+  const sphere=(r,x,y,z,m,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);avatar.add(o);return o;};
+  // Keep the head, face, hair and accessories identical to the full equipped avatar.
+  box(.92,.92,.48,0,1.5,0,torso);
+  box(.34,.42,.34,0,1.98,0,face);
+  box(.27,.92,.3,-.61,1.52,0,face);box(.27,.92,.3,.61,1.52,0,face);
+  box(.72,.82,.72,0,2.4,0,face);
+  box(.13,.12,.045,-.19,2.47,.385,dark);box(.13,.12,.045,.19,2.47,.385,dark);
+  box(.28,.045,.04,0,2.22,.39,mouth);
+  addDetailedHair(avatar,style,hm,box,sphere);
+  if(accessory==='cap'){box(.84,.14,.8,0,2.9,-.02,mat('#e34c4c'));box(.72,.06,.42,0,2.82,.34,mat('#e34c4c'));}
+  else if(accessory==='crown'){const gold=mat('#f5c542');box(.76,.13,.64,0,2.88,0,gold);for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.09,.25,4),gold);p.position.set(-.3+i*.15,3.07,0);avatar.add(p);}}
+  else if(accessory==='headphones'){const band=new THREE.Mesh(new THREE.TorusGeometry(.43,.055,8,24,Math.PI),dark);band.position.set(0,2.55,0);band.rotation.z=Math.PI;avatar.add(band);box(.16,.35,.16,-.43,2.48,0,dark);box(.16,.35,.16,.43,2.48,0,dark);}
+  let drag=false,last=0;
+  canvas.addEventListener('pointerdown',e=>{drag=true;last=e.clientX;canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener('pointermove',e=>{if(drag){avatar.rotation.y+=(e.clientX-last)*.012;last=e.clientX;}});
+  canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
   function resize(){const w=Math.max(1,canvas.clientWidth||54),h=Math.max(1,canvas.clientHeight||54);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.render(scene,camera);}
   if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(canvas);
   resize();
