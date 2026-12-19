@@ -22,25 +22,31 @@ const portal=new THREE.Mesh(new THREE.TorusGeometry(1.7,.18,12,48),portalMat);po
 const player=new THREE.Group();let body;
 scene.add(player);
 function makePlayerAvatar(rawConfig={}) {
-  while(player.children.length) { const child=player.children.pop(); child.geometry?.dispose(); }
+  while(player.children.length) {
+    const child=player.children[player.children.length - 1];
+    player.remove(child);
+    child.geometry?.dispose();
+  }
   let c=rawConfig||{}; if(typeof c==='string'){try{c=JSON.parse(c)}catch{c={}}}
   const pick=(k,d)=>typeof c[k]==='string'&&c[k].length<32?c[k]:d;
   const skin=mat(pick('skinColor','#f2c6a0')),shirt=mat(pick('shirtColor','#335fff')),pants=mat(pick('pantsColor','#26364f')),hair=mat(pick('hairColor','#38251f')),shoe=mat('#263142'),dark=mat('#202b3a');
   const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;player.add(o);return o};
   // Classic blocky Roblox proportions.
-  body=box(.92,1.05,.48,0,1.48,0,shirt);
-  box(.72,.72,.68,0,2.42,0,skin);
-  box(.34,.08,.035,-.16,2.48,.35,dark);box(.34,.08,.035,.16,2.48,.35,dark);
-  box(.25,.035,.025,0,2.28,.355,mat('#985c55'));
+  body=box(.92,1.05,.48,0,1.43,0,shirt);
+  // A clearly visible, separate block head with a forward-facing face panel.
+  box(.78,.82,.72,0,2.40,0,skin);
+  box(.13,.12,.045,-.19,2.47,.385,dark);
+  box(.13,.12,.045,.19,2.47,.385,dark);
+  box(.28,.045,.04,0,2.22,.39,mat('#985c55'));
   box(.27,.92,.3,-.61,1.52,0,skin);box(.27,.92,.3,.61,1.52,0,skin);
   box(.32,.88,.34,-.22,.48,0,pants);box(.32,.88,.34,.22,.48,0,pants);
   box(.35,.22,.48,-.22,.12,.06,shoe);box(.35,.22,.48,.22,.12,.06,shoe);
   const style=pick('hairStyle','short');
-  if(style==='long'){box(.78,.18,.74,0,2.76,0,hair);box(.78,1.62,.2,0,1.91,-.31,hair);box(.16,1.62,.22,-.38,1.91,-.12,hair);box(.16,1.62,.22,.38,1.91,-.12,hair);}
+  if(style==='long'){box(.84,.16,.76,0,2.86,-.02,hair);box(.2,.3,.74,-.29,2.76,.22,hair);box(.78,1.55,.2,0,1.91,-.39,hair);box(.16,1.55,.22,-.41,1.91,-.13,hair);box(.16,1.55,.22,.41,1.91,-.13,hair);}
   else if(style==='spiky'){for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.14,.42,5),hair);p.position.set(-.28+i*.14,2.98,(i%2)*.12-.04);player.add(p)}}
   else if(style==='ponytail'){box(.78,.15,.72,0,2.77,0,hair);box(.13,.48,.15,.38,2.48,-.28,hair)}
   else if(style==='buns'){box(.78,.14,.72,0,2.77,0,hair);for(const x of [-.38,.38]){const bun=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),hair);bun.position.set(x,2.83,0);player.add(bun)}}
-  else {box(.78,.15,.72,0,2.77,0,hair);box(.12,.2,.7,-.34,2.68,.02,hair)}
+  else {box(.84,.16,.76,0,2.86,0,hair);box(.14,.18,.74,-.34,2.76,.03,hair)}
   const accessory=pick('accessory','none');
   if(accessory==='cap'){box(.84,.14,.8,0,2.9,-.02,mat('#e34c4c'));box(.72,.06,.42,0,2.82,.34,mat('#e34c4c'))}
   else if(accessory==='crown'){const gold=mat('#f5c542');box(.76,.13,.64,0,2.88,0,gold);for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.09,.25,4),gold);p.position.set(-.3+i*.15,3.07,0);player.add(p)}}
@@ -69,7 +75,7 @@ const forward=(keys.KeyW||keys.ArrowUp||mobile.forward?1:0)-(keys.KeyS||keys.Arr
 vy-=19*dt;player.position.y+=vy*dt;if(player.position.y<0){player.position.y=0;vy=0;jumping=false}
 player.position.x=THREE.MathUtils.clamp(player.position.x,-22,22);player.position.z=THREE.MathUtils.clamp(player.position.z,-44,12);
 body.position.y=1.05+Math.sin(time*10)*(dir.lengthSq()?0.045:0);crystal.rotation.y+=dt*.8;crystal.rotation.x=Math.sin(time)*.15;portal.rotation.z+=dt*.5;portal.scale.setScalar(1+Math.sin(time*2)*.045);
-const offset=new THREE.Vector3(0,4.2,8.5).applyAxisAngle(new THREE.Vector3(0,1,0),look);camera.position.lerp(new THREE.Vector3(player.position.x+offset.x,player.position.y+offset.y,player.position.z+offset.z),.12);camera.lookAt(player.position.x,player.position.y+1.2,player.position.z-1);
+const offset=new THREE.Vector3(0,3.0,8.5).applyAxisAngle(new THREE.Vector3(0,1,0),look);camera.position.lerp(new THREE.Vector3(player.position.x+offset.x,player.position.y+offset.y,player.position.z+offset.z),.12);camera.lookAt(player.position.x,player.position.y+1.65,player.position.z-0.35);
 if(player.position.distanceTo(new THREE.Vector3(2,0,-34))<4&&!portalMessage){portalMessage=true;notice.textContent='You found the Starfall Portal! More islands are coming.'}
 renderer.render(scene,camera)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
