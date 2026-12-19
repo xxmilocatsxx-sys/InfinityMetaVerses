@@ -2,6 +2,24 @@
   'use strict';
   const API = 'https://infinitymetaverse-api.xxmilocatsxx.workers.dev';
   const page = document.body.dataset.authPage;
+  const isAuthPage = page === 'login' || page === 'register';
+
+  // Guests must sign in before entering the platform. Keep their requested page
+  // so they can continue there after a successful login.
+  if (!isAuthPage) {
+    fetch(API + '/api/me', { credentials: 'include' })
+      .then(async response => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Could not check sign-in status.');
+        if (!data.user || !data.user.username) {
+          const next = window.location.pathname + window.location.search + window.location.hash;
+          window.location.replace('login.html?next=' + encodeURIComponent(next));
+        }
+      })
+      .catch(error => {
+        console.error('InfinityMetaVerse access check:', error);
+      });
+  }
 
   if (page === 'login' || page === 'register') {
     const form = document.getElementById(page === 'login' ? 'loginForm' : 'registerForm');
@@ -27,7 +45,10 @@
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error || data.message || 'Please try again.');
           form.reset();
-          window.location.href = 'index.html';
+          const requested = new URLSearchParams(window.location.search).get('next');
+          const safeNext = requested && requested.startsWith('/') && !requested.startsWith('//') &&
+            !requested.includes('\\\\') ? requested : 'index.html';
+          window.location.href = safeNext;
         } catch (err) {
           error.textContent = err.message || 'Something went wrong. Please try again.';
         } finally {
