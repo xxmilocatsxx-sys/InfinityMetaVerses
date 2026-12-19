@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js';
 const root=document.getElementById('game'),loading=document.getElementById('loading'),notice=document.getElementById('notice');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c8ed);scene.fog=new THREE.Fog(0x91c8ed,35,105);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,250);
@@ -58,7 +59,7 @@ function makePlayerAvatar(rawConfig={}) {
   let c=rawConfig||{}; if(typeof c==='string'){try{c=JSON.parse(c)}catch{c={}}}
   const pick=(k,d)=>typeof c[k]==='string'&&c[k].length<32?c[k]:d;
   const skin=mat(pick('skinColor','#f2c6a0')),shirt=mat(pick('shirtColor','#335fff')),pants=mat(pick('pantsColor','#26364f')),hair=mat(pick('hairColor','#38251f')),shoe=mat('#263142'),dark=mat('#202b3a');
-  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;player.add(o);return o};
+  const box=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,Math.min(.055,w*.12,h*.12,d*.12)),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;player.add(o);return o};
   // Classic Roblox proportions with the same purchased detailed-body option as the editor.
   body=box(.92,.92,.48,0,1.50,0,shirt);
   box(.78,.82,.72,0,2.40,0,skin);
