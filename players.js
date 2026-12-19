@@ -33,7 +33,7 @@
 
   function badges(player) {
     let html = '';
-    if (Number(player.is_admin) === 1) html += '<span class="account-badge admin-badge">Administrator</span>';
+    if (Number(player.is_admin) === 1) html += '<img class="admin-badge-image" src="/assets/admin-badge.webp" alt="Administrator" title="Administrator">';
     if (Number(player.is_premium) === 1) html += '<span class="account-badge premium-badge">Premium</span>';
     return html ? '<span class="account-badges">' + html + '</span>' : '';
   }
