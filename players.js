@@ -37,12 +37,34 @@
   }
 
   function getAvatarConfig(player) {
-    let config = player?.avatar_config;
-    if (typeof config === 'string') {
-      try { config = JSON.parse(config || '{}'); } catch { config = {}; }
+    let stored = player?.avatar_config;
+    if (typeof stored === 'string') {
+      try { stored = JSON.parse(stored || '{}'); } catch { stored = {}; }
     }
-    if (!config || typeof config !== 'object' || Array.isArray(config)) config = {};
-    config = { ...config };
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) stored = {};
+
+    // Older accounts may have empty, partial, or legacy avatar settings.
+    // Merge them with renderer-safe defaults so every profile can render.
+    const defaults = {
+      bodyStyle: 'man', skinColor: '#f2c6a0', shirtColor: '#335fff',
+      pantsColor: '#26364f', clothingStyle: 'classic', pantsStyle: 'classic',
+      hairStyle: 'short', hairColor: '#38251f', accessory: 'none', bodyDetail: 'classic'
+    };
+    const config = { ...defaults, ...stored };
+    const validColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+    for (const key of ['skinColor', 'shirtColor', 'pantsColor', 'hairColor']) {
+      if (!validColor(config[key])) config[key] = defaults[key];
+    }
+    const allowed = {
+      bodyStyle: ['man', 'woman'], clothingStyle: ['classic', 'hoodie', 'jacket', 'suit', 'striped', 'graphic'],
+      pantsStyle: ['classic', 'jeans', 'cargo', 'shorts', 'tights'],
+      hairStyle: ['none', 'short', 'long', 'layered', 'bob', 'curly', 'braids', 'ponytail', 'buns', 'spiky', 'catgirl-long'],
+      accessory: ['none', 'cap', 'crown', 'headphones'],
+      bodyDetail: ['classic', 'detailed']
+    };
+    for (const [key, values] of Object.entries(allowed)) {
+      if (!values.includes(config[key])) config[key] = defaults[key];
+    }
     if (String(player?.username || '').toLowerCase() === 'chatgpt') {
       Object.assign(config, {
         bodyStyle: 'woman', hairStyle: 'catgirl-long', hairColor: '#7b4bc4',
@@ -56,7 +78,7 @@
     root.querySelectorAll('.imv-headshot').forEach(canvas => {
       const player = canvas.closest('.player-card, .player-profile')?.__player;
       if (!player) return;
-      import('./profile-avatar3d.js?v=20261219-avatar-boxgeometry-fix3')
+      import('./profile-avatar3d.js?v=20261219-legacy-avatar-normalize1')
         .then(module => module.renderHeadshot(canvas, getAvatarConfig(player)))
         .catch(error => {
           console.error('Could not render character headshot:', error);
@@ -156,7 +178,7 @@
       if (profileCard) profileCard.__player = player;
       renderHeadshots(profileView);
       const avatarCanvas = profileView.querySelector('.imv-profile-avatar');
-      if (avatarCanvas) import('./profile-avatar3d.js?v=20261219-avatar-boxgeometry-fix3')
+      if (avatarCanvas) import('./profile-avatar3d.js?v=20261219-legacy-avatar-normalize1')
         .then(module => module.renderAvatar(avatarCanvas, getAvatarConfig(player)))
         .catch(error => {
           console.error('Could not render equipped avatar:', error);
