@@ -62,7 +62,7 @@ function addDetailedHair(parent,style,hair,boxFn,sphereFn){
  box(avatar,legW,.88,.34,-.2,.48,0,pants);box(avatar,legW,.88,.34,.2,.48,0,pants);
  box(avatar,.34,.22,.48,-.2,.12,.06,shoe);box(avatar,.34,.22,.48,.2,.12,.06,shoe);
  box(avatar,.3,.12,.025,0,1.94,.218,mat('#ffffff'));
- // Detailed layered hair, including curls, braids and long back layers.\n addDetailedHair(avatar,controls.hairStyle.value,hair,box,sphere);\n // Optional headwear/accessories.
+ // Detailed layered hair, including curls, braids and long back layers.\n addDetailedHair(avatar,controls.hairStyle.value,hair,(w,h,d,x,y,z,m)=>box(avatar,w,h,d,x,y,z,m),(r,x,y,z,m,sx=1,sy=1,sz=1)=>sphere(avatar,r,x,y,z,m,sx,sy,sz));\n // Optional headwear/accessories.
  const accessory=controls.accessory.value;
  if(accessory==='cap'){
   box(avatar,.84,.14,.8,0,2.9,-.02,mat('#e34c4c'));box(avatar,.72,.06,.42,0,2.82,.34,mat('#e34c4c'));
