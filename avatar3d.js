@@ -46,7 +46,8 @@ function addDetailedHair(parent,style,hair,boxFn,sphereFn){
   b(.82,.2,.76,0,2.78,0);b(.78,.18,.25,0,2.64,.24);b(.16,.32,.3,-.34,2.5,.18);
  }
 }
-\nfunction build(){
+
+function build(){
  avatar.clear();
  const skin=mat(controls.skinColor.value),shirt=mat(controls.shirtColor.value),pants=mat(controls.pantsColor.value),hair=mat(controls.hairColor.value),shoe=mat('#263142'),eye=mat('#202b3a'),gold=mat('#f5c542',.35,.55);
  const woman=controls.bodyStyle.value==='woman';
@@ -56,13 +57,16 @@ function addDetailedHair(parent,style,hair,boxFn,sphereFn){
  box(avatar,.78,.12,.72,0,2.78,0,hair);
  for(const x of [-.16,.16])box(avatar,.07,.09,.025,x,2.48,.347,eye);
  const smile=mat('#985c55');box(avatar,.16,.025,.02,0,2.28,.35,smile);
- box(avatar,.27,.92,.3,-.59,1.52,0,skin);box(avatar,.27,.92,.3,.59,1.52,0,skin);\n sphere(avatar,.14,-.43,2.4,0,skin);sphere(avatar,.14,.43,2.4,0,skin);box(avatar,.16,.1,.12,0,2.38,.37,skin);
+ box(avatar,.27,.92,.3,-.59,1.52,0,skin);box(avatar,.27,.92,.3,.59,1.52,0,skin);
+ sphere(avatar,.14,-.43,2.4,0,skin);sphere(avatar,.14,.43,2.4,0,skin);box(avatar,.16,.1,.12,0,2.38,.37,skin);
  if(woman){box(avatar,.13,.5,.16,-.37,2.42,-.02,hair);box(avatar,.13,.5,.16,.37,2.42,-.02,hair);}
  const legW=woman?.34:.32;
  box(avatar,legW,.88,.34,-.2,.48,0,pants);box(avatar,legW,.88,.34,.2,.48,0,pants);
  box(avatar,.34,.22,.48,-.2,.12,.06,shoe);box(avatar,.34,.22,.48,.2,.12,.06,shoe);
  box(avatar,.3,.12,.025,0,1.94,.218,mat('#ffffff'));
- // Detailed layered hair, including curls, braids and long back layers.\n addDetailedHair(avatar,controls.hairStyle.value,hair,(w,h,d,x,y,z,m)=>box(avatar,w,h,d,x,y,z,m),(r,x,y,z,m,sx=1,sy=1,sz=1)=>sphere(avatar,r,x,y,z,m,sx,sy,sz));\n // Optional headwear/accessories.
+ // Detailed layered hair, including curls, braids and long back layers.
+ addDetailedHair(avatar,controls.hairStyle.value,hair,(w,h,d,x,y,z,m)=>box(avatar,w,h,d,x,y,z,m),(r,x,y,z,m,sx=1,sy=1,sz=1)=>sphere(avatar,r,x,y,z,m,sx,sy,sz));
+ // Optional headwear/accessories.
  const accessory=controls.accessory.value;
  if(accessory==='cap'){
   box(avatar,.84,.14,.8,0,2.9,-.02,mat('#e34c4c'));box(avatar,.72,.06,.42,0,2.82,.34,mat('#e34c4c'));
