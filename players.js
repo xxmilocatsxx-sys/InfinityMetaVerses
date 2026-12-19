@@ -136,7 +136,7 @@
       if (profileCard) profileCard.__player = player;
       renderHeadshots(profileView);
       const avatarCanvas = profileView.querySelector('.imv-profile-avatar');
-      if (avatarCanvas) import('./profile-avatar3d.js?v=20261219-feminine-headshot-hair').then(module => module.renderAvatar(avatarCanvas, player.avatar_config)).catch(error => console.error('Could not render equipped avatar:', error));
+      if (avatarCanvas) import('./profile-avatar3d.js?v=20261219-roblox-rounded-avatar').then(module => module.renderAvatar(avatarCanvas, player.avatar_config)).catch(error => console.error('Could not render equipped avatar:', error));
       const followButton = document.getElementById('followButton');
       if (followButton) followButton.addEventListener('click', async () => {
         followButton.disabled = true;
