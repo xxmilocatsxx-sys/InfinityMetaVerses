@@ -4,7 +4,25 @@ function addDetailedHair(parent,style,hair,boxFn,sphereFn){
  const b=(w,h,d,x,y,z)=>boxFn(w,h,d,x,y,z,hair);
  const s=(r,x,y,z,sx=1,sy=1,sz=1)=>sphereFn(r,x,y,z,hair,sx,sy,sz);
  if(style==='none')return;
- if(style==='long'||style==='layered'){
+ if(style==='catgirl-long'){
+  // Long back layers, face-framing locks, soft fringe and upright cat ears.
+  b(.84,.2,.78,0,2.78,-.01);
+  b(.78,1.55,.24,0,1.98,-.36);
+  for(const x of [-.34,0,.34]){
+   b(.16,1.72,.24,x,1.82,-.2);
+   b(.13,.42,.25,x*1.05,.92,-.18);
+  }
+  b(.8,.25,.25,0,2.62,.27);
+  b(.24,.34,.22,-.22,2.52,.34);
+  b(.24,.28,.22,.2,2.56,.34);
+  for(const x of [-.29,.29]){
+   const ear=new THREE.Mesh(new THREE.ConeGeometry(.19,.55,4),hair);
+   ear.position.set(x,3.08,-.015);ear.rotation.z=x<0?.22:-.22;ear.castShadow=true;parent.add(ear);
+   const innerMat=hair.clone();if(innerMat.color)innerMat.color.set('#f3a2b8');
+   const inner=new THREE.Mesh(new THREE.ConeGeometry(.095,.31,4),innerMat);
+   inner.position.set(x,3.08,.105);inner.rotation.z=x<0?.22:-.22;parent.add(inner);
+  }
+ }else if(style==='long'||style==='layered'){
   b(.82,.2,.76,0,2.78,0);b(.78,1.35,.22,0,2.03,-.34);
   for(const x of [-.34,0,.34]){b(.16,1.55,.23,x,1.92,-.19);b(.13,.62,.25,x*1.08,1.35,-.17);}
   b(.78,.24,.24,0,2.61,.27);b(.2,.34,.2,-.3,2.53,.32);b(.2,.28,.2,.28,2.55,.32);
