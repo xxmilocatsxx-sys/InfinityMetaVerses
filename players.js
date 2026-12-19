@@ -40,7 +40,7 @@
     root.querySelectorAll('.imv-headshot').forEach(canvas => {
       const player = canvas.closest('.player-card, .player-profile')?.__player;
       if (!player) return;
-      import('./profile-avatar3d.js?v=20261219-roblox-rounded-avatar').then(module => module.renderHeadshot(canvas, player.avatar_config))
+      import('./profile-avatar3d.js?v=20261219-chatgpt-feminine-avatar').then(module => module.renderHeadshot(canvas, String(player.username || '').toLowerCase() === 'chatgpt' ? { ...(typeof player.avatar_config === 'string' ? JSON.parse(player.avatar_config || '{}') : (player.avatar_config || {})), bodyStyle: 'woman', hairStyle: 'long', hairColor: '#24162d', shirtColor: '#9b72df', pantsColor: '#29243d' } : player.avatar_config))
         .catch(error => console.error('Could not render character headshot:', error));
     });
   }
@@ -136,7 +136,7 @@
       if (profileCard) profileCard.__player = player;
       renderHeadshots(profileView);
       const avatarCanvas = profileView.querySelector('.imv-profile-avatar');
-      if (avatarCanvas) import('./profile-avatar3d.js?v=20261219-roblox-rounded-avatar').then(module => module.renderAvatar(avatarCanvas, player.avatar_config)).catch(error => console.error('Could not render equipped avatar:', error));
+      if (avatarCanvas) import('./profile-avatar3d.js?v=20261219-chatgpt-feminine-avatar').then(module => module.renderAvatar(avatarCanvas, String(player.username || '').toLowerCase() === 'chatgpt' ? { ...(typeof player.avatar_config === 'string' ? JSON.parse(player.avatar_config || '{}') : (player.avatar_config || {})), bodyStyle: 'woman', hairStyle: 'long', hairColor: '#24162d', shirtColor: '#9b72df', pantsColor: '#29243d' } : player.avatar_config)).catch(error => console.error('Could not render equipped avatar:', error));
       const followButton = document.getElementById('followButton');
       if (followButton) followButton.addEventListener('click', async () => {
         followButton.disabled = true;
