@@ -24,8 +24,8 @@ const CHATGPT_AVATAR_CONFIG = JSON.stringify({
   skinColor: "#f2c6a0",
   shirtColor: "#9b72df",
   pantsColor: "#29243d",
-  hairStyle: "long",
-  hairColor: "#24162d",
+  hairStyle: "catgirl-long",
+  hairColor: "#7b4bc4",
   accessory: "none",
   bodyDetail: "classic"
 });
