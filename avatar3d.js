@@ -135,8 +135,8 @@ function build(){
      box(avatar,.29,.48,.32,side*.59,1.78,0,shirt);
      box(avatar,.25,.43,.3,side*.59,1.32,0,skin);
      box(avatar,.27,.2,.29,side*.59,1.02,.01,skin);
-     box(avatar,legW,.43,.36,side*.2,.7,0,pants);
-     box(avatar,legW,.43,.35,side*.2,.27,0,pants);
+     box(avatar,legW,.43,.36,side*.2,.7,0,pantsStyle==='shorts'?skin:pants);
+     box(avatar,legW,.43,.35,side*.2,.27,0,pantsStyle==='shorts'?skin:pants);
      box(avatar,.36,.2,.5,side*.2,.08,.07,shoe);
    }
    box(avatar,.22,.16,.44,0,1.10,0,pants);
@@ -144,7 +144,7 @@ function build(){
  }else{
    box(avatar,.27,.92,.3,-.59,1.52,0,skin);box(avatar,.27,.92,.3,.59,1.52,0,skin);
    sphere(avatar,.14,-.43,2.4,0,skin);sphere(avatar,.14,.43,2.4,0,skin);box(avatar,.16,.1,.12,0,2.38,.37,skin);
-   box(avatar,legW,.88,.34,-.2,.48,0,pants);box(avatar,legW,.88,.34,.2,.48,0,pants);
+   box(avatar,legW,.88,.34,-.2,.48,0,pantsStyle==='shorts'?skin:pants);box(avatar,legW,.88,.34,.2,.48,0,pantsStyle==='shorts'?skin:pants);
    box(avatar,.34,.22,.48,-.2,.12,.06,shoe);box(avatar,.34,.22,.48,.2,.12,.06,shoe);
    box(avatar,.3,.12,.025,0,1.94,.218,mat('#ffffff'));
  }
