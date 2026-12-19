@@ -195,6 +195,43 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/api/players") {
+      // Create the platform-managed assistant account once; it has no usable login password.
+      let assistant = await env.DB.prepare(
+        "SELECT id FROM users WHERE lower(username) = 'chatgpt' LIMIT 1"
+      ).first();
+      if (!assistant) {
+        const assistantId = randomHex(16);
+        const assistantSalt = randomHex(16);
+        const unusablePasswordHash = assistantSalt + "$" + await passwordHash(randomHex(48), assistantSalt);
+        try {
+          await env.DB.prepare(
+            "INSERT INTO users (id, username, email, password_hash) VALUES (?, 'ChatGPT', 'chatgpt@accounts.infinitymetaverse.invalid', ?)"
+          ).bind(assistantId, unusablePasswordHash).run();
+          assistant = { id: assistantId };
+        } catch {
+          assistant = await env.DB.prepare(
+            "SELECT id FROM users WHERE lower(username) = 'chatgpt' LIMIT 1"
+          ).first();
+        }
+      }
+      if (assistant) {
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO profiles (user_id, display_name, description, avatar_color) VALUES (?, 'ChatGPT', 'Official InfinityMetaVerse AI assistant account. Platform-managed account, not a human player.', '#335fff')"
+        ).bind(assistant.id).run();
+        const mainAccount = await env.DB.prepare(
+          "SELECT id FROM users WHERE lower(username) = 'roblox' LIMIT 1"
+        ).first();
+        if (mainAccount && mainAccount.id !== assistant.id) {
+          const existingFriendship = await env.DB.prepare(
+            "SELECT 1 AS found FROM friendships WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?) LIMIT 1"
+          ).bind(mainAccount.id, assistant.id, assistant.id, mainAccount.id).first();
+          if (!existingFriendship) {
+            await env.DB.prepare(
+              "INSERT INTO friendships (requester_id, addressee_id, status) VALUES (?, ?, 'accepted')"
+            ).bind(mainAccount.id, assistant.id).run();
+          }
+        }
+      }
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
       const result = await env.DB.prepare(
