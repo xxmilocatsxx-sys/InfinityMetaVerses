@@ -102,15 +102,16 @@
         '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '&type=followers"><strong>' + counts.followers + '</strong> Followers</a>' +
         '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '&type=following"><strong>' + counts.following + '</strong> Following</a></div>' +
         actions +
-        '<p>' + (player.description ? escapeHtml(player.description) :
-          'This player has not written an About Me yet.') + '</p>' +
+        '<div class="profile-about-row">' +
+          '<details class="profile-more"><summary>View More</summary><div class="profile-more-content">' +
+            '<p><strong>Username:</strong> @' + escapeHtml(player.username) + '</p>' +
+            '<p><strong>Previous usernames:</strong> ' + previousUsernames + '</p>' +
+            '<p><strong>Join Date:</strong> ' + escapeHtml(joinDate) + '</p>' +
+          '</div></details>' +
+          '<p class="profile-bio">' + (player.description ? escapeHtml(player.description) :
+            'This player has not written an About Me yet.') + '</p>' +
+        '</div>' +
         '<div class="player-avatar-showcase">' + fullAvatar(player) + '</div>' +
-        '<details class="profile-more"><summary>View More</summary><div class="profile-more-content">' +
-          '<p><strong>Username:</strong> @' + escapeHtml(player.username) + '</p>' +
-          '<p><strong>Previous usernames:</strong> ' + previousUsernames + '</p>' +
-          '<p><strong>Bio:</strong> ' + (player.description ? escapeHtml(player.description) : 'This player has not written an About Me yet.') + '</p>' +
-          '<p><strong>Join Date:</strong> ' + escapeHtml(joinDate) + '</p>' +
-        '</div></details>' +
         '<p class="players-status" id="socialStatus" role="status"></p>' +
         '<a class="back-link" href="players.html">← All players</a></section>';
       const avatarCanvas = profileView.querySelector('.imv-profile-avatar');
