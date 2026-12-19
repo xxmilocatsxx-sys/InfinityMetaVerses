@@ -42,7 +42,7 @@ export function createAvatar(input={}) {
   for(const side of [-1,1]){
     const arm=new THREE.Group(); arm.position.set(side*.62,-.08,0); torso.add(arm); arms.push(arm);
     box(arm,.28,.92,.34,0,-.43,0,skin);
-    const leg=new THREE.Group(); leg.position.set(side*.23,-.91,0); root.add(leg); legs.push(leg);
+    const leg=new THREE.Group(); leg.position.set(side*.23,1.04,0); root.add(leg); legs.push(leg);
     box(leg,.36,.94,.38,0,-.46,0,c.pantsStyle==='shorts'?skin:pants);
     box(leg,.38,.20,.50,0,-.99,.055,shoe);
   }
