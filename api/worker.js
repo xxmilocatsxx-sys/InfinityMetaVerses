@@ -19,6 +19,24 @@ function isAllowedOrigin(origin) {
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
 const PBKDF2_ITERATIONS = 100000;
 
+const CHATGPT_AVATAR_CONFIG = JSON.stringify({
+  bodyStyle: "woman",
+  skinColor: "#f2c6a0",
+  shirtColor: "#9b72df",
+  pantsColor: "#29243d",
+  hairStyle: "long",
+  hairColor: "#24162d",
+  accessory: "none",
+  bodyDetail: "classic"
+});
+
+function applyPlatformAvatar(player) {
+  if (player && String(player.username || "").toLowerCase() === "chatgpt") {
+    player.avatar_config = JSON.parse(CHATGPT_AVATAR_CONFIG);
+  }
+  return player;
+}
+
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -277,6 +295,9 @@ export default {
         await env.DB.prepare(
           "INSERT OR IGNORE INTO profiles (user_id, display_name, description, avatar_color) VALUES (?, 'ChatGPT', 'Official InfinityMetaVerse AI assistant account. Platform-managed account, not a human player.', '#335fff')"
         ).bind(assistant.id).run();
+        await env.DB.prepare(
+          "UPDATE profiles SET avatar_config = ?, updated_at = unixepoch() WHERE user_id = ?"
+        ).bind(CHATGPT_AVATAR_CONFIG, assistant.id).run();
         const mainAccount = await env.DB.prepare(
           "SELECT id FROM users WHERE lower(username) = 'roblox' AND is_terminated = 0 LIMIT 1"
         ).first();
@@ -305,7 +326,7 @@ export default {
       const result = await env.DB.prepare(
         "SELECT u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.is_terminated = 0 AND (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
       ).bind(Math.floor(Date.now() / 1000) - 300, query, query, query, limit).all();
-      return json({ players: result.results || [] }, 200, headers);
+      return json({ players: (result.results || []).map(applyPlatformAvatar) }, 200, headers);
     }
 
     if (request.method === "GET" && url.pathname.startsWith("/api/users/") && url.pathname.endsWith("/profile")) {
@@ -320,6 +341,7 @@ export default {
         "SELECT username FROM username_history WHERE user_id = (SELECT id FROM users WHERE public_id = ? LIMIT 1) ORDER BY changed_at ASC"
       ).bind(publicId).all();
       player.previous_usernames = (history.results || []).map(row => row.username);
+      applyPlatformAvatar(player);
       return json({ player }, 200, headers);
     }
 
@@ -337,6 +359,7 @@ export default {
       ).bind(player.id).all();
       player.previous_usernames = (history.results || []).map(row => row.username);
       delete player.id;
+      applyPlatformAvatar(player);
       return json({ player }, 200, headers);
     }
 
@@ -468,6 +491,9 @@ export default {
       const profile = await env.DB.prepare(
         "SELECT display_name, description, avatar_color, avatar_config, created_at FROM profiles WHERE user_id = ? LIMIT 1"
       ).bind(user.id).first();
+      if (String(user.username || "").toLowerCase() === "chatgpt" && profile) {
+        profile.avatar_config = JSON.parse(CHATGPT_AVATAR_CONFIG);
+      }
       return json({ user: { id: user.id, username: user.username }, profile }, 200, headers);
     }
 
