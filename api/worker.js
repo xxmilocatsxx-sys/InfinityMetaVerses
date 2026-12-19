@@ -99,7 +99,7 @@ async function currentUser(request, env) {
   const tokenHash = await digest(token);
   const now = Math.floor(Date.now() / 1000);
   const row = await env.DB.prepare(
-    "SELECT users.id, users.public_id, users.username, users.email FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? LIMIT 1"
+    "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, users.is_premium FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? LIMIT 1"
   ).bind(tokenHash, now).first();
   return row || null;
 }
@@ -198,7 +198,7 @@ export default {
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
       const result = await env.DB.prepare(
-        "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
+        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
       ).bind(Math.floor(Date.now() / 1000) - 300, query, query, query, limit).all();
       return json({ players: result.results || [] }, 200, headers);
     }
@@ -208,7 +208,7 @@ export default {
       const publicId = Number(rawId);
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Player not found." }, 404, headers);
       const player = await env.DB.prepare(
-        "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? LIMIT 1"
+        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, publicId).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
       return json({ player }, 200, headers);
@@ -220,7 +220,7 @@ export default {
       catch { return json({ error: "Invalid username." }, 400, headers); }
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Player not found." }, 404, headers);
       const player = await env.DB.prepare(
-        "SELECT u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) LIMIT 1"
+        "SELECT u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, username).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
       return json({ player }, 200, headers);
@@ -236,6 +236,33 @@ export default {
         ...headers,
         "Set-Cookie": sessionCookie("", 0)
       });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/admin/badges") {
+      const admin = await currentUser(request, env);
+      if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
+      const body = await bodyJson(request);
+      const publicId = Number(body?.public_id);
+      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid public player ID." }, 400, headers);
+      const isAdmin = body?.is_admin;
+      const isPremium = body?.is_premium;
+      if (typeof isAdmin !== "boolean" && typeof isPremium !== "boolean") {
+        return json({ error: "Choose an Administrator or Premium badge change." }, 400, headers);
+      }
+      const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found." }, 404, headers);
+      if (typeof isAdmin === "boolean" && target.id === admin.id && !isAdmin) {
+        return json({ error: "You cannot remove your own Administrator role here." }, 400, headers);
+      }
+      if (typeof isAdmin === "boolean" && typeof isPremium === "boolean") {
+        await env.DB.prepare("UPDATE users SET is_admin = ?, is_premium = ? WHERE id = ?")
+          .bind(isAdmin ? 1 : 0, isPremium ? 1 : 0, target.id).run();
+      } else if (typeof isAdmin === "boolean") {
+        await env.DB.prepare("UPDATE users SET is_admin = ? WHERE id = ?").bind(isAdmin ? 1 : 0, target.id).run();
+      } else {
+        await env.DB.prepare("UPDATE users SET is_premium = ? WHERE id = ?").bind(isPremium ? 1 : 0, target.id).run();
+      }
+      return json({ ok: true, public_id: publicId, is_admin: isAdmin, is_premium: isPremium }, 200, headers);
     }
 
     if (request.method === "GET" && url.pathname === "/api/games") {
