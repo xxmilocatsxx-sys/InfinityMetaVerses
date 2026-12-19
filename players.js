@@ -85,9 +85,10 @@
     loadPlayers(queryInput.value.trim());
   });
 
-  const publicProfile = window.location.pathname.match(/^\/users\/(\d+)\/profile\/?$/);
-  const legacyUsername = new URLSearchParams(window.location.search).get('username');
-  if (publicProfile) loadProfile(publicProfile[1], true);
+  const params = new URLSearchParams(window.location.search);
+  const publicId = params.get('public_id');
+  const legacyUsername = params.get('username');
+  if (publicId && /^\d+$/.test(publicId)) loadProfile(publicId, true);
   else if (legacyUsername) loadProfile(legacyUsername);
   else loadPlayers();
 })();
