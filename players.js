@@ -96,8 +96,8 @@
         actions +
         '<p>' + (player.description ? escapeHtml(player.description) :
           'This player has not written an About Me yet.') + '</p>' +
-        joinDate +
         '<div class="player-avatar-showcase">' + avatar(player, true) + '</div>' +
+        joinDate +
         '<p class="players-status" id="socialStatus" role="status"></p>' +
         '<a class="back-link" href="players.html">← All players</a></section>';
       const followButton = document.getElementById('followButton');
