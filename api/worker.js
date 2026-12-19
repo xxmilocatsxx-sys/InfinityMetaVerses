@@ -159,7 +159,7 @@ export default {
       }
 
       const createdUser = await env.DB.prepare("SELECT public_id FROM users WHERE id = ? LIMIT 1").bind(id).first();
-      const builderGirl = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = 'buildergirl' AND is_terminated = 0 LIMIT 1").first();
+      const builderGirl = await env.DB.prepare("SELECT id FROM users WHERE public_id = 1 AND is_terminated = 0 LIMIT 1").first();
       if (builderGirl && builderGirl.id !== id) {
         await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, followed_id) VALUES (?, ?)")
           .bind(builderGirl.id, id).run();
@@ -523,8 +523,8 @@ export default {
       if (target.id === user.id) return json({ error: "You cannot follow yourself." }, 400, headers);
       if (url.pathname === "/api/follow") {
         await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, followed_id) VALUES (?, ?)").bind(user.id, target.id).run();
-        const targetUser = await env.DB.prepare("SELECT username FROM users WHERE id = ? LIMIT 1").bind(target.id).first();
-        if (targetUser && targetUser.username.toLowerCase() === "buildergirl") {
+        const targetUser = await env.DB.prepare("SELECT public_id FROM users WHERE id = ? LIMIT 1").bind(target.id).first();
+        if (targetUser && Number(targetUser.public_id) === 1) {
           const followerCount = await env.DB.prepare("SELECT COUNT(*) AS total FROM follows WHERE followed_id = ?").bind(target.id).first();
           if (Number(followerCount?.total || 0) >= 1) {
             await env.DB.prepare("UPDATE users SET is_verified = 1 WHERE id = ?").bind(target.id).run();
