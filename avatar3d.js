@@ -19,7 +19,34 @@ const avatar=new THREE.Group();scene.add(avatar);
 function mat(color,roughness=.82,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
 function box(parent,w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 function sphere(parent,r,x,y,z,m,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o;}
-function build(){
+function addDetailedHair(parent,style,hair,boxFn,sphereFn){
+ const b=(w,h,d,x,y,z)=>boxFn(w,h,d,x,y,z,hair);
+ const s=(r,x,y,z,sx=1,sy=1,sz=1)=>sphereFn(r,x,y,z,hair,sx,sy,sz);
+ if(style==='none')return;
+ if(style==='long'||style==='layered'){
+  b(.82,.2,.76,0,2.78,0);b(.78,1.35,.22,0,2.03,-.34);
+  for(const x of [-.34,0,.34]){b(.16,1.55,.23,x,1.92,-.19);b(.13,.62,.25,x*1.08,1.35,-.17);}
+  b(.78,.24,.24,0,2.61,.27);b(.2,.34,.2,-.3,2.53,.32);b(.2,.28,.2,.28,2.55,.32);
+ }else if(style==='bob'){
+  b(.82,.2,.76,0,2.78,0);b(.8,.72,.23,0,2.35,-.31);
+  for(const x of [-.38,.38]){b(.18,.72,.28,x,2.22,-.12);b(.2,.2,.3,x,1.86,-.12);}b(.78,.2,.24,0,2.62,.25);
+ }else if(style==='curly'){
+  b(.82,.2,.76,0,2.76,0);for(let row=0;row<3;row++)for(let i=0;i<7;i++){const x=-.42+i*.14,z=row===0?.27:((i%2)*.16-.12);s(.12,x,2.69+row*.16,z,1,1,.9);}for(let x=-.4;x<=.4;x+=.2)s(.12,x,2.9,-.12);
+ }else if(style==='braids'){
+  b(.82,.2,.76,0,2.78,0);b(.78,.25,.24,0,2.63,.25);
+  for(const x of [-.4,.4]){for(let i=0;i<5;i++)s(.105,x+(i%2)*.035,2.35-i*.25,-.08,1,1.25,1);s(.1,x,1.12,-.08,1,.8,1);}
+ }else if(style==='ponytail'){
+  b(.82,.2,.76,0,2.78,0);b(.78,.18,.28,0,2.64,.23);s(.16,.36,2.5,-.3);
+  for(let i=0;i<5;i++)s(.12,.38+i*.025,2.28-i*.22,-.42-i*.025,1,1.35,1);b(.18,.28,.2,-.35,2.48,.28);
+ }else if(style==='buns'){
+  b(.82,.2,.76,0,2.78,0);b(.78,.18,.25,0,2.64,.24);for(const x of [-.48,.48]){s(.2,x,2.85,-.02,1.2,1,1);s(.14,x,2.85,.1);}
+ }else if(style==='spiky'){
+  b(.78,.16,.7,0,2.76,0);for(let i=0;i<7;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.13,.42+(i%2)*.12,6),hair);p.position.set(-.36+i*.12,2.98,(i%3)*.1-.08);p.castShadow=true;parent.add(p);}
+ }else{
+  b(.82,.2,.76,0,2.78,0);b(.78,.18,.25,0,2.64,.24);b(.16,.32,.3,-.34,2.5,.18);
+ }
+}
+\nfunction build(){
  avatar.clear();
  const skin=mat(controls.skinColor.value),shirt=mat(controls.shirtColor.value),pants=mat(controls.pantsColor.value),hair=mat(controls.hairColor.value),shoe=mat('#263142'),eye=mat('#202b3a'),gold=mat('#f5c542',.35,.55);
  const woman=controls.bodyStyle.value==='woman';
@@ -29,24 +56,13 @@ function build(){
  box(avatar,.78,.12,.72,0,2.78,0,hair);
  for(const x of [-.16,.16])box(avatar,.07,.09,.025,x,2.48,.347,eye);
  const smile=mat('#985c55');box(avatar,.16,.025,.02,0,2.28,.35,smile);
- box(avatar,.27,.92,.3,-.59,1.52,0,skin);box(avatar,.27,.92,.3,.59,1.52,0,skin);
+ box(avatar,.27,.92,.3,-.59,1.52,0,skin);box(avatar,.27,.92,.3,.59,1.52,0,skin);\n sphere(avatar,.14,-.43,2.4,0,skin);sphere(avatar,.14,.43,2.4,0,skin);box(avatar,.16,.1,.12,0,2.38,.37,skin);
  if(woman){box(avatar,.13,.5,.16,-.37,2.42,-.02,hair);box(avatar,.13,.5,.16,.37,2.42,-.02,hair);}
  const legW=woman?.34:.32;
  box(avatar,legW,.88,.34,-.2,.48,0,pants);box(avatar,legW,.88,.34,.2,.48,0,pants);
  box(avatar,.34,.22,.48,-.2,.12,.06,shoe);box(avatar,.34,.22,.48,.2,.12,.06,shoe);
  box(avatar,.3,.12,.025,0,1.94,.218,mat('#ffffff'));
- // Selectable original IMV hair silhouettes.
- const style=controls.hairStyle.value;
- if(style==='long'){box(avatar,.78,.18,.74,0,2.76,0,hair);box(avatar,.78,1.62,.2,0,1.91,-.31,hair);box(avatar,.16,1.62,.22,-.38,1.91,-.12,hair);box(avatar,.16,1.62,.22,.38,1.91,-.12,hair);}else if(style==='spiky'){
-  for(let i=0;i<5;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.14,.42,5),hair);spike.position.set(-.28+i*.14,2.98,(i%2)*.12-.04);spike.castShadow=true;avatar.add(spike);}
- }else if(style==='ponytail'){
-  box(avatar,.78,.15,.72,0,2.77,0,hair);box(avatar,.13,.48,.15,.38,2.48,-.28,hair);sphere(avatar,.13,.4,2.23,-.3,hair,1,1.5,1);
- }else if(style==='buns'){
-  box(avatar,.78,.14,.72,0,2.77,0,hair);sphere(avatar,.2,-.38,2.83,0,hair);sphere(avatar,.2,.38,2.83,0,hair);
- }else if(style==='short'){
-  box(avatar,.78,.15,.72,0,2.77,0,hair);box(avatar,.12,.2,.7,-.34,2.68,.02,hair);
- }
- // Optional headwear/accessories.
+ // Detailed layered hair, including curls, braids and long back layers.\n addDetailedHair(avatar,controls.hairStyle.value,hair,box,sphere);\n // Optional headwear/accessories.
  const accessory=controls.accessory.value;
  if(accessory==='cap'){
   box(avatar,.84,.14,.8,0,2.9,-.02,mat('#e34c4c'));box(avatar,.72,.06,.42,0,2.82,.34,mat('#e34c4c'));
