@@ -64,7 +64,7 @@ export function renderHeadshot(canvas, rawConfig) {
   if (typeof c === 'string') { try { c = JSON.parse(c); } catch { c = {}; } }
   const pick=(key,fallback)=>typeof c[key]==='string'&&c[key].length<32?c[key]:fallback;
   const skin=pick('skinColor','#f2c6a0'), hair=pick('hairColor','#38251f');
-  const style=pick('hairStyle','short'), accessory=pick('accessory','none');
+  const style=pick('hairStyle','short'), accessory=pick('accessory','none'), feminine=pick('bodyStyle','man')==='woman';
   const scene=new THREE.Scene();
   scene.background=new THREE.Color('#dce3eb');
   const camera=new THREE.PerspectiveCamera(38,1,.1,50);
@@ -99,10 +99,17 @@ export function renderHeadshot(canvas, rawConfig) {
     for(const x of [-.72,-.35,0,.35,.72])box(.18,1.45,.23,x,-.55,-.12,hm);
     box(.2,.82,.24,-.78,-.25,.08,hm);box(.2,.82,.24,.78,-.25,.08,hm);
     box(.9,.2,.18,0,.62,.69,hm);
+    if(feminine){
+      // Soft squared fringe and longer face-framing side locks for the female headshot.
+      box(.72,.2,.16,0,.48,.73,hm);
+      box(.2,.38,.17,-.48,.27,.68,hm);box(.2,.38,.17,.48,.27,.68,hm);
+      box(.18,.62,.18,-.78,-.38,.36,hm);box(.18,.62,.18,.78,-.38,.36,hm);
+    }
   } else if(style==='bob'){
     box(1.76,.28,1.42,0,.78,0,hm);box(1.68,.75,.2,0,.42,-.62,hm);
     for(const x of [-.78,.78])box(.22,.95,.24,x,-.23,-.08,hm);
     box(.22,.38,.2,-.73,-.47,.48,hm);box(.22,.38,.2,.73,-.47,.48,hm);
+    if(feminine)box(.92,.18,.16,0,.49,.72,hm);
   } else if(style==='curly'){
     box(1.72,.2,1.35,0,.76,0,hm);
     for(let row=0;row<3;row++)for(let i=0;i<7;i++)sphere(.14,-.72+i*.24,.68+row*.13,row===0?.62:-.18,hm,1,1,.9);
