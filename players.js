@@ -29,10 +29,20 @@
     const isChatGPT = String(player.username || '').toLowerCase() === 'chatgpt';
     const name = player.display_name || player.username || '?';
     const initials = isChatGPT ? 'GPT' : name.slice(0, 1).toUpperCase();
-    return '<div class="player-avatar' + (large ? ' player-avatar-large' : '') +
+    return '<div class="player-avatar roblox-headshot' + (large ? ' player-avatar-large' : '') +
       (isChatGPT ? ' chatgpt-avatar' : '') +
       '" style="background:' + safeColor(player.avatar_color) + '">' +
-      escapeHtml(initials) + '</div>';
+      '<span class="avatar-fallback">' + escapeHtml(initials) + '</span>' +
+      '<canvas class="imv-headshot" aria-label="Character face for ' + escapeHtml(player.username) + '"></canvas></div>';
+  }
+
+  function renderHeadshots(root) {
+    root.querySelectorAll('.imv-headshot').forEach(canvas => {
+      const player = canvas.closest('.player-card, .player-profile')?.__player;
+      if (!player) return;
+      import('./profile-avatar3d.js').then(module => module.renderHeadshot(canvas, player.avatar_config))
+        .catch(error => console.error('Could not render character headshot:', error));
+    });
   }
 
   function badges(player) {
@@ -62,6 +72,8 @@
           (player.is_online ? 'online' : '') + '">' +
           (player.is_online ? 'Online' : 'Offline') + '</span></div></a>'
       ).join('');
+      Array.from(grid.querySelectorAll('.player-card')).forEach((card, index) => { card.__player = players[index]; });
+      renderHeadshots(grid);
     } catch (error) {
       status.textContent = 'Could not load players: ' + error.message;
     }
@@ -120,6 +132,9 @@
         '<div class="player-avatar-showcase">' + fullAvatar(player) + '</div>' +
         '<p class="players-status" id="socialStatus" role="status"></p>' +
         '<a class="back-link" href="players.html">← All players</a></section>';
+      const profileCard = profileView.querySelector('.player-profile');
+      if (profileCard) profileCard.__player = player;
+      renderHeadshots(profileView);
       const avatarCanvas = profileView.querySelector('.imv-profile-avatar');
       if (avatarCanvas) import('./profile-avatar3d.js').then(module => module.renderAvatar(avatarCanvas, player.avatar_config)).catch(error => console.error('Could not render equipped avatar:', error));
       const followButton = document.getElementById('followButton');
