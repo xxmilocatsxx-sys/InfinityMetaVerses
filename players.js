@@ -68,14 +68,56 @@
       const data = await api(isPublicId ? '/api/users/' + encodeURIComponent(identifier) + '/profile' : '/api/players/' + encodeURIComponent(identifier));
       if (!data.player) throw new Error('The API did not return a player profile.');
       const player = data.player;
+      const social = await api('/api/social?public_id=' + encodeURIComponent(player.public_id));
+      const counts = social.counts || { friends: 0, followers: 0, following: 0 };
+      const isOwnProfile = social.friend_status === 'self';
+      const actions = isOwnProfile ? '' :
+        '<div class="social-actions">' +
+        '<button class="button" id="followButton" type="button">' + (social.is_following ? 'Unfollow' : 'Follow') + '</button>' +
+        '<button class="button button-secondary" id="friendButton" type="button">' +
+        ({ friends: 'Friends', sent: 'Request sent', received: 'Accept friend request', none: 'Add Friend' }[social.friend_status] || 'Add Friend') +
+        '</button></div>';
       profileView.innerHTML = '<section class="player-profile">' + avatar(player) +
         '<h2>' + escapeHtml(player.display_name || player.username) + '</h2>' +
         badges(player) + '<p>@' + escapeHtml(player.username) + '</p>' +
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
         (player.is_online ? 'Online' : 'Offline') + '</p>' +
+        '<div class="social-counts"><span><strong>' + counts.friends + '</strong> Friends</span>' +
+        '<span><strong>' + counts.followers + '</strong> Followers</span>' +
+        '<span><strong>' + counts.following + '</strong> Following</span></div>' +
+        actions +
         '<p>' + (player.description ? escapeHtml(player.description) :
           'This player has not written an About Me yet.') + '</p>' +
+        '<p class="players-status" id="socialStatus" role="status"></p>' +
         '<a class="back-link" href="players.html">← All players</a></section>';
+      const followButton = document.getElementById('followButton');
+      if (followButton) followButton.addEventListener('click', async () => {
+        followButton.disabled = true;
+        try {
+          await fetch(API + (social.is_following ? '/api/unfollow' : '/api/follow'), {
+            method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ public_id: player.public_id })
+          }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Could not update follow.'); });
+          loadProfile(identifier, isPublicId);
+        } catch (error) { document.getElementById('socialStatus').textContent = error.message; followButton.disabled = false; }
+      });
+      const friendButton = document.getElementById('friendButton');
+      if (friendButton) friendButton.addEventListener('click', async () => {
+        friendButton.disabled = true;
+        try {
+          if (social.friend_status === 'received') {
+            const pending = await api('/api/friends');
+            const request = (pending.friends || []).find(item => item.status === 'pending' && item.requester_id);
+            if (!request) throw new Error('Could not find the pending request.');
+            const response = await fetch(API + '/api/friends/accept', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requester_id: request.requester_id }) });
+            const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Could not accept request.');
+          } else if (social.friend_status === 'none') {
+            const response = await fetch(API + '/api/friends/request', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: player.username }) });
+            const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Could not send request.');
+          } else return;
+          loadProfile(identifier, isPublicId);
+        } catch (error) { document.getElementById('socialStatus').textContent = error.message; friendButton.disabled = false; }
+      });
     } catch (error) {
       profileView.innerHTML = '<section class="player-profile"><p>Could not load profile: ' +
         escapeHtml(error.message) + '</p><a class="back-link" href="players.html">← All players</a></section>';
