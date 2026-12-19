@@ -5,6 +5,7 @@ const canvas=document.getElementById('avatarCanvas');
 const ids=['bodyStyle','skinColor','shirtColor','pantsColor','hairStyle','hairColor','accessory'];
 const controls=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
 const defaults={bodyStyle:'man',skinColor:'#f2c6a0',shirtColor:'#335fff',pantsColor:'#26364f',hairStyle:'short',hairColor:'#38251f',accessory:'none'};
+let bodyDetail='classic';
 const storageKey='imv-avatar-v1';
 const status=document.getElementById('avatarStatus');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xeaf4ff);
@@ -51,19 +52,33 @@ function build(){
  avatar.clear();
  const skin=mat(controls.skinColor.value),shirt=mat(controls.shirtColor.value),pants=mat(controls.pantsColor.value),hair=mat(controls.hairColor.value),shoe=mat('#263142'),eye=mat('#202b3a'),gold=mat('#f5c542',.35,.55);
  const woman=controls.bodyStyle.value==='woman';
- // Classic blocky head, torso, separate arms and legs.
+ // Classic Roblox proportions, with an optional purchased articulated body.
  box(avatar,.82,1.02,.42,0,1.48,0,shirt);
  box(avatar,.72,.72,.68,0,2.42,0,skin);
  box(avatar,.78,.12,.72,0,2.78,0,hair);
  for(const x of [-.16,.16])box(avatar,.07,.09,.025,x,2.48,.347,eye);
  const smile=mat('#985c55');box(avatar,.16,.025,.02,0,2.28,.35,smile);
- box(avatar,.27,.92,.3,-.59,1.52,0,skin);box(avatar,.27,.92,.3,.59,1.52,0,skin);
- sphere(avatar,.14,-.43,2.4,0,skin);sphere(avatar,.14,.43,2.4,0,skin);box(avatar,.16,.1,.12,0,2.38,.37,skin);
- if(woman){box(avatar,.13,.5,.16,-.37,2.42,-.02,hair);box(avatar,.13,.5,.16,.37,2.42,-.02,hair);}
  const legW=woman?.34:.32;
- box(avatar,legW,.88,.34,-.2,.48,0,pants);box(avatar,legW,.88,.34,.2,.48,0,pants);
- box(avatar,.34,.22,.48,-.2,.12,.06,shoe);box(avatar,.34,.22,.48,.2,.12,.06,shoe);
- box(avatar,.3,.12,.025,0,1.94,.218,mat('#ffffff'));
+ if(bodyDetail==='detailed'){
+   box(avatar,.88,.48,.44,0,1.72,0,shirt);
+   box(avatar,.72,.42,.4,0,1.27,0,shirt);
+   for(const side of [-1,1]){
+     box(avatar,.29,.48,.32,side*.59,1.78,0,shirt);
+     box(avatar,.25,.43,.3,side*.59,1.32,0,skin);
+     box(avatar,.27,.2,.29,side*.59,1.02,.01,skin);
+     box(avatar,legW,.43,.36,side*.2,.7,0,pants);
+     box(avatar,legW,.43,.35,side*.2,.27,0,pants);
+     box(avatar,.36,.2,.5,side*.2,.08,.07,shoe);
+   }
+   box(avatar,.22,.12,.44,0,1.02,0,pants);
+   box(avatar,.12,.12,.025,0,1.94,.23,mat('#ffffff'));
+ }else{
+   box(avatar,.27,.92,.3,-.59,1.52,0,skin);box(avatar,.27,.92,.3,.59,1.52,0,skin);
+   sphere(avatar,.14,-.43,2.4,0,skin);sphere(avatar,.14,.43,2.4,0,skin);box(avatar,.16,.1,.12,0,2.38,.37,skin);
+   box(avatar,legW,.88,.34,-.2,.48,0,pants);box(avatar,legW,.88,.34,.2,.48,0,pants);
+   box(avatar,.34,.22,.48,-.2,.12,.06,shoe);box(avatar,.34,.22,.48,.2,.12,.06,shoe);
+   box(avatar,.3,.12,.025,0,1.94,.218,mat('#ffffff'));
+ }
  // Detailed layered hair, including curls, braids and long back layers.
  addDetailedHair(avatar,controls.hairStyle.value,hair,(w,h,d,x,y,z,m)=>box(avatar,w,h,d,x,y,z,m),(r,x,y,z,m,sx=1,sy=1,sz=1)=>sphere(avatar,r,x,y,z,m,sx,sy,sz));
  // Optional headwear/accessories.
@@ -78,14 +93,28 @@ function build(){
   box(avatar,.16,.35,.16,-.43,2.48,0,mat('#303847'));box(avatar,.16,.35,.16,.43,2.48,0,mat('#303847'));
  }
 }
-function getSettings(){return Object.fromEntries(ids.map(id=>[id,controls[id].value]));}
-function applySettings(data){for(const id of ids)if(data&&typeof data[id]==='string'&&controls[id].querySelector('option[value="'+CSS.escape(data[id])+'"]'))controls[id].value=data[id];build();}
+function getSettings(){return {...Object.fromEntries(ids.map(id=>[id,controls[id].value])),bodyDetail};}
+function applySettings(data){for(const id of ids)if(data&&typeof data[id]==='string'&&controls[id].querySelector('option[value="'+CSS.escape(data[id])+'"]'))controls[id].value=data[id];bodyDetail=data?.bodyDetail==='detailed'?'detailed':'classic';build();}
 async function save(){const config=getSettings();try{const base='https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/profile';const currentResponse=await fetch(base,{credentials:'include'});const current=await currentResponse.json().catch(()=>({}));if(!currentResponse.ok)throw new Error(current.error||'Sign in to save your avatar.');const profile=current.profile||{};const response=await fetch(base,{method:'PUT',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({display_name:profile.display_name||'',description:profile.description||'',avatar_color:profile.avatar_color||'#7657d9',avatar_config:config})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not save avatar.');localStorage.setItem(storageKey,JSON.stringify(config));status.textContent='Avatar saved to your account. Your profile will show this character.';}catch(e){status.textContent='Could not save to your account: '+e.message;}}
 async function load(){try{const response=await fetch('https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/profile',{credentials:'include'});if(response.ok){const data=await response.json();if(data.profile?.avatar_config){applySettings(typeof data.profile.avatar_config==='string'?JSON.parse(data.profile.avatar_config):data.profile.avatar_config);return;}}}catch(e){}try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');if(saved)applySettings(saved);else build();}catch{build();}}
+async function loadBodyUpgrade(){
+ const button=document.getElementById('unlockDetailedBody'),label=document.getElementById('bodyUpgradeStatus');
+ try{const r=await fetch('https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/avatar/body',{credentials:'include'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Sign in to view body upgrades.');
+ if(d.unlocked){bodyDetail='detailed';build();button.disabled=true;button.textContent=d.admin_free?'Administrator access':'Detailed body owned';label.textContent=d.admin_free?'Free for administrators.':'Unlocked for this account.';}
+ else{label.textContent='250 IMV Coins · Balance: '+d.balance;button.textContent='Unlock for 250 IMV Coins';}
+ }catch(e){label.textContent=e.message;button.textContent='Sign in to unlock';}
+}
+document.getElementById('unlockDetailedBody').addEventListener('click',async()=>{
+ const button=document.getElementById('unlockDetailedBody'),label=document.getElementById('bodyUpgradeStatus');button.disabled=true;label.textContent='Processing secure unlock…';
+ try{const r=await fetch('https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/avatar/body/unlock',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not unlock the detailed body.');
+ bodyDetail='detailed';build();label.textContent=d.admin_free?'Administrator access — free.':'Unlocked! Remaining balance: '+d.balance+' IMV Coins.';button.textContent=d.admin_free?'Administrator access':'Detailed body owned';await save();
+ }catch(e){label.textContent=e.message;button.disabled=false;}
+});
 ids.forEach(id=>controls[id].addEventListener('change',()=>{build();status.textContent='Unsaved changes — select Save Avatar to keep this design.';}));
 document.getElementById('saveAvatar').addEventListener('click',save);
 document.getElementById('resetAvatar').addEventListener('click',()=>{applySettings(defaults);status.textContent='Avatar reset. Select Save Avatar to keep the default design.';});
 let dragging=false,lastX=0;canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!dragging)return;avatar.rotation.y+=(e.clientX-lastX)*.012;lastX=e.clientX;});const stop=()=>dragging=false;canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
 function resize(){const w=canvas.clientWidth||320,h=canvas.clientHeight||340;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(canvas);resize();load();
+loadBodyUpgrade();
 function frame(){requestAnimationFrame(frame);renderer.render(scene,camera);}frame();
 })();
