@@ -81,9 +81,11 @@
         '<button class="button button-secondary" id="friendButton" type="button">' +
         ({ friends: 'Friends', sent: 'Request sent', received: 'Accept friend request', none: 'Add Friend' }[social.friend_status] || 'Add Friend') +
         '</button></div>';
-      const joinDate = Number(player.public_id) === 2
-        ? '<p class="join-date">Joined 12/09/2026</p>'
-        : '';
+      const joinDate = Number(player.public_id) === 1
+        ? '<p class="join-date">Test Account</p>'
+        : Number(player.public_id) === 2
+          ? '<p class="join-date">Joined 09/12/2026</p>'
+          : '';
       profileView.innerHTML = '<section class="player-profile">' + avatar(player) +
         '<h2>' + escapeHtml(player.display_name || player.username) + '</h2>' +
         badges(player) + '<p>@' + escapeHtml(player.username) + '</p>' +
