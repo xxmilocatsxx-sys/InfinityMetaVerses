@@ -78,7 +78,7 @@
     root.querySelectorAll('.imv-headshot').forEach(canvas => {
       const player = canvas.closest('.player-card, .player-profile')?.__player;
       if (!player) return;
-      import('./profile-avatar3d.js?v=20261219-legacy-avatar-normalize1')
+      import('./profile-avatar3d.js?v=20261220-shared-r6')
         .then(module => module.renderHeadshot(canvas, getAvatarConfig(player)))
         .catch(error => {
           console.error('Could not render character headshot:', error);
