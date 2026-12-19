@@ -10,7 +10,7 @@ const status=document.getElementById('listStatus');
 const list=document.getElementById('socialList');
 document.getElementById('backLink').href='/players.html?public_id='+encodeURIComponent(publicId||'');
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function avatar(p){const valid=typeof p.avatar_image==='string'&&p.avatar_image.length<=300000&&/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(p.avatar_image);return valid?'<img src="'+p.avatar_image+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':esc((p.display_name||p.username||'?').slice(0,1).toUpperCase());}
+function avatar(p){const valid=typeof p.avatar_image==='string'&&p.avatar_image.length<=300000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(p.avatar_image);return valid?'<img src="'+p.avatar_image+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':esc((p.display_name||p.username||'?').slice(0,1).toUpperCase());}
 if(!/^\d+$/.test(publicId||'')||!titles[type]){title.textContent='Invalid list';status.textContent='This community list could not be opened.';return;}
 title.textContent=titles[type];
 fetch(API+'/api/social/list?public_id='+encodeURIComponent(publicId)+'&type='+encodeURIComponent(type),{credentials:'include'})
