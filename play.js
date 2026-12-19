@@ -90,7 +90,7 @@ makePlayerAvatar();
     const profileResponse=await fetch('https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/users/'+encodeURIComponent(me.public_id)+'/profile',{credentials:'include'});
     if(!profileResponse.ok) throw new Error('Could not load your saved avatar.');
     const profileData=await profileResponse.json();
-    if(profileData.player?.avatar_config) makePlayerAvatar(profileData.player.avatar_config);
+    if(profileData.player?.avatar_config) { const saved=typeof profileData.player.avatar_config==='string'?JSON.parse(profileData.player.avatar_config):profileData.player.avatar_config; makePlayerAvatar(String(me.username||'').toLowerCase()==='chatgpt'?{...saved,bodyStyle:'woman',hairStyle:'long',hairColor:'#24162d',shirtColor:'#9b72df',pantsColor:'#29243d'}:saved); }
   } catch(error) { console.warn('Using default game avatar because saved avatar could not be loaded:',error); }
 })();
 const keys={};let jumping=false,vy=0,look=0,camPitch=.22,drag=false,lastX=0,lastY=0;const mobile={};
