@@ -84,11 +84,17 @@
         '<button class="button button-secondary" id="friendButton" type="button">' +
         ({ friends: 'Friends', sent: 'Request sent', received: 'Accept friend request', none: 'Add Friend' }[social.friend_status] || 'Add Friend') +
         '</button></div>';
+      const rawJoinDate = player.joined_at ?? player.created_at ?? player.createdAt ?? player.join_date;
+      const parsedJoinDate = rawJoinDate == null || rawJoinDate === ''
+        ? null
+        : (typeof rawJoinDate === 'number' || /^\\d+(?:\\.\\d+)?$/.test(String(rawJoinDate).trim()))
+          ? new Date(Number(rawJoinDate) < 100000000000 ? Number(rawJoinDate) * 1000 : Number(rawJoinDate))
+          : new Date(rawJoinDate);
       const joinDate = Number(player.public_id) === 1
         ? 'Test Account'
-        : player.joined_at
-          ? 'Joined ' + new Date(Number(player.joined_at) * 1000).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
-          : 'Not available';
+        : parsedJoinDate && !Number.isNaN(parsedJoinDate.getTime())
+          ? 'Joined ' + parsedJoinDate.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
+          : 'Join date unavailable';
       const previousUsernames = Array.isArray(player.previous_usernames) && player.previous_usernames.length
         ? player.previous_usernames.map(name => '@' + escapeHtml(name)).join(', ')
         : 'None';
