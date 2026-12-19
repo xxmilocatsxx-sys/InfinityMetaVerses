@@ -6,3 +6,5 @@
 @media(max-width:700px){#avatarCanvas{height:340px}}
 
 .avatar-actions{display:flex;gap:10px;flex-wrap:wrap}.avatar-actions .button{flex:1;min-width:130px}.avatar-actions .avatar-reset{background:#eef1f5;color:#303b4b;border:1px solid #d8dee7;box-shadow:none}.avatar-controls select{min-height:42px}
+
+.body-upgrade{border:1px solid #d8e2f0;background:#f5f8fc;border-radius:9px;padding:14px;margin:4px 0 10px}.body-upgrade h3{margin:0 0 5px;font-size:16px;color:#20242b}.body-upgrade p{margin:0 0 9px;color:#687383;font-size:12px;line-height:1.5}.body-upgrade .button{width:100%;margin:0}.body-upgrade .avatar-note{margin:8px 0 0;padding:0;background:transparent}
