@@ -196,6 +196,33 @@ export default {
       });
     }
 
+    if (request.method === "POST" && url.pathname === "/api/username") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to change your username." }, 401, headers);
+      const body = await bodyJson(request);
+      const username = String(body?.username || "").trim();
+      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+        return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
+      }
+      if (username.toLowerCase() === user.username.toLowerCase()) return json({ ok: true, username: user.username }, 200, headers);
+      const now = Math.floor(Date.now() / 1000);
+      await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
+      const reservation = await env.DB.prepare(
+        "SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1"
+      ).bind(username, now).first();
+      if (reservation) return json({ error: "That username is temporarily reserved." }, 409, headers);
+      const taken = await env.DB.prepare(
+        "SELECT id FROM users WHERE lower(username) = lower(?) AND is_terminated = 0 LIMIT 1"
+      ).bind(username).first();
+      if (taken) return json({ error: "That username is already taken." }, 409, headers);
+      await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)")
+        .bind(user.id, user.username).run();
+      const email = username.toLowerCase() + "@accounts.infinitymetaverse.invalid";
+      await env.DB.prepare("UPDATE users SET username = ?, email = ? WHERE id = ?")
+        .bind(username, email, user.id).run();
+      return json({ ok: true, username, previous_username: user.username }, 200, headers);
+    }
+
     if (request.method === "GET" && url.pathname === "/api/me") {
       const user = await currentUser(request, env);
       if (!user) return json({ user: null }, 200, headers);
@@ -207,23 +234,35 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/api/players") {
-      // Create the platform-managed assistant account once; it has no usable login password.
+      // Create the platform-managed assistant account once, unless it was terminated
+      // or another user has claimed the released username.
       let assistant = await env.DB.prepare(
-        "SELECT id FROM users WHERE lower(username) = 'chatgpt' LIMIT 1"
+        "SELECT id FROM users WHERE lower(username) = 'chatgpt' AND is_platform_account = 1 AND is_terminated = 0 LIMIT 1"
       ).first();
       if (!assistant) {
-        const assistantId = randomHex(16);
-        const assistantSalt = randomHex(16);
-        const unusablePasswordHash = assistantSalt + "$" + await passwordHash(randomHex(48), assistantSalt);
-        try {
-          await env.DB.prepare(
-            "INSERT INTO users (id, username, email, password_hash, joined_at) VALUES (?, 'ChatGPT', 'chatgpt@accounts.infinitymetaverse.invalid', ?, ?)"
-          ).bind(assistantId, unusablePasswordHash, Math.floor(Date.now() / 1000)).run();
-          assistant = { id: assistantId };
-        } catch {
-          assistant = await env.DB.prepare(
-            "SELECT id FROM users WHERE lower(username) = 'chatgpt' LIMIT 1"
-          ).first();
+        const previouslyTerminated = await env.DB.prepare(
+          "SELECT 1 AS found FROM username_history h JOIN users u ON u.id = h.user_id WHERE lower(h.username) = 'chatgpt' AND u.is_terminated = 1 LIMIT 1"
+        ).first();
+        const activeClaim = await env.DB.prepare(
+          "SELECT id FROM users WHERE lower(username) = 'chatgpt' AND is_terminated = 0 LIMIT 1"
+        ).first();
+        const reservation = await env.DB.prepare(
+          "SELECT username FROM username_reservations WHERE lower(username) = 'chatgpt' AND reserved_until > ? LIMIT 1"
+        ).bind(Math.floor(Date.now() / 1000)).first();
+        if (!previouslyTerminated && !activeClaim && !reservation) {
+          const assistantId = randomHex(16);
+          const assistantSalt = randomHex(16);
+          const unusablePasswordHash = assistantSalt + "$" + await passwordHash(randomHex(48), assistantSalt);
+          try {
+            await env.DB.prepare(
+              "INSERT INTO users (id, username, email, password_hash, joined_at, is_platform_account) VALUES (?, 'ChatGPT', 'chatgpt@accounts.infinitymetaverse.invalid', ?, ?, 1)"
+            ).bind(assistantId, unusablePasswordHash, Math.floor(Date.now() / 1000)).run();
+            assistant = { id: assistantId };
+          } catch {
+            assistant = await env.DB.prepare(
+              "SELECT id FROM users WHERE lower(username) = 'chatgpt' AND is_platform_account = 1 AND is_terminated = 0 LIMIT 1"
+            ).first();
+          }
         }
       }
       if (assistant) {
@@ -231,7 +270,7 @@ export default {
           "INSERT OR IGNORE INTO profiles (user_id, display_name, description, avatar_color) VALUES (?, 'ChatGPT', 'Official InfinityMetaVerse AI assistant account. Platform-managed account, not a human player.', '#335fff')"
         ).bind(assistant.id).run();
         const mainAccount = await env.DB.prepare(
-          "SELECT id FROM users WHERE lower(username) = 'roblox' LIMIT 1"
+          "SELECT id FROM users WHERE lower(username) = 'roblox' AND is_terminated = 0 LIMIT 1"
         ).first();
         if (mainAccount && mainAccount.id !== assistant.id) {
           const existingFriendship = await env.DB.prepare(
@@ -243,12 +282,6 @@ export default {
             ).bind(mainAccount.id, assistant.id).run();
           }
         }
-      }
-      const builderGirl = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = 'buildergirl' AND is_terminated = 0 LIMIT 1").first();
-      if (builderGirl) {
-        await env.DB.prepare(
-          "INSERT OR IGNORE INTO follows (follower_id, followed_id) SELECT ?, id FROM users WHERE id <> ? AND is_terminated = 0"
-        ).bind(builderGirl.id, builderGirl.id).run();
       }
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
