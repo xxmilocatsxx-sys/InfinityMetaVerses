@@ -198,7 +198,7 @@ export default {
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
       const result = await env.DB.prepare(
-        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, p.avatar_image AS avatar_image, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
+        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
       ).bind(Math.floor(Date.now() / 1000) - 300, query, query, query, limit).all();
       return json({ players: result.results || [] }, 200, headers);
     }
@@ -425,15 +425,15 @@ export default {
       let result;
       if (type === "friends") {
         result = await env.DB.prepare(
-          "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, p.avatar_image AS avatar_image FROM friendships f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END LEFT JOIN profiles p ON p.user_id = u.id WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted' ORDER BY u.username COLLATE NOCASE LIMIT 100"
+          "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color FROM friendships f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END LEFT JOIN profiles p ON p.user_id = u.id WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted' ORDER BY u.username COLLATE NOCASE LIMIT 100"
         ).bind(target.id, target.id, target.id).all();
       } else if (type === "followers") {
         result = await env.DB.prepare(
-          "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, p.avatar_image AS avatar_image FROM follows f JOIN users u ON u.id = f.follower_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.followed_id = ? ORDER BY f.created_at DESC LIMIT 100"
+          "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color FROM follows f JOIN users u ON u.id = f.follower_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.followed_id = ? ORDER BY f.created_at DESC LIMIT 100"
         ).bind(target.id).all();
       } else {
         result = await env.DB.prepare(
-          "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, p.avatar_image AS avatar_image FROM follows f JOIN users u ON u.id = f.followed_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.follower_id = ? ORDER BY f.created_at DESC LIMIT 100"
+          "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color FROM follows f JOIN users u ON u.id = f.followed_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.follower_id = ? ORDER BY f.created_at DESC LIMIT 100"
         ).bind(target.id).all();
       }
       return json({ players: result.results || [], type }, 200, headers);
