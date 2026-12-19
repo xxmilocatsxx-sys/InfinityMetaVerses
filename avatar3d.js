@@ -53,7 +53,7 @@ function build(){
  const skin=mat(controls.skinColor.value),shirt=mat(controls.shirtColor.value),pants=mat(controls.pantsColor.value),hair=mat(controls.hairColor.value),shoe=mat('#263142'),eye=mat('#202b3a'),gold=mat('#f5c542',.35,.55);
  const woman=controls.bodyStyle.value==='woman';
  // Classic Roblox proportions, with an optional purchased articulated body.
- box(avatar,.82,1.02,.42,0,1.48,0,shirt);
+ box(avatar,.82,.92,.42,0,1.53,0,shirt);
  box(avatar,.72,.72,.68,0,2.42,0,skin);
  box(avatar,.78,.12,.72,0,2.78,0,hair);
  for(const x of [-.16,.16])box(avatar,.07,.09,.025,x,2.48,.347,eye);
@@ -61,7 +61,7 @@ function build(){
  const legW=woman?.34:.32;
  if(bodyDetail==='detailed'){
    box(avatar,.88,.48,.44,0,1.72,0,shirt);
-   box(avatar,.72,.42,.4,0,1.27,0,shirt);
+   box(avatar,.72,.32,.4,0,1.34,0,shirt);
    for(const side of [-1,1]){
      box(avatar,.29,.48,.32,side*.59,1.78,0,shirt);
      box(avatar,.25,.43,.3,side*.59,1.32,0,skin);
@@ -70,7 +70,7 @@ function build(){
      box(avatar,legW,.43,.35,side*.2,.27,0,pants);
      box(avatar,.36,.2,.5,side*.2,.08,.07,shoe);
    }
-   box(avatar,.22,.12,.44,0,1.02,0,pants);
+   box(avatar,.22,.16,.44,0,1.10,0,pants);
    box(avatar,.12,.12,.025,0,1.94,.23,mat('#ffffff'));
  }else{
    box(avatar,.27,.92,.3,-.59,1.52,0,skin);box(avatar,.27,.92,.3,.59,1.52,0,skin);
