@@ -28,11 +28,43 @@ function addDetailedHair(parent,style,hair,boxFn,sphereFn){
  }
 }
 
+function addClothingDetails(parent,shirtStyle,pantsStyle,shirtColor,pantsColor,boxFn,materialFn){
+ const trim=materialFn('#dce5f2'),dark=materialFn('#263142'),accent=materialFn('#e34c4c'),denim=materialFn('#7795bd');
+ const b=(w,h,d,x,y,z,m)=>boxFn(w,h,d,x,y,z,m);
+ if(shirtStyle==='hoodie'){
+  b(.56,.38,.2,0,2.02,-.22,materialFn(shirtColor));
+  b(.46,.2,.035,0,1.28,.235,materialFn('#263142'));
+  b(.035,.48,.025,0,1.55,.235,trim);
+ }else if(shirtStyle==='jacket'){
+  b(.12,.88,.045,-.3,1.53,.235,trim);b(.12,.88,.045,.3,1.53,.235,trim);
+  b(.07,.82,.04,0,1.53,.255,dark);
+  b(.2,.22,.045,-.2,1.91,.24,trim);b(.2,.22,.045,.2,1.91,.24,trim);
+ }else if(shirtStyle==='suit'){
+  b(.42,.72,.045,0,1.55,.235,trim);
+  b(.09,.42,.055,0,1.55,.27,accent);
+  b(.2,.2,.055,-.22,1.91,.25,trim);b(.2,.2,.055,.22,1.91,.25,trim);
+ }else if(shirtStyle==='striped'){
+  for(const y of [1.28,1.48,1.68,1.88])b(.78,.055,.025,0,y,.225,trim);
+ }else if(shirtStyle==='graphic'){
+  b(.22,.22,.035,0,1.63,.24,trim);
+  b(.08,.08,.045,0,1.63,.265,accent);
+ }
+ if(pantsStyle==='jeans'){
+  b(.025,.72,.025,0,.5,.18,denim);
+  for(const x of [-.2,.2])b(.13,.13,.035,x,.82,.19,denim);
+ }else if(pantsStyle==='cargo'){
+  for(const x of [-.27,.27])b(.15,.25,.055,x,.58,.2,materialFn('#66764c'));
+ }else if(pantsStyle==='shorts'){
+  for(const x of [-.2,.2])b(.33,.16,.36,x,.65,0,materialFn(pantsColor));
+  b(.025,.18,.025,0,.65,.19,trim);
+ }
+}
+
 export function renderAvatar(canvas, rawConfig) {
   let c = rawConfig || {};
   if (typeof c === 'string') { try { c = JSON.parse(c); } catch { c = {}; } }
   const pick=(key,fallback)=>typeof c[key]==='string'&&c[key].length<32?c[key]:fallback;
-  const skin=pick('skinColor','#f2c6a0'),shirt=pick('shirtColor','#335fff'),pants=pick('pantsColor','#26364f'),hair=pick('hairColor','#38251f'),style=pick('hairStyle','short'),accessory=pick('accessory','none');
+  const skin=pick('skinColor','#f2c6a0'),shirt=pick('shirtColor','#335fff'),pants=pick('pantsColor','#26364f'),shirtStyle=pick('clothingStyle','classic'),pantsStyle=pick('pantsStyle','classic'),hair=pick('hairColor','#38251f'),style=pick('hairStyle','short'),accessory=pick('accessory','none');
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d1120);
   const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(4,3.1,7);camera.lookAt(0,1.45,0);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -53,6 +85,7 @@ export function renderAvatar(canvas, rawConfig) {
     box(.27,.92,.3,-.59,1.52,0,sm);box(.27,.92,.3,.59,1.52,0,sm);
     box(.32,.88,.34,-.2,.48,0,mat(pants));box(.32,.88,.34,.2,.48,0,mat(pants));box(.34,.22,.48,-.2,.12,.06,mat('#263142'));box(.34,.22,.48,.2,.12,.06,mat('#263142'));
   }
+  addClothingDetails(avatar,shirtStyle,pantsStyle,shirt,pants,box,mat);
   addDetailedHair(avatar,style,hm,box,sphere);
   if(accessory==='cap'){box(.84,.14,.8,0,2.9,-.02,mat('#e34c4c'));box(.72,.06,.42,0,2.82,.34,mat('#e34c4c'));}else if(accessory==='crown'){const gold=mat('#f5c542');box(.76,.13,.64,0,2.88,0,gold);for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.09,.25,4),gold);p.position.set(-.3+i*.15,3.07,0);avatar.add(p);}}else if(accessory==='headphones'){const band=new THREE.Mesh(new THREE.TorusGeometry(.43,.055,8,24,Math.PI),mat('#303847'));band.position.set(0,2.55,0);band.rotation.z=Math.PI;avatar.add(band);box(.16,.35,.16,-.43,2.48,0,mat('#303847'));box(.16,.35,.16,.43,2.48,0,mat('#303847'));}
   let drag=false,last=0;canvas.addEventListener('pointerdown',e=>{drag=true;last=e.clientX;canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(drag){avatar.rotation.y+=(e.clientX-last)*.012;last=e.clientX;}});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
