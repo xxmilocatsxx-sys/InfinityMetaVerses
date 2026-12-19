@@ -1,4 +1,4 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'https://esm.sh/three@0.160.0';
 import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js';
 function addDetailedHair(parent,style,hair,boxFn,sphereFn){
  const b=(w,h,d,x,y,z)=>boxFn(w,h,d,x,y,z,hair);
