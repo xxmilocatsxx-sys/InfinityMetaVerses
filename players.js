@@ -41,7 +41,7 @@
         ? players.length + ' player' + (players.length === 1 ? '' : 's') + ' found'
         : 'No players found yet.';
       grid.innerHTML = players.map(player =>
-        '<a class="player-card" href="players.html?username=' + encodeURIComponent(player.username) + '">' +
+        '<a class="player-card" href="/users/' + encodeURIComponent(player.public_id) + '/profile">' +
           avatar(player) + '<div class="player-meta"><strong>' +
           escapeHtml(player.display_name || player.username) + '</strong>' +
           '<span>@' + escapeHtml(player.username) + '</span><span class="presence ' +
