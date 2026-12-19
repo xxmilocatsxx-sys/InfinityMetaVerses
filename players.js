@@ -82,9 +82,10 @@
         badges(player) + '<p>@' + escapeHtml(player.username) + '</p>' +
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
         (player.is_online ? 'Online' : 'Offline') + '</p>' +
-        '<div class="social-counts"><span><strong>' + counts.friends + '</strong> Friends</span>' +
-        '<span><strong>' + counts.followers + '</strong> Followers</span>' +
-        '<span><strong>' + counts.following + '</strong> Following</span></div>' +
+        '<div class="social-counts">' +
+        '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '&type=friends"><strong>' + counts.friends + '</strong> Friends</a>' +
+        '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '&type=followers"><strong>' + counts.followers + '</strong> Followers</a>' +
+        '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '&type=following"><strong>' + counts.following + '</strong> Following</a></div>' +
         actions +
         '<p>' + (player.description ? escapeHtml(player.description) :
           'This player has not written an About Me yet.') + '</p>' +
