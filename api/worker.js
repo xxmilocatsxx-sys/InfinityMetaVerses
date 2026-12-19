@@ -208,7 +208,7 @@ export default {
       const publicId = Number(rawId);
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Player not found." }, 404, headers);
       const player = await env.DB.prepare(
-        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, p.avatar_image AS avatar_image, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? LIMIT 1"
+        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, publicId).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
       return json({ player }, 200, headers);
@@ -302,7 +302,7 @@ export default {
       if (!user) return json({ error: "Sign in to view your profile." }, 401, headers);
       await env.DB.prepare("INSERT OR IGNORE INTO profiles (user_id) VALUES (?)").bind(user.id).run();
       const profile = await env.DB.prepare(
-        "SELECT display_name, description, avatar_color, avatar_image, created_at FROM profiles WHERE user_id = ? LIMIT 1"
+        "SELECT display_name, description, avatar_color, created_at FROM profiles WHERE user_id = ? LIMIT 1"
       ).bind(user.id).first();
       return json({ user: { id: user.id, username: user.username }, profile }, 200, headers);
     }
@@ -314,18 +314,13 @@ export default {
       const displayName = String(body?.display_name || "").trim();
       const description = String(body?.description || "").trim();
       const avatarColor = String(body?.avatar_color || "#7657d9");
-      const avatarImage = body?.avatar_image === undefined ? null : String(body.avatar_image || "");
       if (displayName.length > 24) return json({ error: "Display name must be 24 characters or fewer." }, 400, headers);
       if (description.length > 160) return json({ error: "Description must be 160 characters or fewer." }, 400, headers);
       if (!/^#[0-9a-fA-F]{6}$/.test(avatarColor)) return json({ error: "Choose a valid avatar color." }, 400, headers);
-      if (avatarImage !== null && avatarImage !== "" &&
-          (avatarImage.length > 300000 || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(avatarImage))) {
-        return json({ error: "Avatar image must be a JPG, PNG, or WebP image under 220 KB." }, 400, headers);
-      }
       await env.DB.prepare(
-        "INSERT INTO profiles (user_id, display_name, description, avatar_color, avatar_image, updated_at) VALUES (?, ?, ?, ?, ?, unixepoch()) ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, description = excluded.description, avatar_color = excluded.avatar_color, avatar_image = excluded.avatar_image, updated_at = unixepoch()"
-      ).bind(user.id, displayName || null, description, avatarColor, avatarImage || null).run();
-      return json({ ok: true, profile: { display_name: displayName || null, description, avatar_color: avatarColor, avatar_image: avatarImage || null } }, 200, headers);
+        "INSERT INTO profiles (user_id, display_name, description, avatar_color, avatar_image, updated_at) VALUES (?, ?, ?, ?, NULL, unixepoch()) ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, description = excluded.description, avatar_color = excluded.avatar_color, avatar_image = NULL, updated_at = unixepoch()"
+      ).bind(user.id, displayName || null, description, avatarColor).run();
+      return json({ ok: true, profile: { display_name: displayName || null, description, avatar_color: avatarColor, avatar_image: null } }, 200, headers);
     }
 
     if (url.pathname === "/api/friends" && request.method === "GET") {
