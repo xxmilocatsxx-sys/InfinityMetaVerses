@@ -196,7 +196,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/roblox/avatar3d/assets/obj") {
       const assetId = "30DAY-542babedea4a4b42354910a6585366bd";
       try {
-        const upstream = await fetch("https://t5.rbxcdn.com/" + assetId, {
+        const upstream = await fetch("https://t7.rbxcdn.com/" + assetId, {
           headers: { "Accept": "application/octet-stream, text/plain, */*" }
         });
         if (!upstream.ok) {
