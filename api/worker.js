@@ -190,6 +190,73 @@ export default {
       }
     }
 
+    if (request.method === "GET" && url.pathname.startsWith("/api/roblox/avatar3d/assets/")) {
+      if (!env.ROBLOX_API_KEY) {
+        return json({ error: "Roblox asset delivery is not configured." }, 503, headers);
+      }
+
+      // Only allow the harmless avatar body, clothing, and accessory assets
+      // returned in Marrlow's confirmed outfit. Gear items are deliberately excluded.
+      const allowedAvatarAssets = new Set([
+        "86499666", "86499698", "86499716",
+        "5731050224", "99307180311888", "102262482972693",
+        "102385571811677", "131085105415887", "132177782600002",
+        "132695226278420"
+      ]);
+      const assetId = url.pathname.slice("/api/roblox/avatar3d/assets/".length);
+      if (!/^\\d{1,20}$/.test(assetId) || !allowedAvatarAssets.has(assetId)) {
+        return json({ error: "This asset is not in Marrlow's approved avatar asset list." }, 404, headers);
+      }
+
+      try {
+        const delivery = await fetch(
+          "https://apis.roblox.com/asset-delivery-api/v1/assetId/" + assetId,
+          { headers: { "x-api-key": env.ROBLOX_API_KEY, "Accept": "application/json" } }
+        );
+        const deliveryPayload = await delivery.json().catch(() => null);
+        if (!delivery.ok || !deliveryPayload) {
+          return json({
+            error: "Roblox Asset Delivery could not provide this avatar item.",
+            upstream_status: delivery.status
+          }, 502, { ...headers, "Cache-Control": "no-store" });
+        }
+
+        const location = deliveryPayload.location ||
+          deliveryPayload.locations?.[0]?.location;
+        if (typeof location !== "string") {
+          return json({ error: "Roblox did not return an asset download location." }, 502, headers);
+        }
+
+        const downloadUrl = new URL(location);
+        if (downloadUrl.protocol !== "https:" ||
+            !(downloadUrl.hostname === "rbxcdn.com" || downloadUrl.hostname.endsWith(".rbxcdn.com"))) {
+          return json({ error: "Roblox returned an unexpected asset download host." }, 502, headers);
+        }
+
+        const asset = await fetch(downloadUrl.toString(), {
+          headers: { "Accept-Encoding": "gzip" }
+        });
+        if (!asset.ok) {
+          return json({
+            error: "Could not download the Roblox avatar item.",
+            upstream_status: asset.status
+          }, 502, headers);
+        }
+
+        return new Response(asset.body, {
+          status: 200,
+          headers: {
+            ...headers,
+            "Content-Type": asset.headers.get("Content-Type") || "application/octet-stream",
+            "Cache-Control": "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff"
+          }
+        });
+      } catch {
+        return json({ error: "Could not retrieve the Roblox avatar item." }, 502, headers);
+      }
+    }
+
     if (request.method === "GET" && url.pathname === "/api/roblox/avatar3d/model") {
       const modelUrl = "https://t5.rbxcdn.com/30DAY-Avatar-23DBF2555077A9B0923717198863A92D-Obj";
       try {
