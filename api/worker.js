@@ -169,6 +169,30 @@ export default {
       }
     }
 
+    if (request.method === "GET" && url.pathname === "/api/roblox/avatar3d/model") {
+      const modelUrl = "https://t5.rbxcdn.com/30DAY-Avatar-23DBF2555077A9B0923717198863A92D-Obj";
+      try {
+        const upstream = await fetch(modelUrl, {
+          headers: { "Accept": "text/plain, application/octet-stream, */*" }
+        });
+        if (!upstream.ok) {
+          return json({ error: "Could not retrieve Roblox avatar model descriptor.", upstream_status: upstream.status }, 502, headers);
+        }
+        const body = await upstream.text();
+        return new Response(body, {
+          status: 200,
+          headers: {
+            ...headers,
+            "Content-Type": upstream.headers.get("Content-Type") || "text/plain; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+            "X-Roblox-Asset-Content-Type": upstream.headers.get("Content-Type") || "unknown"
+          }
+        });
+      } catch {
+        return json({ error: "Could not reach Roblox avatar model CDN." }, 502, headers);
+      }
+    }
+
     if (!env.DB) return json({ error: "Database is not configured." }, 500, headers);
     if (!isAllowedOrigin(origin)) return json({ error: "Origin not allowed." }, 403);
 
