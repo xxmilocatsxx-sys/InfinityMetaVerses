@@ -1,11 +1,11 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { createAvatar, normalizeAvatar } from './avatar-rig.js';
-import { DRACOLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/DRACOLoader.js';
 
 const IMV_API = 'https://infinitymetaverse-api.xxmilocatsxx.workers.dev';
 let dracoLoader;
-function getDracoLoader() {
+async function getDracoLoader() {
   if (dracoLoader) return dracoLoader;
+  const { DRACOLoader } = await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/DRACOLoader.js');
   dracoLoader = new DRACOLoader();
   dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
   dracoLoader.setDecoderConfig({ type: 'js' });
@@ -34,7 +34,7 @@ async function addMarrlowRobloxHair(avatar) {
   const lodsStart = dracoStart >= 0 ? findAscii(meshBytes, 'LODS', dracoStart + 5) : -1;
   if (dracoStart < 0) throw new Error('The Roblox mesh does not contain a Draco stream.');
   const dracoBytes = meshBytes.slice(dracoStart, lodsStart > dracoStart ? lodsStart : meshBytes.length);
-  const loader = getDracoLoader();
+  const loader = await getDracoLoader();
   const geometry = await new Promise((resolve, reject) => {
     loader.decodeDracoFile(
       dracoBytes.buffer.slice(dracoBytes.byteOffset, dracoBytes.byteOffset + dracoBytes.byteLength),
