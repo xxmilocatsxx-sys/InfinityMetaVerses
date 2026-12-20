@@ -190,6 +190,51 @@ export default {
       }
     }
 
+    if (request.method === "GET" && url.pathname.startsWith("/api/roblox/avatar3d/model-assets/")) {
+      // These hashes come only from Marrlow's completed Roblox 3D-avatar descriptor.
+      // This is deliberately a closed allowlist, not a general-purpose CDN proxy.
+      const modelAssetHashes = new Set([
+        "30DAY-8c748c39c7ca0114450c2f76016b7313",
+        "30DAY-542babedea4a4b42354910a6585366bd",
+        "30DAY-94ce8a6c6e304d83ccc3995b11c98e53",
+        "30DAY-6a905a0927023ce9a7efd43e9439bbe8",
+        "30DAY-1e4f24bde414e540d2dd0529a2135500",
+        "30DAY-b01a87cbd4a22b1b97c135025d79840b",
+        "30DAY-e2a97c97f3f541aa0d01509b8793de51",
+        "30DAY-9aed6756aa192f136098b9f608497603",
+        "30DAY-59480671cf2f470f33226104087ffa68"
+      ]);
+      const hash = decodeURIComponent(url.pathname.slice("/api/roblox/avatar3d/model-assets/".length));
+      if (!modelAssetHashes.has(hash)) {
+        return json({ error: "This file is not part of Marrlow's approved 3D avatar model." }, 404, headers);
+      }
+      let shard = 31;
+      for (let i = 0; i < Math.min(38, hash.length); i++) shard ^= hash.charCodeAt(i);
+      const cdnUrl = "https://t" + (shard % 8) + ".rbxcdn.com/" + hash;
+      try {
+        const asset = await fetch(cdnUrl, {
+          headers: { "Accept": "application/octet-stream, text/plain, image/png, */*" }
+        });
+        if (!asset.ok) {
+          return json({
+            error: "Roblox's model CDN could not provide this avatar file.",
+            upstream_status: asset.status
+          }, 502, { ...headers, "Cache-Control": "no-store" });
+        }
+        return new Response(asset.body, {
+          status: 200,
+          headers: {
+            ...headers,
+            "Content-Type": asset.headers.get("Content-Type") || "application/octet-stream",
+            "Cache-Control": "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff"
+          }
+        });
+      } catch {
+        return json({ error: "Could not retrieve this Roblox avatar model file." }, 502, headers);
+      }
+    }
+
     if (request.method === "GET" && url.pathname.startsWith("/api/roblox/avatar3d/assets/")) {
       if (!env.ROBLOX_API_KEY) {
         return json({ error: "Roblox asset delivery is not configured." }, 503, headers);
