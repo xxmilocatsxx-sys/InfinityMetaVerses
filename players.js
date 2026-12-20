@@ -79,7 +79,7 @@
       const player = canvas.closest('.player-card, .player-profile')?.__player;
       if (!player) return;
       import('./profile-avatar3d.js?v=20261220-shared-r6')
-        .then(module => module.renderHeadshot(canvas, getAvatarConfig(player)))
+        .then(module => module.renderHeadshot(canvas, getAvatarConfig(player), player.username))
         .catch(error => {
           console.error('Could not render character headshot:', error);
           canvas.closest('.player-avatar')?.classList.add('avatar-render-failed');
@@ -179,7 +179,7 @@
       renderHeadshots(profileView);
       const avatarCanvas = profileView.querySelector('.imv-profile-avatar');
       if (avatarCanvas) import('./profile-avatar3d.js?v=20261219-legacy-avatar-normalize1')
-        .then(module => module.renderAvatar(avatarCanvas, getAvatarConfig(player)))
+        .then(module => module.renderAvatar(avatarCanvas, getAvatarConfig(player), player.username))
         .catch(error => {
           console.error('Could not render equipped avatar:', error);
           const showcase = avatarCanvas.closest('.player-avatar-showcase');
