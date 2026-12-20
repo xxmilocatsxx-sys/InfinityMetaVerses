@@ -193,6 +193,28 @@ export default {
       }
     }
 
+    if (request.method === "GET" && url.pathname === "/api/roblox/avatar3d/assets/obj") {
+      const assetId = "30DAY-542babedea4a4b42354910a6585366bd";
+      try {
+        const upstream = await fetch("https://t5.rbxcdn.com/" + assetId, {
+          headers: { "Accept": "application/octet-stream, text/plain, */*" }
+        });
+        if (!upstream.ok) {
+          return json({ error: "Could not retrieve the Roblox OBJ asset.", upstream_status: upstream.status }, 502, headers);
+        }
+        return new Response(upstream.body, {
+          status: 200,
+          headers: {
+            ...headers,
+            "Content-Type": upstream.headers.get("Content-Type") || "application/octet-stream",
+            "Cache-Control": "public, max-age=3600"
+          }
+        });
+      } catch {
+        return json({ error: "Could not reach the Roblox OBJ asset CDN." }, 502, headers);
+      }
+    }
+
     if (!env.DB) return json({ error: "Database is not configured." }, 500, headers);
     if (!isAllowedOrigin(origin)) return json({ error: "Origin not allowed." }, 403);
 
