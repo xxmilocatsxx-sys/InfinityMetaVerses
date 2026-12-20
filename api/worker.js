@@ -142,6 +142,33 @@ export default {
       });
     }
 
+    if (request.method === "GET" && url.pathname === "/api/roblox/avatar3d/9449043926") {
+      if (!env.ROBLOX_API_KEY) {
+        return json({ error: "Roblox avatar integration is not configured." }, 503, headers);
+      }
+      try {
+        const upstream = await fetch("https://thumbnails.roblox.com/v1/users/avatar-3d?userId=9449043926", {
+          headers: { "x-api-key": env.ROBLOX_API_KEY, "Accept": "application/json" }
+        });
+        const payload = await upstream.json().catch(() => null);
+        if (!upstream.ok) {
+          return json({
+            error: "Roblox could not provide the 3D avatar.",
+            upstream_status: upstream.status
+          }, upstream.status === 401 || upstream.status === 403 ? 502 : upstream.status, {
+            ...headers,
+            "Cache-Control": "no-store"
+          });
+        }
+        return json(payload, 200, {
+          ...headers,
+          "Cache-Control": "public, max-age=300"
+        });
+      } catch {
+        return json({ error: "Could not reach Roblox avatar services." }, 502, headers);
+      }
+    }
+
     if (!env.DB) return json({ error: "Database is not configured." }, 500, headers);
     if (!isAllowedOrigin(origin)) return json({ error: "Origin not allowed." }, 403);
 
@@ -641,33 +668,6 @@ export default {
         ).bind(target.id).all();
       }
       return json({ players: result.results || [], type }, 200, headers);
-    }
-
-    if (request.method === "GET" && url.pathname === "/api/roblox/avatar3d/9449043926") {
-      if (!env.ROBLOX_API_KEY) {
-        return json({ error: "Roblox avatar integration is not configured." }, 503, headers);
-      }
-      try {
-        const upstream = await fetch("https://thumbnails.roblox.com/v1/users/avatar-3d?userId=9449043926", {
-          headers: { "x-api-key": env.ROBLOX_API_KEY, "Accept": "application/json" }
-        });
-        const payload = await upstream.json().catch(() => null);
-        if (!upstream.ok) {
-          return json({
-            error: "Roblox could not provide the 3D avatar.",
-            upstream_status: upstream.status
-          }, upstream.status === 401 || upstream.status === 403 ? 502 : upstream.status, {
-            ...headers,
-            "Cache-Control": "no-store"
-          });
-        }
-        return json(payload, 200, {
-          ...headers,
-          "Cache-Control": "public, max-age=300"
-        });
-      } catch {
-        return json({ error: "Could not reach Roblox avatar services." }, 502, headers);
-      }
     }
 
     return json({ error: "Not found" }, 404, headers);
