@@ -169,6 +169,27 @@ export default {
       }
     }
 
+    if (request.method === "GET" && url.pathname === "/api/roblox/avatar3d/outfit") {
+      try {
+        const upstream = await fetch("https://avatar.roblox.com/v1/users/9449043926/avatar", {
+          headers: { "Accept": "application/json" }
+        });
+        const payload = await upstream.json().catch(() => null);
+        if (!upstream.ok || !payload) {
+          return json({
+            error: "Could not retrieve Marrlow's Roblox avatar outfit.",
+            upstream_status: upstream.status
+          }, 502, headers);
+        }
+        return json(payload, 200, {
+          ...headers,
+          "Cache-Control": "public, max-age=300"
+        });
+      } catch {
+        return json({ error: "Could not reach Roblox avatar outfit service." }, 502, headers);
+      }
+    }
+
     if (request.method === "GET" && url.pathname === "/api/roblox/avatar3d/model") {
       const modelUrl = "https://t5.rbxcdn.com/30DAY-Avatar-23DBF2555077A9B0923717198863A92D-Obj";
       try {
