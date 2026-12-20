@@ -78,7 +78,7 @@
     root.querySelectorAll('.imv-headshot').forEach(canvas => {
       const player = canvas.closest('.player-card, .player-profile')?.__player;
       if (!player) return;
-      import('./profile-avatar3d.js?v=20261220-safe-draco-r7')
+      import('./profile-avatar3d.js?v=20261221-roblox-full-avatar-r1')
         .then(module => module.renderHeadshot(canvas, getAvatarConfig(player), player.username))
         .catch(error => {
           console.error('Could not render character headshot:', error);
@@ -178,7 +178,7 @@
       if (profileCard) profileCard.__player = player;
       renderHeadshots(profileView);
       const avatarCanvas = profileView.querySelector('.imv-profile-avatar');
-      if (avatarCanvas) import('./profile-avatar3d.js?v=20261220-safe-draco-r7')
+      if (avatarCanvas) import('./profile-avatar3d.js?v=20261221-roblox-full-avatar-r1')
         .then(module => module.renderAvatar(avatarCanvas, getAvatarConfig(player), player.username))
         .catch(error => {
           console.error('Could not render equipped avatar:', error);
