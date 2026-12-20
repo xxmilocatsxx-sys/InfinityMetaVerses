@@ -204,7 +204,7 @@ export default {
         "132695226278420"
       ]);
       const assetId = url.pathname.slice("/api/roblox/avatar3d/assets/".length);
-      if (!/^\\d{1,20}$/.test(assetId) || !allowedAvatarAssets.has(assetId)) {
+      if (!/^\d{1,20}$/.test(assetId) || !allowedAvatarAssets.has(assetId)) {
         return json({ error: "This asset is not in Marrlow's approved avatar asset list." }, 404, headers);
       }
 
