@@ -500,7 +500,7 @@ export default {
       await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)").bind(user.id, user.username).run();
       const email = username.toLowerCase() + "@accounts.infinitymetaverse.invalid";
       try {
-        await env.DB.prepare("UPDATE users SET username = ?, email = ? WHERE id = ?").bind(username, email, user.id).run();
+        await env.DB.prepare("UPDATE users SET username = ?, email = ?, is_verified = ? WHERE id = ?").bind(username, email, Number(user.is_verified) === 1 ? 1 : 0, user.id).run();
       } catch {
         await env.DB.prepare("UPDATE imv_wallets SET balance = balance + ?, updated_at = unixepoch() WHERE user_id = ?").bind(price, user.id).run();
         return json({ error: "Username is no longer available. Your InfBux was restored." }, 409, headers);
