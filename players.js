@@ -115,15 +115,24 @@
       status.textContent = players.length
         ? players.length + ' player' + (players.length === 1 ? '' : 's') + ' found'
         : 'No players found yet.';
-      grid.innerHTML = players.map(player =>
-        '<a class="player-card" href="/players.html?public_id=' + encodeURIComponent(player.public_id) + '">' +
+      grid.innerHTML = players.map(player => {
+        if (Number(player.is_permanently_banned) === 1) {
+          return '<div class="player-card permanently-banned-player" aria-disabled="true" ' +
+            'style="background:#e5e5e5;color:#777;filter:grayscale(1);opacity:.78;cursor:not-allowed">' +
+            '<span class="player-avatar" aria-hidden="true" style="background:#aaa;color:#666;display:flex;align-items:center;justify-content:center">●</span>' +
+            '<div class="player-meta"><strong>Permanently banned account</strong>' +
+            '<span>@' + escapeHtml(player.username) + '</span></div></div>';
+        }
+        return '<a class="player-card" href="/players.html?public_id=' + encodeURIComponent(player.public_id) + '">' +
           avatar(player) + '<div class="player-meta"><strong>' +
           escapeHtml(player.display_name || player.username) + badges(player) + '</strong>' +
           '<span>@' + escapeHtml(player.username) + '</span><span class="presence ' +
           (player.is_online ? 'online' : '') + '">' +
-          (player.is_online ? 'Online' : 'Offline') + '</span></div></a>'
-      ).join('');
-      Array.from(grid.querySelectorAll('.player-card')).forEach((card, index) => { card.__player = players[index]; });
+          (player.is_online ? 'Online' : 'Offline') + '</span></div></a>';
+      }).join('');
+      Array.from(grid.querySelectorAll('.player-card')).forEach((card, index) => {
+        if (Number(players[index]?.is_permanently_banned) !== 1) card.__player = players[index];
+      });
       renderHeadshots(grid);
     } catch (error) {
       status.textContent = 'Could not load players: ' + error.message;
