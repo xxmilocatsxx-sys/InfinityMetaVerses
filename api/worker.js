@@ -467,6 +467,39 @@ export default {
       return json({ user }, 200, headers);
     }
 
+    if (request.method === "GET" && url.pathname === "/api/wallet") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to view your InfBux balance." }, 401, headers);
+      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
+      const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
+      return json({ balance: wallet?.balance || 0, currency: "InfBux" }, 200, headers);
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/game-session") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to earn InfBux." }, 401, headers);
+      const body = await bodyJson(request);
+      const active = body?.active === true && user.is_admin !== 1;
+      const now = Math.floor(Date.now() / 1000);
+      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
+      const session = await env.DB.prepare("SELECT last_ping, progress_seconds FROM game_play_sessions WHERE user_id = ? LIMIT 1").bind(user.id).first();
+      let progress = 0;
+      let earned = 0;
+      if (active && session && now >= session.last_ping && now - session.last_ping <= 35) {
+        progress = Math.min(59, Math.max(0, Number(session.progress_seconds || 0)) + Math.min(20, now - session.last_ping));
+        if (progress >= 60) {
+          earned = Math.floor(progress / 60);
+          progress %= 60;
+          await env.DB.prepare("UPDATE imv_wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?").bind(earned, now, user.id).run();
+        }
+      }
+      await env.DB.prepare(
+        "INSERT INTO game_play_sessions (user_id, last_ping, progress_seconds) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET last_ping = excluded.last_ping, progress_seconds = excluded.progress_seconds"
+      ).bind(user.id, now, active ? progress : 0).run();
+      const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
+      return json({ ok: true, balance: wallet?.balance || 0, earned, currency: "InfBux" }, 200, headers);
+    }
+
     if (request.method === "GET" && url.pathname === "/api/players") {
       // Create the platform-managed assistant account once, unless it was terminated
       // or another user has claimed the released username.
@@ -762,7 +795,7 @@ export default {
       if (!charged.meta?.changes) {
         await env.DB.prepare("DELETE FROM avatar_body_unlocks WHERE user_id = ?").bind(user.id).run();
         const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
-        return json({ error: "You need 250 IMV Coins. Your current balance is " + (wallet?.balance || 0) + ".", balance: wallet?.balance || 0 }, 400, headers);
+        return json({ error: "You need 250 InfBux. Your current balance is " + (wallet?.balance || 0) + ".", balance: wallet?.balance || 0 }, 400, headers);
       }
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
       return json({ ok: true, unlocked: true, balance: wallet?.balance || 0 }, 200, headers);
@@ -800,7 +833,7 @@ export default {
       try { requestedAvatar = JSON.parse(avatarConfig); } catch { return json({ error: "Invalid avatar settings." }, 400, headers); }
       if (requestedAvatar.bodyDetail === "detailed" && user.is_admin !== 1) {
         const owned = await env.DB.prepare("SELECT 1 AS unlocked FROM avatar_body_unlocks WHERE user_id = ? LIMIT 1").bind(user.id).first();
-        if (!owned) return json({ error: "Unlock the detailed body with IMV Coins before saving it." }, 403, headers);
+        if (!owned) return json({ error: "Unlock the detailed body with InfBux before saving it." }, 403, headers);
       }
       try { const parsed = JSON.parse(avatarConfig); if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(); } catch { return json({ error: "Invalid avatar settings." }, 400, headers); }
       if (displayName.length > 24) return json({ error: "Display name must be 24 characters or fewer." }, 400, headers);
