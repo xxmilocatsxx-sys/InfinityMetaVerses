@@ -172,7 +172,7 @@
           : 'Join date unavailable';
       let socialLinks = player.social_links || [];
       if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks || '[]'); } catch { socialLinks = []; } }
-      const socialApps = { instagram:{label:'Instagram',base:'https://www.instagram.com/'}, youtube:{label:'YouTube',base:'https://www.youtube.com/@'}, tiktok:{label:'TikTok',base:'https://www.tiktok.com/@'}, x:{label:'X',base:'https://x.com/'}, twitch:{label:'Twitch',base:'https://www.twitch.tv/'}, discord:{label:'Discord',base:'https://discord.com/users/'} };
+      const socialApps = { instagram:{label:'Instagram',base:'https://www.instagram.com/'}, youtube:{label:'YouTube',base:'https://www.youtube.com/@'}, tiktok:{label:'TikTok',base:'https://www.tiktok.com/@'}, x:{label:'X',base:'https://x.com/'}, twitch:{label:'Twitch',base:'https://www.twitch.tv/'} };
       const socialIcons = Array.isArray(socialLinks) ? socialLinks.filter(link => link && socialApps[link.platform] && /^[A-Za-z0-9._-]{1,40}$/.test(String(link.handle || '').replace(/^@+/, ''))).slice(0,6).map(link => { const app=socialApps[link.platform], handle=String(link.handle).replace(/^@+/, ''); return '<a class=\"profile-social-icon\" href=\"' + app.base + encodeURIComponent(handle) + '\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"' + app.label + ' profile\" title=\"' + app.label + '\">' + app.label + '</a>'; }).join('') : '';
       const previousUsernames = Array.isArray(player.previous_usernames) && player.previous_usernames.length
         ? player.previous_usernames.map(name => '@' + escapeHtml(name)).join(', ')
