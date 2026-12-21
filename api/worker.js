@@ -610,9 +610,6 @@ export default {
         await env.DB.prepare(
           "INSERT OR IGNORE INTO follows (follower_id, followed_id) SELECT ?, id FROM users WHERE id <> ? AND is_terminated = 0"
         ).bind(builderGirl.id, builderGirl.id).run();
-        await env.DB.prepare(
-          "UPDATE users SET is_verified = 1 WHERE public_id = 1 AND is_admin = 1 AND is_terminated = 0 AND EXISTS (SELECT 1 FROM follows f WHERE f.followed_id = users.id)"
-        ).run();
       }
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
