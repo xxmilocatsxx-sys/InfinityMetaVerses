@@ -10,6 +10,7 @@
   let socialLinks = [];
   const SOCIAL_APPS = ['instagram','youtube','tiktok','x','twitch'];
   const socialLabels = {instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok',x:'X',twitch:'Twitch'};
+  const socialSymbols = {instagram:'◎',youtube:'▶',tiktok:'♪',x:'𝕏',twitch:'T'};
 
   function renderSocialLinks() {
     const root = byId('socialLinksList');
@@ -18,13 +19,14 @@
     if (!socialLinks.length) root.innerHTML = '<p class="social-link-empty">No social links added.</p>';
     socialLinks.forEach((link, index) => {
       const row = document.createElement('div'); row.className = 'social-link-row';
+      const icon = document.createElement('span'); icon.className='social-app-icon'; icon.textContent=socialSymbols[link.platform] || '•'; icon.setAttribute('aria-hidden','true');
       const select = document.createElement('select'); select.setAttribute('aria-label','Social app');
       SOCIAL_APPS.forEach(app => { const option=document.createElement('option'); option.value=app; option.textContent=socialLabels[app]; select.appendChild(option); });
-      select.value = link.platform; select.addEventListener('change', () => { socialLinks[index].platform=select.value; });
+      select.value = link.platform; select.addEventListener('change', () => { socialLinks[index].platform=select.value; icon.textContent=socialSymbols[select.value] || '•'; });
       const input=document.createElement('input'); input.type='text'; input.maxLength=40; input.placeholder='Username or handle'; input.setAttribute('aria-label','Social username or handle'); input.value=link.handle;
       input.addEventListener('input',()=>{socialLinks[index].handle=input.value;});
       const remove=document.createElement('button'); remove.type='button'; remove.textContent='Remove'; remove.addEventListener('click',()=>{socialLinks.splice(index,1);renderSocialLinks();});
-      row.append(select,input,remove); root.appendChild(row);
+      row.append(icon,select,input,remove); root.appendChild(row);
     });
   }
 
