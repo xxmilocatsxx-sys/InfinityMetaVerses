@@ -203,6 +203,7 @@
           '<p class="profile-bio">' + (player.description ? escapeHtml(player.description) :
             'This player has not written an About Me yet.') + '</p>' +
         '</div>' +
+        (socialIcons ? '<div class="profile-social-links">' + socialIcons + '</div>' : '') +
         '<div class="player-avatar-showcase">' + fullAvatar(player) + '</div>' +
         '<div class="player-collection-panel" id="playerCollectionPanel" hidden></div>' +
         '<p class="players-status" id="socialStatus" role="status"></p>' +
