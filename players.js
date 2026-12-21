@@ -169,6 +169,7 @@
         '<details class="player-menu"><summary aria-label="Player options" title="Player options">•••</summary><div class="player-menu-panel">' +
         '<button type="button" data-player-view="inventory">Inventory</button>' +
         '<button type="button" data-player-view="favourites">Favourites</button>' +
+        (isOwnProfile && Number(player.is_verified) === 1 ? '<button type="button" data-self-action="unverify">Remove My Verified Badge</button>' : '') +
         (isAdminViewer ? '<hr><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
         '</div></details></div>' +
         '<p>@' + escapeHtml(player.username) + '</p>' +
@@ -208,6 +209,22 @@
       if (menu) menu.addEventListener('click', async event => {
         const viewButton = event.target.closest('[data-player-view]');
         const adminButton = event.target.closest('[data-admin-action]');
+        const selfButton = event.target.closest('[data-self-action]');
+        if (selfButton) {
+          selfButton.disabled = true;
+          try {
+            const response = await fetch(API + '/api/verification/self', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({}) });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Could not remove your Verified badge.');
+            await loadProfile(identifier, isPublicId);
+          } catch (error) {
+            const status = document.getElementById('socialStatus');
+            if (status) status.textContent = error.message;
+            selfButton.disabled = false;
+          }
+          menu.open = false;
+          return;
+        }
         if (viewButton) {
           const kind = viewButton.dataset.playerView;
           collectionPanel.hidden = false;
