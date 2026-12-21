@@ -647,7 +647,10 @@ export default {
       const record = async (kind, note = "") => env.DB.prepare(
         "INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)"
       ).bind(randomHex(16), admin.id, target.id, kind, note, now).run();
-      if (action === "make_admin") {\n        await env.DB.prepare("UPDATE users SET is_admin = 1 WHERE id = ?").bind(target.id).run();\n        await record(action, reason);\n      } else if (action === "verify" || action === "unverify") {
+      if (action === "make_admin") {
+        await env.DB.prepare("UPDATE users SET is_admin = 1 WHERE id = ?").bind(target.id).run();
+        await record(action, reason);
+      } else if (action === "verify" || action === "unverify") {
         await env.DB.prepare("UPDATE users SET is_verified = ? WHERE id = ?").bind(action === "verify" ? 1 : 0, target.id).run();
         await record(action, reason);
       } else if (action === "ban" || action === "permanently_ban") {
