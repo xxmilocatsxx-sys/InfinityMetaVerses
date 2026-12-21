@@ -118,7 +118,7 @@ async function currentUser(request, env) {
   const tokenHash = await digest(token);
   const now = Math.floor(Date.now() / 1000);
   const row = await env.DB.prepare(
-    "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, users.is_premium, users.is_verified FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.is_terminated = 0 LIMIT 1"
+    "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, users.is_premium, users.is_verified FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.is_terminated = 0 AND users.is_banned = 0 AND users.is_permanently_banned = 0 LIMIT 1"
   ).bind(tokenHash, now).first();
   return row || null;
 }
@@ -412,10 +412,10 @@ export default {
       if (!identifier || !password) return json({ error: "Enter your username or email and password." }, 400, headers);
 
       const user = await env.DB.prepare(
-        "SELECT id, public_id, username, email, password_hash FROM users WHERE (email = ? OR username = ?) AND is_terminated = 0 LIMIT 1"
+        "SELECT id, public_id, username, email, password_hash, is_banned, is_permanently_banned FROM users WHERE (email = ? OR username = ?) AND is_terminated = 0 LIMIT 1"
       ).bind(identifier.toLowerCase(), identifier).first();
 
-      if (!user || !String(user.password_hash).includes("$")) {
+      if (!user || user.is_banned === 1 || user.is_permanently_banned === 1 || !String(user.password_hash).includes("$")) {
         return json({ error: "Incorrect username/email or password." }, 401, headers);
       }
 
@@ -571,6 +571,24 @@ export default {
       return json({ player }, 200, headers);
     }
 
+    const publicCollectionMatch = url.pathname.match(/^\/api\/users\/(\d+)\/(inventory|favourites)$/);
+    if (request.method === "GET" && publicCollectionMatch) {
+      const publicId = Number(publicCollectionMatch[1]);
+      const kind = publicCollectionMatch[2];
+      const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found." }, 404, headers);
+      if (kind === "inventory") {
+        const items = await env.DB.prepare(
+          "SELECT a.id, a.name, a.item_type, a.asset_url, i.acquired_at FROM inventory i JOIN avatar_items a ON a.id = i.item_id WHERE i.user_id = ? ORDER BY i.acquired_at DESC LIMIT 100"
+        ).bind(target.id).all();
+        return json({ items: items.results || [] }, 200, headers);
+      }
+      const games = await env.DB.prepare(
+        "SELECT g.id, g.title, g.description, g.thumbnail_url, g.launch_path, f.created_at AS favourited_at FROM game_favourites f JOIN games g ON g.id = f.game_id WHERE f.user_id = ? ORDER BY f.created_at DESC LIMIT 100"
+      ).bind(target.id).all();
+      return json({ favourites: games.results || [] }, 200, headers);
+    }
+
     if (request.method === "POST" && url.pathname === "/api/logout") {
       const token = readCookie(request, "__Host-imv_session");
       if (token) {
@@ -605,6 +623,54 @@ export default {
         ).bind(now + 30 * 24 * 60 * 60).run();
       }
       return json({ ok: true, terminated: true, reserved_username: oldUsername.toLowerCase() === "chatgpt" ? "ChatGPT" : null, reservation_days: oldUsername.toLowerCase() === "chatgpt" ? 30 : 0 }, 200, headers);
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/admin/player-action") {
+      const admin = await currentUser(request, env);
+      if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
+      const body = await bodyJson(request);
+      const publicId = Number(body?.public_id);
+      const action = String(body?.action || "");
+      const reason = String(body?.reason || "").trim().slice(0, 500);
+      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid player ID." }, 400, headers);
+      const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found." }, 404, headers);
+      if (target.id === admin.id) return json({ error: "You cannot moderate your own account." }, 400, headers);
+      const now = Math.floor(Date.now() / 1000);
+      const record = async (kind, note = "") => env.DB.prepare(
+        "INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+      ).bind(randomHex(16), admin.id, target.id, kind, note, now).run();
+      if (action === "verify" || action === "unverify") {
+        await env.DB.prepare("UPDATE users SET is_verified = ? WHERE id = ?").bind(action === "verify" ? 1 : 0, target.id).run();
+        await record(action, reason);
+      } else if (action === "ban" || action === "permanently_ban") {
+        const column = action === "ban" ? "is_banned" : "is_permanently_banned";
+        await env.DB.prepare("UPDATE users SET " + column + " = 1 WHERE id = ?").bind(target.id).run();
+        await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(target.id).run();
+        await record(action, reason);
+      } else if (action === "terminate") {
+        await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)").bind(target.id, target.username).run();
+        const replacement = "terminated_" + randomHex(4);
+        await env.DB.prepare("UPDATE users SET username = ?, email = ?, is_terminated = 1, terminated_at = ? WHERE id = ?")
+          .bind(replacement, replacement + "@terminated.infinitymetaverse.invalid", now, target.id).run();
+        await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(target.id).run();
+        await env.DB.prepare("INSERT INTO username_reservations (username, reserved_until, reason) VALUES (?, ?, 'termination') ON CONFLICT(username) DO UPDATE SET reserved_until = excluded.reserved_until, reason = excluded.reason")
+          .bind(target.username, now + 30 * 24 * 60 * 60).run();
+        await record(action, reason);
+      } else if (action === "permanently_terminate") {
+        await env.DB.prepare("INSERT INTO username_reservations (username, reserved_until, reason) VALUES (?, ?, 'permanent_termination') ON CONFLICT(username) DO UPDATE SET reserved_until = excluded.reserved_until, reason = excluded.reason")
+          .bind(target.username, now + 30 * 24 * 60 * 60).run();
+        await env.DB.prepare("INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, NULL, ?, ?, ?)")
+          .bind(randomHex(16), admin.id, action + ":" + target.username, reason, now).run();
+        await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(target.id).run();
+        return json({ ok: true, action, reserved_username: target.username, reservation_days: 30 }, 200, headers);
+      } else if (action === "warn") {
+        if (!reason) return json({ error: "Enter a warning message." }, 400, headers);
+        await record(action, reason);
+      } else {
+        return json({ error: "Unknown moderation action." }, 400, headers);
+      }
+      return json({ ok: true, action, public_id: publicId }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/api/admin/badges") {

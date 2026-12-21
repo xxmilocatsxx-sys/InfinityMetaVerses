@@ -139,6 +139,9 @@
       if (!data.player) throw new Error('The API did not return a player profile.');
       const player = data.player;
       const social = await api('/api/social?public_id=' + encodeURIComponent(player.public_id));
+      const viewerData = await api('/api/me');
+      const viewer = viewerData.user;
+      const isAdminViewer = Number(viewer?.is_admin) === 1;
       const counts = social.counts || { friends: 0, followers: 0, following: 0 };
       const isOwnProfile = social.friend_status === 'self';
       const actions = isOwnProfile ? '' :
@@ -162,7 +165,12 @@
         ? player.previous_usernames.map(name => '@' + escapeHtml(name)).join(', ')
         : 'None';
       profileView.innerHTML = '<section class="player-profile">' + avatar(player) +
-        '<h2>' + escapeHtml(player.display_name || player.username) + badges(player) + '</h2>' +
+        '<div class="profile-name-row"><h2>' + escapeHtml(player.display_name || player.username) + badges(player) + '</h2>' +
+        '<details class="player-menu"><summary aria-label="Player options" title="Player options">•••</summary><div class="player-menu-panel">' +
+        '<button type="button" data-player-view="inventory">Inventory</button>' +
+        '<button type="button" data-player-view="favourites">Favourites</button>' +
+        (isAdminViewer ? '<hr><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
+        '</div></details></div>' +
         '<p>@' + escapeHtml(player.username) + '</p>' +
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
         (player.is_online ? 'Online' : 'Offline') + '</p>' +
@@ -181,6 +189,7 @@
             'This player has not written an About Me yet.') + '</p>' +
         '</div>' +
         '<div class="player-avatar-showcase">' + fullAvatar(player) + '</div>' +
+        '<div class="player-collection-panel" id="playerCollectionPanel" hidden></div>' +
         '<p class="players-status" id="socialStatus" role="status"></p>' +
         '<a class="back-link" href="players.html">← All players</a></section>';
       const profileCard = profileView.querySelector('.player-profile');
@@ -194,6 +203,52 @@
           const showcase = avatarCanvas.closest('.player-avatar-showcase');
           if (showcase) showcase.insertAdjacentHTML('beforeend', '<p class="players-status">The 3D avatar could not be rendered. Please refresh the profile.</p>');
         });
+      const menu = profileView.querySelector('.player-menu');
+      const collectionPanel = document.getElementById('playerCollectionPanel');
+      if (menu) menu.addEventListener('click', async event => {
+        const viewButton = event.target.closest('[data-player-view]');
+        const adminButton = event.target.closest('[data-admin-action]');
+        if (viewButton) {
+          const kind = viewButton.dataset.playerView;
+          collectionPanel.hidden = false;
+          collectionPanel.innerHTML = '<p>Loading ' + escapeHtml(kind) + '...</p>';
+          try {
+            const result = await api('/api/users/' + encodeURIComponent(player.public_id) + '/' + kind);
+            const items = kind === 'inventory' ? (result.items || []) : (result.favourites || []);
+            collectionPanel.innerHTML = '<h3>' + (kind === 'inventory' ? 'Inventory' : 'Favourites') + '</h3>' +
+              (items.length ? '<ul>' + items.map(item => '<li>' + escapeHtml(item.name || item.title || 'Untitled') + (item.item_type ? ' <span>· ' + escapeHtml(item.item_type) + '</span>' : '') + '</li>').join('') + '</ul>' : '<p>Nothing here yet.</p>');
+          } catch (error) { collectionPanel.innerHTML = '<p>' + escapeHtml(error.message) + '</p>'; }
+          menu.open = false;
+        }
+        if (adminButton) {
+          if (!isAdminViewer) return;
+          const action = adminButton.dataset.adminAction;
+          const labels = { verify:'verify this account', unverify:'remove verification from this account', ban:'ban this player', terminate:'terminate this account', permanently_terminate:'permanently delete this account', permanently_ban:'permanently ban this player', warn:'send a warning to this player' };
+          if (!window.confirm('Are you sure you want to ' + labels[action] + '?')) return;
+          let reason = '';
+          if (action === 'warn' || action === 'ban' || action === 'permanently_ban' || action === 'terminate' || action === 'permanently_terminate') {
+            reason = window.prompt(action === 'warn' ? 'Enter the warning message:' : 'Reason (optional):', '') || '';
+            if (action === 'warn' && !reason.trim()) return;
+          }
+          if (action === 'permanently_terminate' && !window.confirm('FINAL CONFIRMATION: This permanently deletes the account and its inventory/favourites. The username is reserved for 30 days, then becomes claimable. This cannot be undone. Continue?')) return;
+          adminButton.disabled = true;
+          try {
+            const response = await fetch(API + '/api/admin/player-action', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ public_id:player.public_id, action, reason }) });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Action failed.');
+            if (action === 'permanently_terminate' || action === 'terminate') {
+              profileView.innerHTML = '<section class="player-profile"><p>Account action completed.</p><a class="back-link" href="players.html">← All players</a></section>';
+            } else {
+              await loadProfile(identifier, isPublicId);
+            }
+          } catch (error) {
+            const status = document.getElementById('socialStatus');
+            if (status) status.textContent = error.message;
+            adminButton.disabled = false;
+          }
+          menu.open = false;
+        }
+      });
       const followButton = document.getElementById('followButton');
       if (followButton) followButton.addEventListener('click', async () => {
         followButton.disabled = true;
