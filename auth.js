@@ -100,6 +100,8 @@
   ));
 
   function showSignedOut() {
+    const balanceLink = document.getElementById('infBuxBalance');
+    if (balanceLink) balanceLink.hidden = true;
     signInLinks.forEach(link => {
       link.textContent = 'Log in';
       link.href = 'login.html';
@@ -108,13 +110,29 @@
     });
   }
 
-  function showSignedIn(username) {
+  async function showSignedIn(username) {
     signInLinks.forEach(link => {
       link.textContent = 'Log out';
       link.href = '#logout';
       link.setAttribute('aria-label', 'Log out ' + username);
       link.removeAttribute('aria-disabled');
     });
+    const balanceLink = document.getElementById('infBuxBalance');
+    const balanceAmount = document.getElementById('infBuxAmount');
+    if (balanceLink && balanceAmount) {
+      balanceLink.hidden = false;
+      balanceAmount.textContent = '…';
+      try {
+        const response = await fetch(API + '/api/wallet', { credentials: 'include' });
+        const wallet = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(wallet.error || 'Could not load balance.');
+        balanceAmount.textContent = Number(wallet.balance || 0).toLocaleString();
+        balanceLink.setAttribute('aria-label', 'Your balance: ' + balanceAmount.textContent + ' InfBux');
+      } catch (error) {
+        balanceAmount.textContent = '—';
+        console.error('InfinityMetaVerse wallet:', error);
+      }
+    }
   }
 
   signInLinks.forEach(link => {
