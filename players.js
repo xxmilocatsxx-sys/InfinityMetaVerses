@@ -100,7 +100,7 @@
     let html = '';
     if (Number(player.is_admin) === 1) html += '<span class="account-badge admin-label" title="Administrator"><img src="/assets/admin-badge.webp?v=20261222-blackhole" alt="Administrator" /></span>';
     if (Number(player.is_premium) === 1) html += '<span class="account-badge premium-badge">Premium</span>';
-    if (Number(player.is_verified) === 1) html += '<span class="account-badge verified-badge" aria-label="Verified account">Verified</span>';
+    if (Number(player.is_verified) === 1) html += '<span class="account-badge verified-badge" title="Verified" aria-label="Verified account"><img src="/assets/verified-badge.png?v=20261222-check" alt="Verified" /></span>';
     return html ? '<span class="account-badges">' + html + '</span>' : '';
   }
 
