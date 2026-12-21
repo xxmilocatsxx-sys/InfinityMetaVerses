@@ -665,6 +665,26 @@ export default {
       return json({ ok: true, is_verified: 0 }, 200, headers);
     }
 
+    if (request.method === "POST" && url.pathname === "/api/admin/grant-infbux") {
+      const admin = await currentUser(request, env);
+      if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
+      const body = await bodyJson(request);
+      const publicId = Number(body?.public_id);
+      const amount = Number(body?.amount);
+      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid player ID." }, 400, headers);
+      if (!Number.isSafeInteger(amount) || amount < 1 || amount > 9000000000000000) {
+        return json({ error: "Enter a whole-number grant between 1 and 9,000,000,000,000,000 InfBux." }, 400, headers);
+      }
+      const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found or account is permanently banned." }, 404, headers);
+      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(target.id).run();
+      const update = await env.DB.prepare("UPDATE imv_wallets SET balance = balance + ?, updated_at = unixepoch() WHERE user_id = ? AND balance <= 9000000000000000 - ?").bind(amount, target.id, amount).run();
+      if (!update.meta?.changes) return json({ error: "This grant would exceed the maximum supported balance." }, 400, headers);
+      const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(target.id).first();
+      await env.DB.prepare("INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, 'grant_infbux', ?, ?)").bind(randomHex(16), admin.id, target.id, String(amount), Math.floor(Date.now() / 1000)).run();
+      return json({ ok: true, public_id: publicId, username: target.username, granted: amount, balance: wallet?.balance || 0 }, 200, headers);
+    }
+
     if (request.method === "POST" && url.pathname === "/api/admin/player-action") {
       const admin = await currentUser(request, env);
       if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
