@@ -8,8 +8,8 @@
   let username = '';
   let savedAvatarConfig = {};
   let socialLinks = [];
-  const SOCIAL_APPS = ['instagram','youtube','tiktok','x','twitch','discord'];
-  const socialLabels = {instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok',x:'X',twitch:'Twitch',discord:'Discord'};
+  const SOCIAL_APPS = ['instagram','youtube','tiktok','x','twitch'];
+  const socialLabels = {instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok',x:'X',twitch:'Twitch'};
 
   function renderSocialLinks() {
     const root = byId('socialLinksList');
