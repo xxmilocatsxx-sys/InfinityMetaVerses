@@ -21,6 +21,42 @@
       });
   }
 
+
+  if (page === 'register') {
+    const usernameInput = document.querySelector('#registerForm input[name="username"]');
+    let checkTimer;
+    let lastChecked = '';
+    if (usernameInput) {
+      const message = document.createElement('p');
+      message.id = 'usernameAvailability';
+      message.setAttribute('role', 'status');
+      message.style.cssText = 'min-height:20px;margin:6px 0 12px;font-size:13px;color:#a8adc0';
+      usernameInput.insertAdjacentElement('afterend', message);
+      usernameInput.addEventListener('input', () => {
+        clearTimeout(checkTimer);
+        const value = usernameInput.value.trim();
+        lastChecked = '';
+        message.textContent = '';
+        message.style.color = '#a8adc0';
+        if (value.length < 3 || value.length > 20 || !/^[A-Za-z0-9_]+$/.test(value)) return;
+        message.textContent = 'Checking username...';
+        checkTimer = setTimeout(async () => {
+          try {
+            const response = await fetch(API + '/api/username-availability?username=' + encodeURIComponent(value));
+            const result = await response.json();
+            if (usernameInput.value.trim() !== value) return;
+            lastChecked = value;
+            message.textContent = result.message || (result.available ? 'Username is available' : 'Username taken by players');
+            message.style.color = result.available ? '#29b879' : '#e06b6b';
+          } catch {
+            message.textContent = 'Could not check username right now.';
+            message.style.color = '#d7a64c';
+          }
+        }, 350);
+      });
+    }
+  }
+
   if (page === 'login' || page === 'register') {
     const form = document.getElementById(page === 'login' ? 'loginForm' : 'registerForm');
     const error = document.getElementById('authError');
