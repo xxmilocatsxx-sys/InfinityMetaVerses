@@ -625,6 +625,13 @@ export default {
       return json({ ok: true, terminated: true, reserved_username: oldUsername.toLowerCase() === "chatgpt" ? "ChatGPT" : null, reservation_days: oldUsername.toLowerCase() === "chatgpt" ? 30 : 0 }, 200, headers);
     }
 
+    if (request.method === "POST" && url.pathname === "/api/verification/self") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to change your verification status." }, 401, headers);
+      await env.DB.prepare("UPDATE users SET is_verified = 0 WHERE id = ?").bind(user.id).run();
+      return json({ ok: true, is_verified: 0 }, 200, headers);
+    }
+
     if (request.method === "POST" && url.pathname === "/api/admin/player-action") {
       const admin = await currentUser(request, env);
       if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
@@ -635,7 +642,7 @@ export default {
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid player ID." }, 400, headers);
       const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found." }, 404, headers);
-      if (target.id === admin.id) return json({ error: "You cannot moderate your own account." }, 400, headers);
+      if (target.id === admin.id && action !== "unverify") return json({ error: "You cannot moderate your own account." }, 400, headers);
       const now = Math.floor(Date.now() / 1000);
       const record = async (kind, note = "") => env.DB.prepare(
         "INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)"
