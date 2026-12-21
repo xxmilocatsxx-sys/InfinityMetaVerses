@@ -460,8 +460,8 @@ export default {
       if (!identifier || !password) return json({ error: "Enter your username or email and password." }, 400, headers);
 
       const user = await env.DB.prepare(
-        "SELECT id, public_id, username, email, password_hash, is_banned, is_permanently_banned FROM users WHERE (email = ? OR username = ?) AND is_terminated = 0 LIMIT 1"
-      ).bind(identifier.toLowerCase(), identifier).first();
+        "SELECT id, public_id, username, email, password_hash, is_banned, is_permanently_banned FROM users WHERE is_terminated = 0 AND (lower(email) = lower(?) OR lower(username) = lower(?) OR (EXISTS (SELECT 1 FROM username_history h WHERE h.user_id = users.id AND lower(h.username) = lower(?)) AND NOT EXISTS (SELECT 1 FROM users current_name WHERE lower(current_name.username) = lower(?) AND current_name.is_terminated = 0))) LIMIT 1"
+      ).bind(identifier, identifier, identifier, identifier).first();
 
       if (!user || user.is_banned === 1 || user.is_permanently_banned === 1 || !String(user.password_hash).includes("$")) {
         return json({ error: "Incorrect username/email or password." }, 401, headers);
