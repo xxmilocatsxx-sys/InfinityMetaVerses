@@ -170,7 +170,7 @@
         '<button type="button" data-player-view="inventory">Inventory</button>' +
         '<button type="button" data-player-view="favourites">Favourites</button>' +
         (isOwnProfile && Number(player.is_verified) === 1 ? '<button type="button" data-self-action="unverify">Remove My Verified Badge</button>' : '') +
-        (isAdminViewer ? '<hr><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
+        (isAdminViewer ? '<hr><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
         '</div></details></div>' +
         '<p>@' + escapeHtml(player.username) + '</p>' +
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
@@ -240,7 +240,7 @@
         if (adminButton) {
           if (!isAdminViewer) return;
           const action = adminButton.dataset.adminAction;
-          const labels = { verify:'verify this account', unverify:'remove verification from this account', ban:'ban this player', terminate:'terminate this account', permanently_terminate:'permanently delete this account', permanently_ban:'permanently ban this player', warn:'send a warning to this player' };
+          const labels = { make_admin:'make this player an Administrator', verify:'verify this account', unverify:'remove verification from this account', ban:'ban this player', terminate:'terminate this account', permanently_terminate:'permanently delete this account', permanently_ban:'permanently ban this player', warn:'send a warning to this player' };
           if (!window.confirm('Are you sure you want to ' + labels[action] + '?')) return;
           let reason = '';
           if (action === 'warn' || action === 'ban' || action === 'permanently_ban' || action === 'terminate' || action === 'permanently_terminate') {
