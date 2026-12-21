@@ -352,6 +352,54 @@ export default {
     if (!env.DB) return json({ error: "Database is not configured." }, 500, headers);
     if (!isAllowedOrigin(origin)) return json({ error: "Origin not allowed." }, 403);
 
+
+    if (request.method === "GET" && url.pathname === "/api/username-availability") {
+      const username = String(url.searchParams.get("username") || "").trim();
+      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+        return json({ available: false, message: "Username must be 3–20 characters using letters, numbers, or underscores." }, 200, headers);
+      }
+      const now = Math.floor(Date.now() / 1000);
+      await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
+      const taken = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = lower(?) AND is_terminated = 0 LIMIT 1").bind(username).first();
+      const reserved = await env.DB.prepare("SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1").bind(username, now).first();
+      const platformName = username.toLowerCase() === "chatgpt";
+      const available = !taken && !reserved && !platformName;
+      return json({ available, message: available ? "Username is available" : "Username taken by players" }, 200, headers);
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/catalog") {
+      const result = await env.DB.prepare("SELECT id, name, item_type, asset_url, price FROM avatar_items ORDER BY item_type, price, name LIMIT 200").all();
+      return json({ items: result.results || [], currency: "InfBux" }, 200, headers);
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/catalog/purchase") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to shop in the Catalog." }, 401, headers);
+      const body = await bodyJson(request);
+      const itemId = String(body?.item_id || "");
+      const item = await env.DB.prepare("SELECT id, name, price FROM avatar_items WHERE id = ? LIMIT 1").bind(itemId).first();
+      if (!item) return json({ error: "That Catalog item is unavailable." }, 404, headers);
+      const owned = await env.DB.prepare("SELECT 1 AS owned FROM inventory WHERE user_id = ? AND item_id = ? LIMIT 1").bind(user.id, itemId).first();
+      if (owned) return json({ error: "You already own this item." }, 409, headers);
+      const price = Math.max(0, Number(item.price || 0));
+      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
+      if (price > 0) {
+        const charged = await env.DB.prepare("UPDATE imv_wallets SET balance = balance - ?, updated_at = unixepoch() WHERE user_id = ? AND balance >= ?").bind(price, user.id, price).run();
+        if (!charged.meta?.changes) {
+          const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ?").bind(user.id).first();
+          return json({ error: "Not enough InfBux. You have " + (wallet?.balance || 0) + " InfBux.", balance: wallet?.balance || 0 }, 400, headers);
+        }
+      }
+      try {
+        await env.DB.prepare("INSERT INTO inventory (user_id, item_id) VALUES (?, ?)").bind(user.id, itemId).run();
+      } catch {
+        if (price > 0) await env.DB.prepare("UPDATE imv_wallets SET balance = balance + ?, updated_at = unixepoch() WHERE user_id = ?").bind(price, user.id).run();
+        return json({ error: "Purchase could not be completed. Your balance was restored." }, 409, headers);
+      }
+      const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ?").bind(user.id).first();
+      return json({ ok: true, item: item.name, balance: wallet?.balance || 0 }, 200, headers);
+    }
+
     if (request.method === "POST" && url.pathname === "/api/register") {
       const body = await bodyJson(request);
       const username = String(body?.username || "").trim();
@@ -435,26 +483,30 @@ export default {
       if (!user) return json({ error: "Sign in to change your username." }, 401, headers);
       const body = await bodyJson(request);
       const username = String(body?.username || "").trim();
-      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
-        return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
-      }
-      if (username.toLowerCase() === user.username.toLowerCase()) return json({ ok: true, username: user.username }, 200, headers);
+      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
+      if (username.toLowerCase() === user.username.toLowerCase()) return json({ ok: true, username: user.username, balance: null }, 200, headers);
       const now = Math.floor(Date.now() / 1000);
       await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
-      const reservation = await env.DB.prepare(
-        "SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1"
-      ).bind(username, now).first();
-      if (reservation) return json({ error: "That username is temporarily reserved." }, 409, headers);
-      const taken = await env.DB.prepare(
-        "SELECT id FROM users WHERE lower(username) = lower(?) AND is_terminated = 0 LIMIT 1"
-      ).bind(username).first();
-      if (taken) return json({ error: "That username is already taken." }, 409, headers);
-      await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)")
-        .bind(user.id, user.username).run();
+      const reservation = await env.DB.prepare("SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1").bind(username, now).first();
+      const taken = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = lower(?) AND is_terminated = 0 LIMIT 1").bind(username).first();
+      if (reservation || taken) return json({ error: "Username taken by players" }, 409, headers);
+      const price = user.is_admin === 1 ? 200 : 10000;
+      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
+      const charged = await env.DB.prepare("UPDATE imv_wallets SET balance = balance - ?, updated_at = unixepoch() WHERE user_id = ? AND balance >= ?").bind(price, user.id, price).run();
+      if (!charged.meta?.changes) {
+        const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ?").bind(user.id).first();
+        return json({ error: "Changing your username costs " + price.toLocaleString() + " InfBux. Your balance is " + (wallet?.balance || 0) + ".", balance: wallet?.balance || 0 }, 400, headers);
+      }
+      await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)").bind(user.id, user.username).run();
       const email = username.toLowerCase() + "@accounts.infinitymetaverse.invalid";
-      await env.DB.prepare("UPDATE users SET username = ?, email = ? WHERE id = ?")
-        .bind(username, email, user.id).run();
-      return json({ ok: true, username, previous_username: user.username }, 200, headers);
+      try {
+        await env.DB.prepare("UPDATE users SET username = ?, email = ? WHERE id = ?").bind(username, email, user.id).run();
+      } catch {
+        await env.DB.prepare("UPDATE imv_wallets SET balance = balance + ?, updated_at = unixepoch() WHERE user_id = ?").bind(price, user.id).run();
+        return json({ error: "Username is no longer available. Your InfBux was restored." }, 409, headers);
+      }
+      const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ?").bind(user.id).first();
+      return json({ ok: true, username, previous_username: user.username, charged: price, balance: wallet?.balance || 0 }, 200, headers);
     }
 
     if (request.method === "GET" && url.pathname === "/api/me") {
