@@ -642,7 +642,7 @@ export default {
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid player ID." }, 400, headers);
       const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found." }, 404, headers);
-      if (target.id === admin.id && action !== "unverify") return json({ error: "You cannot moderate your own account." }, 400, headers);
+      if (target.id === admin.id && action !== "verify" && action !== "unverify") return json({ error: "You cannot moderate your own account." }, 400, headers);
       const now = Math.floor(Date.now() / 1000);
       const record = async (kind, note = "") => env.DB.prepare(
         "INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)"
