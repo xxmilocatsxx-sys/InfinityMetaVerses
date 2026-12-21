@@ -7,6 +7,30 @@
   const avatar = byId('accountAvatar');
   let username = '';
   let savedAvatarConfig = {};
+  let socialLinks = [];
+  const SOCIAL_APPS = ['instagram','youtube','tiktok','x','twitch','discord'];
+  const socialLabels = {instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok',x:'X',twitch:'Twitch',discord:'Discord'};
+
+  function renderSocialLinks() {
+    const root = byId('socialLinksList');
+    if (!root) return;
+    root.innerHTML = '';
+    if (!socialLinks.length) root.innerHTML = '<p class="social-link-empty">No social links added.</p>';
+    socialLinks.forEach((link, index) => {
+      const row = document.createElement('div'); row.className = 'social-link-row';
+      const select = document.createElement('select'); select.setAttribute('aria-label','Social app');
+      SOCIAL_APPS.forEach(app => { const option=document.createElement('option'); option.value=app; option.textContent=socialLabels[app]; select.appendChild(option); });
+      select.value = link.platform; select.addEventListener('change', () => { socialLinks[index].platform=select.value; });
+      const input=document.createElement('input'); input.type='text'; input.maxLength=40; input.placeholder='Username or handle'; input.setAttribute('aria-label','Social username or handle'); input.value=link.handle;
+      input.addEventListener('input',()=>{socialLinks[index].handle=input.value;});
+      const remove=document.createElement('button'); remove.type='button'; remove.textContent='Remove'; remove.addEventListener('click',()=>{socialLinks.splice(index,1);renderSocialLinks();});
+      row.append(select,input,remove); root.appendChild(row);
+    });
+  }
+
+  function cleanSocialLinks() {
+    return socialLinks.map(link => ({platform:String(link.platform||''),handle:String(link.handle||'').trim().replace(/^@+/, '')})).filter(link => SOCIAL_APPS.includes(link.platform) && link.handle && /^[A-Za-z0-9._-]{1,40}$/.test(link.handle)).slice(0,6);
+  }
 
   async function request(path, options = {}) {
     const response = await fetch(API + path, {
@@ -47,6 +71,10 @@
       byId('description').value = profile.description || '';
       byId('avatarColor').value = profile.avatar_color || '#7657d9';
       savedAvatarConfig = profile.avatar_config || {};
+      try { socialLinks = Array.isArray(profile.social_links) ? profile.social_links : JSON.parse(profile.social_links || '[]'); } catch { socialLinks = []; }
+      if (!Array.isArray(socialLinks)) socialLinks = [];
+      socialLinks = socialLinks.filter(link => link && SOCIAL_APPS.includes(link.platform) && typeof link.handle === 'string').slice(0,6);
+      renderSocialLinks();
       paintAvatar();
       status.textContent = 'Profile loaded.';
     } catch (error) {
@@ -60,6 +88,7 @@
     return;
   }
 
+  byId('addSocialLink').addEventListener('click', () => { if (socialLinks.length >= 6) { status.textContent='You can add up to 6 social links.'; return; } socialLinks.push({platform:'instagram',handle:''}); renderSocialLinks(); });
   byId('displayName').addEventListener('input', paintAvatar);
   byId('avatarColor').addEventListener('input', paintAvatar);
 
@@ -78,7 +107,8 @@
           description: byId('description').value.trim(),
           avatar_color: byId('avatarColor').value,
           avatar_image: null,
-          avatar_config: savedAvatarConfig
+          avatar_config: savedAvatarConfig,
+          social_links: cleanSocialLinks()
         })
       });
       status.textContent = 'Profile saved!';
