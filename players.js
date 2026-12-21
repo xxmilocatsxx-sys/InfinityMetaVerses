@@ -170,7 +170,7 @@
         '<button type="button" data-player-view="inventory">Inventory</button>' +
         '<button type="button" data-player-view="favourites">Favourites</button>' +
         (isOwnProfile && Number(player.is_verified) === 1 ? '<button type="button" data-self-action="unverify">Remove My Verified Badge</button>' : '') +
-        (isAdminViewer ? '<hr><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
+        (isAdminViewer ? '<hr><button type="button" data-admin-action="grant_infbux">Grant InfBux</button><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
         '</div></details></div>' +
         '<p>@' + escapeHtml(player.username) + '</p>' +
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
@@ -240,6 +240,26 @@
         if (adminButton) {
           if (!isAdminViewer) return;
           const action = adminButton.dataset.adminAction;
+          if (action === 'grant_infbux') {
+            const rawAmount = window.prompt('How many InfBux should be granted to @' + player.username + '? Enter any amount, including millions, billions, or trillions:', '1000000');
+            if (rawAmount === null) return;
+            const amount = Number(rawAmount.trim());
+            if (!Number.isSafeInteger(amount) || amount < 1 || amount > 9000000000000000) {
+              window.alert('Enter a whole number between 1 and 9,000,000,000,000,000.');
+              return;
+            }
+            if (!window.confirm('Grant ' + amount.toLocaleString() + ' InfBux to @' + player.username + '?')) return;
+            adminButton.disabled = true;
+            try {
+              const response = await fetch(API + '/api/admin/grant-infbux', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ public_id:player.public_id, amount }) });
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error || 'Could not grant InfBux.');
+              window.alert(amount.toLocaleString() + ' InfBux granted to @' + player.username + '. New balance: ' + Number(result.balance).toLocaleString() + ' InfBux.');
+            } catch (error) { window.alert(error.message); }
+            finally { adminButton.disabled = false; }
+            menu.open = false;
+            return;
+          }
           const labels = { make_admin:'make this player an Administrator', verify:'verify this account', unverify:'remove verification from this account', ban:'ban this player', terminate:'terminate this account', permanently_terminate:'permanently delete this account', permanently_ban:'permanently ban this player', warn:'send a warning to this player' };
           if (!window.confirm('Are you sure you want to ' + labels[action] + '?')) return;
           let reason = '';
