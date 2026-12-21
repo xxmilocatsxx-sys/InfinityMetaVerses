@@ -486,7 +486,7 @@ export default {
       let progress = 0;
       let earned = 0;
       if (active && session && now >= session.last_ping && now - session.last_ping <= 35) {
-        progress = Math.min(59, Math.max(0, Number(session.progress_seconds || 0)) + Math.min(20, now - session.last_ping));
+        progress = Math.max(0, Number(session.progress_seconds || 0)) + Math.min(20, now - session.last_ping);
         if (progress >= 60) {
           earned = Math.floor(progress / 60);
           progress %= 60;
