@@ -71,6 +71,15 @@
         shirtColor: '#9b72df', pantsColor: '#7b4bc4', pantsStyle: 'shorts'
       });
     }
+    if (String(player?.username || '').toLowerCase() === 'marrlow') {
+      Object.assign(config, {
+        hairStyle: 'catgirl-long', hairColor: '#171717',
+        shirtColor: '#111111', pantsColor: '#171717',
+        clothingStyle: 'classic', pantsStyle: 'classic',
+        accessory: 'crown', catTail: true, collar: true
+      });
+    }
+
     return config;
   }
 
@@ -78,7 +87,7 @@
     root.querySelectorAll('.imv-headshot').forEach(canvas => {
       const player = canvas.closest('.player-card, .player-profile')?.__player;
       if (!player) return;
-      import('./profile-avatar3d.js?v=20261221-roblox-full-avatar-r1')
+      import('./profile-avatar3d.js?v=20261222-old-block-character-r1')
         .then(module => module.renderHeadshot(canvas, getAvatarConfig(player), player.username))
         .catch(error => {
           console.error('Could not render character headshot:', error);
@@ -178,7 +187,7 @@
       if (profileCard) profileCard.__player = player;
       renderHeadshots(profileView);
       const avatarCanvas = profileView.querySelector('.imv-profile-avatar');
-      if (avatarCanvas) import('./profile-avatar3d.js?v=20261221-roblox-full-avatar-r1')
+      if (avatarCanvas) import('./profile-avatar3d.js?v=20261222-old-block-character-r1')
         .then(module => module.renderAvatar(avatarCanvas, getAvatarConfig(player), player.username))
         .catch(error => {
           console.error('Could not render equipped avatar:', error);
