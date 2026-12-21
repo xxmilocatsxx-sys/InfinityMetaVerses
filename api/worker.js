@@ -889,7 +889,11 @@ export default {
       const body = await bodyJson(request);
       const displayName = String(body?.display_name || "").trim();
       const description = String(body?.description || "").trim();
-      const avatarColor = String(body?.avatar_color || "#7657d9");\n      const allowedSocialApps = ["instagram", "youtube", "tiktok", "x", "twitch", "discord"];\n      const socialLinks = Array.isArray(body?.social_links) ? body.social_links : [];\n      if (socialLinks.length > 6 || socialLinks.some(link => !link || !allowedSocialApps.includes(String(link.platform || "")) || !/^[A-Za-z0-9._-]{1,40}$/.test(String(link.handle || "").replace(/^@+/, "")))) return json({ error: "Social links must use a supported app and a valid username or handle. Custom URLs are not allowed." }, 400, headers);\n      const socialLinksJson = JSON.stringify(socialLinks.map(link => ({ platform: String(link.platform), handle: String(link.handle).replace(/^@+/, "") })));
+      const avatarColor = String(body?.avatar_color || "#7657d9");
+      const allowedSocialApps = ["instagram", "youtube", "tiktok", "x", "twitch", "discord"];
+      const socialLinks = Array.isArray(body?.social_links) ? body.social_links : [];
+      if (socialLinks.length > 6 || socialLinks.some(link => !link || !allowedSocialApps.includes(String(link.platform || "")) || !/^[A-Za-z0-9._-]{1,40}$/.test(String(link.handle || "").replace(/^@+/, "")))) return json({ error: "Social links must use a supported app and a valid username or handle. Custom URLs are not allowed." }, 400, headers);
+      const socialLinksJson = JSON.stringify(socialLinks.map(link => ({ platform: String(link.platform), handle: String(link.handle).replace(/^@+/, "") })));
       // Profile-only edits must never reset the user's equipped avatar.
       const existingProfile = await env.DB.prepare(
         "SELECT avatar_config FROM profiles WHERE user_id = ? LIMIT 1"
