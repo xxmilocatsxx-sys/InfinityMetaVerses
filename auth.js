@@ -10,14 +10,16 @@
     fetch(API + '/api/me', { credentials: 'include' })
       .then(async response => {
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || 'Could not check sign-in status.');
-        if (!data.user || !data.user.username) {
+        if (response.status === 401 || response.status === 403 ||
+            !response.ok || !data.user || !data.user.username) {
           const next = window.location.pathname + window.location.search + window.location.hash;
           window.location.replace('login.html?next=' + encodeURIComponent(next));
         }
       })
       .catch(error => {
         console.error('InfinityMetaVerse access check:', error);
+        const next = window.location.pathname + window.location.search + window.location.hash;
+        window.location.replace('login.html?next=' + encodeURIComponent(next));
       });
   }
 
@@ -150,7 +152,7 @@
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || 'Could not log out.');
-        showSignedOut();
+        window.location.replace('login.html');
       } catch (error) {
         signInLinks.forEach(item => {
           item.textContent = 'Log out';
