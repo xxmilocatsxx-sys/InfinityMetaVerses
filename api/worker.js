@@ -917,7 +917,7 @@ export default {
         ).bind(target.id).all();
       } else {
         result = await env.DB.prepare(
-          "SELECT u.public_id, u.username, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color FROM follows f JOIN users u ON u.id = f.followed_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.follower_id = ? ORDER BY f.created_at DESC LIMIT 100"
+          "SELECT u.public_id, u.username, u.is_permanently_banned, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color FROM follows f JOIN users u ON u.id = f.followed_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.follower_id = ? ORDER BY f.created_at DESC LIMIT 100"
         ).bind(target.id).all();
       }
       return json({ players: result.results || [], type }, 200, headers);
