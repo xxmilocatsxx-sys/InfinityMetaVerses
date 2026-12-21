@@ -41,10 +41,10 @@ makePlayerAvatar();
     if(profileData.player?.avatar_config) { const saved=typeof profileData.player.avatar_config==='string'?JSON.parse(profileData.player.avatar_config):profileData.player.avatar_config; makePlayerAvatar(String(me.username||'').toLowerCase()==='chatgpt'?{...saved,bodyStyle:'woman',hairStyle:'catgirl-long',hairColor:'#7b4bc4',shirtColor:'#9b72df',pantsColor:'#7b4bc4',pantsStyle:'shorts'}:saved); }
   } catch(error) { console.warn('Using default game avatar because saved avatar could not be loaded:',error); }
 })();
-const keys={};let jumping=false,vy=0,look=0,camPitch=.22,drag=false,lastX=0,lastY=0;const mobile={};
-addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'&&!jumping){vy=8;jumping=true}});addEventListener('keyup',e=>keys[e.code]=false);
-renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;look-=(e.clientX-lastX)*.006;camPitch=Math.max(-.05,Math.min(.7,camPitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});
-document.querySelectorAll('[data-move]').forEach(btn=>{const k=btn.dataset.move;btn.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=true;if(k==='jump'&&!jumping){vy=8;jumping=true}});['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>mobile[k]=false))});
+const keys={};let lastInputAt=0;const markActive=()=>{lastInputAt=Date.now()};let jumping=false,vy=0,look=0,camPitch=.22,drag=false,lastX=0,lastY=0;const mobile={};
+addEventListener('keydown',e=>{markActive();keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'&&!jumping){vy=8;jumping=true}});addEventListener('keyup',e=>{markActive();keys[e.code]=false});
+renderer.domElement.addEventListener('pointerdown',e=>{markActive();drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;markActive();look-=(e.clientX-lastX)*.006;camPitch=Math.max(-.05,Math.min(.7,camPitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});
+document.querySelectorAll('[data-move]').forEach(btn=>{const k=btn.dataset.move;btn.addEventListener('pointerdown',e=>{e.preventDefault();markActive();mobile[k]=true;if(k==='jump'&&!jumping){vy=8;jumping=true}});['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>mobile[k]=false))});
 let last=performance.now(),time=0,portalMessage=false;function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;time+=dt;
 const forward=(keys.KeyW||keys.ArrowUp||mobile.forward?1:0)-(keys.KeyS||keys.ArrowDown||mobile.back?1:0);const strafe=(keys.KeyD||keys.ArrowRight||mobile.right?1:0)-(keys.KeyA||keys.ArrowLeft||mobile.left?1:0);const dir=new THREE.Vector3(strafe,0,-forward);if(dir.lengthSq()){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),look);player.position.addScaledVector(dir,7*dt);player.rotation.y=Math.atan2(dir.x,dir.z)}
 vy-=19*dt;player.position.y+=vy*dt;if(player.position.y<0){player.position.y=0;vy=0;jumping=false}
@@ -55,3 +55,24 @@ if(player.position.distanceTo(new THREE.Vector3(2,0,-34))<4&&!portalMessage){por
 renderer.render(scene,camera)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 requestAnimationFrame(animate);setTimeout(()=>loading.classList.add('done'),800);
+// InfBux: the server credits one InfBux per 60 seconds of active gameplay.
+// Activity is based on recent controls and the page being visible; the API
+// independently limits heartbeat gaps and calculates the actual reward.
+const walletLabel=document.getElementById('infBuxBalance');
+async function sendGameHeartbeat(){
+  const active=document.visibilityState==='visible' && lastInputAt>0 && Date.now()-lastInputAt<35000;
+  try{
+    const response=await fetch('https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/game-session',{
+      method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({active})
+    });
+    const data=await response.json();
+    if(response.ok && walletLabel) walletLabel.textContent=Number(data.balance||0).toLocaleString();
+  }catch(error){console.warn('InfBux balance could not be updated:',error)}
+}
+fetch('https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/wallet',{credentials:'include'})
+  .then(r=>r.json()).then(data=>{if(walletLabel && Number.isFinite(Number(data.balance))) walletLabel.textContent=Number(data.balance).toLocaleString()})
+  .catch(error=>console.warn('InfBux balance could not be loaded:',error));
+setInterval(sendGameHeartbeat,15000);
+document.addEventListener('visibilitychange',sendGameHeartbeat);
+
