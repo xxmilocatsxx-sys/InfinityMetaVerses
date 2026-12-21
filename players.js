@@ -170,6 +170,7 @@
         '<button type="button" data-player-view="inventory">Inventory</button>' +
         '<button type="button" data-player-view="favourites">Favourites</button>' +
         (isOwnProfile && Number(player.is_verified) === 1 ? '<button type="button" data-self-action="unverify">Remove My Verified Badge</button>' : '') +
+        (isOwnProfile ? '<button type="button" data-self-action="change_username">Change Username</button>' : '') +
         (isAdminViewer ? '<hr><button type="button" data-admin-action="grant_infbux">Grant InfBux</button><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
         '</div></details></div>' +
         '<p>@' + escapeHtml(player.username) + '</p>' +
@@ -211,12 +212,23 @@
         const adminButton = event.target.closest('[data-admin-action]');
         const selfButton = event.target.closest('[data-self-action]');
         if (selfButton) {
+          const selfAction = selfButton.dataset.selfAction;
           selfButton.disabled = true;
           try {
-            const response = await fetch(API + '/api/verification/self', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({}) });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error || 'Could not remove your Verified badge.');
-            await loadProfile(identifier, isPublicId);
+            if (selfAction === 'change_username') {
+              const nextName = window.prompt('New username (3–20 letters, numbers, or underscores). Cost: ' + (Number(viewer?.is_admin) === 1 ? '200' : '10,000') + ' InfBux:', player.username);
+              if (nextName === null) { selfButton.disabled = false; return; }
+              const response = await fetch(API + '/api/username', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ username:nextName }) });
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error || 'Could not change username.');
+              window.alert('Username changed to @' + result.username + '. Charged ' + Number(result.charged || 0).toLocaleString() + ' InfBux. Balance: ' + Number(result.balance || 0).toLocaleString() + ' InfBux.');
+              window.location.href = '/players.html?public_id=' + encodeURIComponent(player.public_id);
+            } else {
+              const response = await fetch(API + '/api/verification/self', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({}) });
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error || 'Could not remove your Verified badge.');
+              await loadProfile(identifier, isPublicId);
+            }
           } catch (error) {
             const status = document.getElementById('socialStatus');
             if (status) status.textContent = error.message;
