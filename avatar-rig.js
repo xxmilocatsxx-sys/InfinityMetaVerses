@@ -114,6 +114,28 @@ export function createAvatar(input={}) {
     band.position.set(0,.84,0);band.rotation.z=Math.PI;head.add(band);
     for(const x of [-.43,.43]) box(head,.15,.32,.15,x,.62,0,dark);
   }
+  if(c.catTail){
+    const tailMaterial=material('#171717');
+    const tailCurve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0,1.00,-.22),
+      new THREE.Vector3(0,1.05,-.62),
+      new THREE.Vector3(.12,1.35,-.90),
+      new THREE.Vector3(.34,1.62,-.78),
+      new THREE.Vector3(.40,1.72,-.52)
+    ]);
+    const tail=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,24,.075,8,false),tailMaterial);
+    tail.name='MarrlowCatTail'; tail.castShadow=true; root.add(tail);
+  }
+  if(c.collar){
+    const collar=new THREE.Mesh(
+      new THREE.TorusGeometry(.25,.045,8,24),
+      material('#171717')
+    );
+    collar.name='MarrlowBlackCollar';
+    collar.position.set(0,.02,.02);
+    collar.rotation.x=Math.PI/2;
+    head.add(collar);
+  }
   root.userData.rig={torso,arms,legs,head};
   return root;
 }
