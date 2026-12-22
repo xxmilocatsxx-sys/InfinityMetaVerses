@@ -833,29 +833,7 @@ export default {
       return json({ ok: true, public_id: publicId, is_premium: body.is_premium }, 200, headers);
     }
 
-    if (request.method === "POST" && url.pathname === "/api/admin/testing-badges") {
-      const admin = await currentUser(request, env);
-      const allowedAdmin = admin && admin.is_admin === 1 &&
-        ["marrlow", "buildercat"].includes(String(admin.username || "").toLowerCase());
-      if (!allowedAdmin) return json({ error: "Testing badge controls are restricted to Marrlow and BuilderCat administrator accounts." }, 403, headers);
-      const body = await bodyJson(request);
-      const publicId = Number(body?.public_id);
-      const badgeKey = String(body?.badge_key || "");
-      const grant = body?.grant;
-      if (!Number.isSafeInteger(publicId) || publicId < 1 ||
-          !["roblox_plus", "forever_premium"].includes(badgeKey) || typeof grant !== "boolean") {
-        return json({ error: "Choose a valid player, testing badge, and grant or revoke action." }, 400, headers);
-      }
-      await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_badges (user_id TEXT NOT NULL, badge_key TEXT NOT NULL CHECK (badge_key IN ('roblox_plus', 'forever_premium')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, badge_key))").run();
-      const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
-      if (!target) return json({ error: "Player not found or account is unavailable." }, 404, headers);
-      if (grant) {
-        await env.DB.prepare("INSERT OR REPLACE INTO user_testing_badges (user_id, badge_key, granted_at, granted_by) VALUES (?, ?, ?, ?)").bind(target.id, badgeKey, Math.floor(Date.now() / 1000), admin.id).run();
-      } else {
-        await env.DB.prepare("DELETE FROM user_testing_badges WHERE user_id = ? AND badge_key = ?").bind(target.id, badgeKey).run();
-      }
-      return json({ ok: true, public_id: publicId, badge_key: badgeKey, granted: grant }, 200, headers);
-    }
+
 
     if (request.method === "POST" && url.pathname === "/api/admin/badges") {
       const admin = await currentUser(request, env);
