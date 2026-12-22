@@ -106,6 +106,29 @@
 
   function fullAvatar(player) { return '<div class="imv-full-avatar"><canvas class="imv-profile-avatar" aria-label="3D avatar for ' + escapeHtml(player.username) + '"></canvas></div>'; }
 
+  function bigBadges(player) {
+    const dates = player.badge_received_dates || {};
+    const items = [];
+    if (Number(player.is_admin) === 1) items.push({ key: 'administrator', name: 'Administrator', icon: '<span class="big-badge-admin">◎</span>' });
+    if (Number(player.is_verified) === 1) items.push({ key: 'verified', name: 'Verified', icon: '<img src="/assets/verified-badge.png?v=20261222-check" alt="">' });
+    if (Number(player.is_premium) === 1) items.push({ key: 'premium', name: 'Premium', icon: '<span class="big-badge-premium">P</span>' });
+    if (Number(player.is_roblox_plus) === 1 || Number(player.has_roblox_plus) === 1) items.push({ key: 'roblox_plus', name: 'Roblox Plus', icon: '<span class="big-badge-plus">＋</span>' });
+    if (Number(player.is_forever_premium) === 1 || Number(player.has_forever_premium) === 1) items.push({ key: 'forever_premium', name: 'Forever Premium', icon: '<span class="big-badge-forever">P</span>' });
+    if (!items.length) return '';
+    return '<section class="profile-big-badges" aria-label="Player badges"><h3>Badges</h3><div class="profile-big-badge-grid">' +
+      items.map(item => '<button class="profile-big-badge" type="button" data-badge-key="' + item.key + '">' +
+        '<span class="profile-big-badge-art">' + item.icon + '</span><span class="profile-big-badge-name">' + item.name + '</span></button>').join('') +
+      '</div><div class="badge-date-panel" id="badgeDatePanel" hidden role="status"></div></section>';
+  }
+
+  function formatBadgeDate(value) {
+    if (value == null || value === '') return 'Received date not recorded';
+    const numeric = Number(value);
+    const date = new Date(Number.isFinite(numeric) ? (numeric < 100000000000 ? numeric * 1000 : numeric) : value);
+    return Number.isNaN(date.getTime()) ? 'Received date not recorded' :
+      date.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
   async function loadPlayers(query = '') {
     status.textContent = 'Loading players...';
     grid.innerHTML = '';
@@ -206,6 +229,7 @@
         '</div>' +
         (socialIcons ? '<div class="profile-social-links">' + socialIcons + '</div>' : '') +
         '<div class="player-avatar-showcase">' + fullAvatar(player) + '</div>' +
+        bigBadges(player) +
         '<div class="player-collection-panel" id="playerCollectionPanel" hidden></div>' +
         '<p class="players-status" id="socialStatus" role="status"></p>' +
         '<a class="back-link" href="players.html">← All players</a></section>';
@@ -220,6 +244,15 @@
           const showcase = avatarCanvas.closest('.player-avatar-showcase');
           if (showcase) showcase.insertAdjacentHTML('beforeend', '<p class="players-status">The 3D avatar could not be rendered. Please refresh the profile.</p>');
         });
+      const badgePanel = document.getElementById('badgeDatePanel');
+      profileView.querySelectorAll('[data-badge-key]').forEach(button => button.addEventListener('click', () => {
+        const key = button.dataset.badgeKey;
+        const labels = { administrator: 'Administrator', verified: 'Verified', premium: 'Premium', roblox_plus: 'Roblox Plus', forever_premium: 'Forever Premium' };
+        if (!badgePanel) return;
+        badgePanel.hidden = false;
+        badgePanel.innerHTML = '<strong>' + escapeHtml(labels[key] || 'Badge') + '</strong><span>Received date: ' + escapeHtml(formatBadgeDate(player.badge_received_dates?.[key])) + '</span>';
+        profileView.querySelectorAll('[data-badge-key]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      }));
       const menu = profileView.querySelector('.player-menu');
       const collectionPanel = document.getElementById('playerCollectionPanel');
       if (menu) menu.addEventListener('click', async event => {
