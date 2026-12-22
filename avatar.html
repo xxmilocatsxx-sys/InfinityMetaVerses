@@ -6,15 +6,19 @@
 <title>Avatar — InfinityMetaVerse</title>
 <link rel="stylesheet" href="style.css?v=20261219-15">
 <link rel="stylesheet" href="roblox-2025.css?v=2">
-<link rel="stylesheet" href="avatar.css?v=20261219-roblox-rounded-avatar">
+<link rel="stylesheet" href="avatar.css?v=20261222-marketplace-tabs">
 </head>
 <body class="discover-page">
 <header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">∞</span><span>InfinityMetaVerse</span></a><div class="top-actions"><a class="create-link" href="games.html">Games</a><a class="button button-small" href="login.html">Log in</a></div></header>
 <div class="page-layout">
 <aside class="sidebar"><p class="side-label">DISCOVER</p><a class="side-link" href="index.html">⌂ <span>Home</span></a><a class="side-link" href="games.html">▣ <span>Games</span></a><a class="side-link" href="players.html">♧ <span>Players</span></a><div class="side-divider"></div><p class="side-label">YOUR WORLD</p><a class="side-link selected" href="avatar.html">♙ <span>Avatar</span></a><a class="side-link" href="account.html">♙ <span>My profile</span></a></aside>
 <main class="main-content avatar-main">
-<section class="welcome-row"><div><p class="eyebrow">MAKE YOUR CHARACTER</p><h1>Avatar</h1><p class="welcome-sub">Build an original IMV block-style character.</p></div></section>
-<section class="avatar-editor">
+<section class="welcome-row" id="avatarTop"><div><p class="eyebrow">YOUR CHARACTER</p><h1>Avatar</h1><p class="welcome-sub">Customize your character or browse the full avatar marketplace.</p></div></section>
+<nav class="avatar-page-tabs" aria-label="Avatar pages">
+<button type="button" class="active" data-avatar-page="marketplace">Marketplace</button>
+<button type="button" data-avatar-page="customize">Customize</button>
+</nav>
+<section class="avatar-editor" id="customizePage" hidden>
 <div class="avatar-preview-card"><div class="preview-stage"><canvas id="avatarCanvas" aria-label="Interactive 3D avatar preview"></canvas></div><div class="preview-caption"><strong>Your IMV character</strong><span>3D preview · drag to rotate</span></div></div>
 <div class="avatar-controls"><h2>Customize</h2><p>Choose colors for your character.</p>
 <section class="body-upgrade"><h3>Detailed body</h3><p>Unlock a more detailed block-style character with separate arms, hands, legs and shoes.</p><button class="button" id="unlockDetailedBody" type="button">Checking access…</button><p class="avatar-note" id="bodyUpgradeStatus" role="status" aria-live="polite">Checking your IMV Coins balance…</p></section>
@@ -30,8 +34,18 @@
 <div class="avatar-actions"><button class="button" id="saveAvatar" type="button">Save Avatar</button><button class="button avatar-reset" id="resetAvatar" type="button">Reset</button></div><p class="avatar-note" id="avatarStatus" role="status" aria-live="polite">Choose your character, then select Save Avatar. Your design is saved on this device.</p>
 </div>
 </section>
+<section class="avatar-marketplace" id="marketplacePage">
+<div class="market-head"><div><h2>Marketplace</h2><p>Find items for your character. Purchases use InfBux.</p></div><strong id="avatarMarketBalance">InfBux: Loading…</strong></div>
+<div class="market-filters" id="avatarMarketFilters" aria-label="Item categories">
+<button type="button" class="active" data-kind="all">All</button><button type="button" data-kind="hat">Hats</button><button type="button" data-kind="hair">Hair</button><button type="button" data-kind="clothing">Clothing</button><button type="button" data-kind="accessory">Accessories</button>
+</div>
+<p class="market-status" id="avatarMarketStatus" role="status" aria-live="polite">Loading items…</p>
+<div class="avatar-market-grid" id="avatarMarketGrid"></div>
+<div class="market-pagination"><button type="button" class="button avatar-reset" id="avatarMarketPrev" disabled>Previous</button><span id="avatarMarketPageLabel">Page 1</span><button type="button" class="button" id="avatarMarketNext" disabled>Next</button></div>
+<button type="button" class="market-top-button" id="avatarMarketTop">Back to Top ↑</button>
+</section>
 <footer><a class="brand" href="index.html"><span class="brand-mark">∞</span> InfinityMetaVerse</a><p>Made for imagination. Built by the community.</p></footer>
 </main></div>
-<script type="module" src="avatar3d.js?v=20261220-shared-r6"></script><script src="deployment-notice.js?v=20261219-1"></script>
+<script type="module" src="avatar3d.js?v=20261220-shared-r6"></script><script src="avatar-market.js?v=20261222-1"></script><script src="deployment-notice.js?v=20261219-1"></script>
 <script src="auth.js?v=20261219-3"></script>
 </body></html>
