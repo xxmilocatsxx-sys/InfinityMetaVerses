@@ -31,6 +31,18 @@ const CHATGPT_AVATAR_CONFIG = JSON.stringify({
   bodyDetail: "classic"
 });
 
+async function protectMarrlowAvatar(request, env, player) {
+  if (!player || String(player.username || "").toLowerCase() !== "marrlow") return player;
+  const viewer = await currentUser(request, env);
+  if (!viewer || String(viewer.username || "").toLowerCase() !== "marrlow") {
+    player.avatar_config = "{}";
+    player.avatar_private = 1;
+  } else {
+    player.avatar_private = 0;
+  }
+  return player;
+}
+
 function applyPlatformAvatar(player) {
   if (player && String(player.username || "").toLowerCase() === "chatgpt") {
     player.avatar_config = JSON.parse(CHATGPT_AVATAR_CONFIG);
@@ -629,7 +641,17 @@ export default {
       const result = await env.DB.prepare(
         "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.is_terminated = 0 AND (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
       ).bind(Math.floor(Date.now() / 1000) - 300, query, query, query, limit).all();
-      return json({ players: (result.results || []).map(applyPlatformAvatar) }, 200, headers);
+      const viewer = await currentUser(request, env);
+      const canSeeMarrlowAvatar = String(viewer?.username || "").toLowerCase() === "marrlow";
+      const players = (result.results || []).map(player => {
+        applyPlatformAvatar(player);
+        if (String(player.username || "").toLowerCase() === "marrlow" && !canSeeMarrlowAvatar) {
+          player.avatar_config = "{}";
+          player.avatar_private = 1;
+        }
+        return player;
+      });
+      return json({ players }, 200, headers);
     }
 
     if (request.method === "GET" && url.pathname.startsWith("/api/users/") && url.pathname.endsWith("/profile")) {
@@ -666,6 +688,7 @@ export default {
       }
       await attachTestingBadges(env, player, player.id);
       applyPlatformAvatar(player);
+      await protectMarrlowAvatar(request, env, player);
       return json({ player }, 200, headers);
     }
 
@@ -703,6 +726,7 @@ export default {
       await attachTestingBadges(env, player, player.id);
       delete player.id;
       applyPlatformAvatar(player);
+      await protectMarrlowAvatar(request, env, player);
       return json({ player }, 200, headers);
     }
 
