@@ -849,11 +849,19 @@ export default {
           .bind(target.username, now + 30 * 24 * 60 * 60).run();
         await record(action, reason);
       } else if (action === "permanently_terminate") {
+        const replacement = "terminated_" + randomHex(8);
         await env.DB.prepare("INSERT INTO username_reservations (username, reserved_until, reason) VALUES (?, ?, 'permanent_termination') ON CONFLICT(username) DO UPDATE SET reserved_until = excluded.reserved_until, reason = excluded.reason")
           .bind(target.username, now + 30 * 24 * 60 * 60).run();
         await env.DB.prepare("INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, NULL, ?, ?, ?)")
           .bind(randomHex(16), admin.id, action + ":" + target.username, reason, now).run();
-        await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(target.id).run();
+        await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(target.id).run();
+        await env.DB.prepare("DELETE FROM username_history WHERE user_id = ?").bind(target.id).run();
+        await env.DB.prepare("DELETE FROM profiles WHERE user_id = ?").bind(target.id).run();
+        await env.DB.prepare("DELETE FROM inventory WHERE user_id = ?").bind(target.id).run();
+        await env.DB.prepare("DELETE FROM game_favourites WHERE user_id = ?").bind(target.id).run();
+        await env.DB.prepare("DELETE FROM imv_wallets WHERE user_id = ?").bind(target.id).run();
+        await env.DB.prepare("UPDATE users SET username = ?, email = ?, password_hash = ?, is_terminated = 1, is_permanently_banned = 1, is_permanently_terminated = 1, terminated_at = ? WHERE id = ?")
+          .bind(replacement, replacement + "@terminated.infinitymetaverse.invalid", randomHex(16) + "$" + randomHex(64), now, target.id).run();
         return json({ ok: true, action, reserved_username: target.username, reservation_days: 30 }, 200, headers);
       } else if (action === "warn") {
         if (!reason) return json({ error: "Enter a warning message." }, 400, headers);
@@ -1117,21 +1125,27 @@ export default {
       if (!Number.isSafeInteger(publicId) || publicId < 1 || !["friends", "followers", "following"].includes(type)) {
         return json({ error: "Invalid social list request." }, 400, headers);
       }
+      const now = Math.floor(Date.now() / 1000);
+      const graceStart = now - 30 * 24 * 60 * 60;
+      await env.DB.prepare("DELETE FROM users WHERE is_permanently_terminated = 1 AND terminated_at <= ?").bind(graceStart).run();
+      await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
       const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found." }, 404, headers);
+      const displayName = "CASE WHEN u.is_permanently_terminated = 1 THEN 'InfinityMetaVerse_Users_#' || u.public_id ELSE u.username END";
+      const fields = "u.public_id, " + displayName + " AS username, u.is_permanently_banned, u.is_permanently_terminated, " + displayName + " AS display_name, CASE WHEN u.is_permanently_terminated = 1 THEN '#bdbdbd' ELSE COALESCE(p.avatar_color, '#7657d9') END AS avatar_color";
       let result;
       if (type === "friends") {
         result = await env.DB.prepare(
-          "SELECT u.public_id, u.username, u.is_permanently_banned, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color FROM friendships f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END LEFT JOIN profiles p ON p.user_id = u.id WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted' ORDER BY u.username COLLATE NOCASE LIMIT 100"
-        ).bind(target.id, target.id, target.id).all();
+          "SELECT " + fields + " FROM friendships f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END LEFT JOIN profiles p ON p.user_id = u.id WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted' AND (u.is_permanently_terminated = 0 OR u.terminated_at > ?) ORDER BY u.username COLLATE NOCASE LIMIT 100"
+        ).bind(target.id, target.id, target.id, graceStart).all();
       } else if (type === "followers") {
         result = await env.DB.prepare(
-          "SELECT u.public_id, u.username, u.is_permanently_banned, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color FROM follows f JOIN users u ON u.id = f.follower_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.followed_id = ? ORDER BY f.created_at DESC LIMIT 100"
+          "SELECT " + fields + " FROM follows f JOIN users u ON u.id = f.follower_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.followed_id = ? AND u.is_permanently_terminated = 0 ORDER BY f.created_at DESC LIMIT 100"
         ).bind(target.id).all();
       } else {
         result = await env.DB.prepare(
-          "SELECT u.public_id, u.username, u.is_permanently_banned, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.avatar_color, '#7657d9') AS avatar_color FROM follows f JOIN users u ON u.id = f.followed_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.follower_id = ? ORDER BY f.created_at DESC LIMIT 100"
-        ).bind(target.id).all();
+          "SELECT " + fields + " FROM follows f JOIN users u ON u.id = f.followed_id LEFT JOIN profiles p ON p.user_id = u.id WHERE f.follower_id = ? AND (u.is_permanently_terminated = 0 OR u.terminated_at > ?) ORDER BY f.created_at DESC LIMIT 100"
+        ).bind(target.id, graceStart).all();
       }
       return json({ players: result.results || [], type }, 200, headers);
     }
