@@ -5,7 +5,10 @@ const form=document.getElementById('premiumForm');
 const status=document.getElementById('premiumStatus');
 const trialButton=document.getElementById('claimTrial');
 const trialStatus=document.getElementById('trialStatus');
-fetch(API+'/api/me',{credentials:'include'}).then(r=>r.json()).then(({user})=>{
+fetch(API+'/api/premium-trial',{credentials:'include'}).then(r=>r.json()).then(({user,trial})=>{
+ if(trial?.claimed && !trial.active){trialButton.disabled=true;trialButton.textContent='Coming Soon';trialStatus.textContent='Your one-time trial has ended. Full Premium is coming soon.';return;}
+ if(trial?.active){trialButton.disabled=true;trialButton.textContent='Trial active';trialStatus.textContent='Your Premium trial is active until '+new Date(trial.expires_at*1000).toLocaleString()+'.';return;}
+
  if(!user){trialButton.disabled=true;trialButton.textContent='Log in to claim';trialStatus.textContent='Sign in to claim your one-time trial.';return;}
  if(Number(user.is_premium)===1){trialButton.disabled=true;trialButton.textContent='Premium active';trialStatus.textContent='Premium is already active on this account.';}
 
