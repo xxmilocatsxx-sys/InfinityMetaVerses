@@ -16,3 +16,12 @@
 
 /* Headshots show presence only; badges belong beside display names. */
 .headshot-badges{display:none!important}
+
+
+/* Keep the actual account badge markup compact beside display names. */
+.name-badges{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;line-height:1;}
+.account-badge{display:inline-flex;align-items:center;justify-content:center;position:static!important;width:18px;height:18px;min-width:18px;max-width:18px;flex:0 0 18px;overflow:hidden;vertical-align:middle;line-height:0;}
+.account-badge img,.account-badge svg{display:block!important;width:18px!important;height:18px!important;max-width:18px!important;max-height:18px!important;object-fit:contain;position:static!important;}
+.own-displayname{display:inline;}
+.friend-name .account-badge{width:14px;height:14px;min-width:14px;max-width:14px;flex-basis:14px;}
+.friend-name .account-badge img,.friend-name .account-badge svg{width:14px!important;height:14px!important;max-width:14px!important;max-height:14px!important;}
