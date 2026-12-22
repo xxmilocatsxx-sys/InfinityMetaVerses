@@ -1230,7 +1230,7 @@ export default {
       const isJoinAction = /^\/api\/communities\/[a-f0-9]+\/join$/i.test(url.pathname) && request.method === "POST";
       const isWallPost = /^\/api\/communities\/[a-f0-9]+\/wall$/i.test(url.pathname) && request.method === "POST";
       const isAnnouncementPost = /^\/api\/communities\/[a-f0-9]+\/announcements$/i.test(url.pathname) && request.method === "POST";
-      const isNormalJoinOnly = !communityStaff && ((isCommunityDetail && request.method === "GET") || isJoinAction || isWallPost);
+      const isNormalJoinOnly = !communityStaff && ((isCommunityDetail && request.method === "GET") || isJoinAction || isWallPost || isAnnouncementPost);
       if (!communityStaff && !isNormalJoinOnly) return json({ error: "During testing, normal players can only join approved communities using a community link." }, 403, headers);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS communities (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')), created_at INTEGER NOT NULL DEFAULT (unixepoch()), updated_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS community_members (community_id TEXT NOT NULL REFERENCES communities(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner','member')), joined_at INTEGER NOT NULL DEFAULT (unixepoch()), PRIMARY KEY (community_id, user_id))").run();
