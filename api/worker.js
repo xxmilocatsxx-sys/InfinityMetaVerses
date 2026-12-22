@@ -548,6 +548,8 @@ export default {
       await env.DB.prepare(
         "INSERT INTO player_presence (user_id, last_seen) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET last_seen = excluded.last_seen"
       ).bind(user.id, now).run();
+      // The authenticated viewer is active now; expose that state to the homepage.
+      user.is_online = 1;
       return json({ user }, 200, headers);
     }
 
