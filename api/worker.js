@@ -810,6 +810,10 @@ export default {
       const isAdmin = body?.is_admin;
       const isPremium = body?.is_premium;
       const isVerified = body?.is_verified;
+      if (typeof isPremium === "boolean" &&
+          !["marrlow", "buildercat"].includes(String(admin.username || "").toLowerCase())) {
+        return json({ error: "Only Marrlow and BuilderCat can change Premium status." }, 403, headers);
+      }
       if (typeof isAdmin !== "boolean" && typeof isPremium !== "boolean" && typeof isVerified !== "boolean") {
         return json({ error: "Choose an Administrator, Premium, or Verified badge change." }, 400, headers);
       }
