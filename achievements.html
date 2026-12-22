@@ -18,14 +18,16 @@ verified:'<img src="/assets/verified-badge.png?v=20261222-check" alt="">',
 premium:'<span style="font-size:62px;font-weight:900;color:#c48b24">P</span>',
 roblox_plus:'<span style="font-size:62px;font-weight:900;color:#4f82e8">＋</span>',
 forever_premium:'<span style="font-size:62px;font-weight:900;color:#c48b24">P</span>',
-infinity_metaverse:'<span style="font-size:58px;font-weight:900;color:#1686ed">∞</span>'
+infinity_metaverse:'<span style="font-size:58px;font-weight:900;color:#1686ed">∞</span>',
+tester:'<span style="display:inline-flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:10px;background:#e8f3ff;color:#1766b1;font-size:15px;font-weight:900">TEST</span>'
 };
-const names={administrator:'Administrator',account_terminator:'Account Terminator',verified:'Verified',premium:'Premium',roblox_plus:'Roblox Plus',forever_premium:'Forever Premium',infinity_metaverse:'InfinityMetaVerse'};
+const names={administrator:'Administrator',account_terminator:'Account Terminator',verified:'Verified',premium:'Premium',roblox_plus:'Roblox Plus',forever_premium:'Forever Premium',infinity_metaverse:'InfinityMetaVerse',tester:'Tester'};
 try{
 const res=await fetch(API+'/api/users/'+encodeURIComponent(id)+'/profile',{credentials:'include'}),data=await res.json();
 if(!res.ok||!data.player)throw new Error(data.error||'Could not load player.');
 const p=data.player,dates=p.badge_received_dates||{};who.textContent='@'+p.username;
 const keys=[];
+if(Number(p.is_tester)===1)keys.push('tester');
 if(Number(p.is_admin)===1)keys.push('administrator');
 if(Number(p.has_account_terminator)===1&&Number(p.is_admin)===1)keys.push('account_terminator');
 if(Number(p.is_verified)===1)keys.push('verified');
