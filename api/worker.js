@@ -1232,6 +1232,7 @@ export default {
       if (!communityStaff && !isNormalJoinOnly) return json({ error: "During testing, normal players can only join approved communities using a community link." }, 403, headers);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS communities (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')), created_at INTEGER NOT NULL DEFAULT (unixepoch()), updated_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS community_members (community_id TEXT NOT NULL REFERENCES communities(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner','member')), joined_at INTEGER NOT NULL DEFAULT (unixepoch()), PRIMARY KEY (community_id, user_id))").run();
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS community_verifications (community_id TEXT PRIMARY KEY REFERENCES communities(id) ON DELETE CASCADE, verified_at INTEGER NOT NULL, verified_by TEXT NOT NULL REFERENCES users(id))").run();
       if (request.method === "GET" && /^\/api\/users\/\d+\/communities$/.test(url.pathname)) {
         const publicId = Number(url.pathname.match(/^\/api\/users\/(\d+)\/communities$/)[1]);
         const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
@@ -1254,10 +1255,10 @@ export default {
         await env.DB.prepare("INSERT INTO community_members (community_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)").bind(id, communityUser.id, now).run();
         return json({ ok: true, community: { id, name, description, status: "pending", member_count: 1, is_member: 1 } }, 201, headers);
       }
-      const match = url.pathname.match(/^\/api\/communities\/([a-f0-9]+)(?:\/(join|leave|moderate))?$/i);
+      const match = url.pathname.match(/^\/api\/communities\/([a-f0-9]+)(?:\/(join|leave|moderate|verify))?$/i);
       if (match) {
         const id = match[1], action = match[2] || "";
-        const c = await env.DB.prepare("SELECT c.id, c.owner_id, c.name, c.description, c.status, c.created_at, COALESCE(p.display_name, u.username) AS owner_name FROM communities c JOIN users u ON u.id = c.owner_id LEFT JOIN profiles p ON p.user_id = u.id WHERE c.id = ? LIMIT 1").bind(id).first();
+        const c = await env.DB.prepare("SELECT c.id, c.owner_id, c.name, c.description, c.status, c.created_at, COALESCE(p.display_name, u.username) AS owner_name, CASE WHEN cv.community_id IS NULL THEN 0 ELSE 1 END AS is_verified FROM communities c JOIN users u ON u.id = c.owner_id LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN community_verifications cv ON cv.community_id = c.id WHERE c.id = ? LIMIT 1").bind(id).first();
         if (!c || c.status === "rejected") return json({ error: "Community not found." }, 404, headers);
         if (c.status === "pending" && c.owner_id !== communityUser.id && Number(communityUser.is_admin) !== 1) return json({ error: "This community is waiting for moderation." }, 404, headers);
         if (action === "join" && request.method === "POST") {
@@ -1269,6 +1270,16 @@ export default {
           if (c.owner_id === communityUser.id) return json({ error: "Owners cannot leave their own community." }, 400, headers);
           await env.DB.prepare("DELETE FROM community_members WHERE community_id = ? AND user_id = ?").bind(id, communityUser.id).run();
           return json({ ok: true }, 200, headers);
+        }
+        if (action === "verify" && request.method === "POST") {
+          if (Number(communityUser.is_admin) !== 1) return json({ error: "Only administrators can verify communities." }, 403, headers);
+          const body = await bodyJson(request);
+          if (body?.verified === false) {
+            await env.DB.prepare("DELETE FROM community_verifications WHERE community_id = ?").bind(id).run();
+            return json({ ok: true, is_verified: false }, 200, headers);
+          }
+          await env.DB.prepare("INSERT INTO community_verifications (community_id, verified_at, verified_by) VALUES (?, ?, ?) ON CONFLICT(community_id) DO UPDATE SET verified_at = excluded.verified_at, verified_by = excluded.verified_by").bind(id, Math.floor(Date.now() / 1000), communityUser.id).run();
+          return json({ ok: true, is_verified: true }, 200, headers);
         }
         if (action === "moderate" && request.method === "POST") {
           if (Number(communityUser.is_admin) !== 1) return json({ error: "Administrator access required." }, 403, headers);
