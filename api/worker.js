@@ -1217,6 +1217,70 @@ export default {
       return json({ players: result.results || [], type }, 200, headers);
     }
 
+
+    // Private-testing Communities API. Pending communities are only visible to their owner and administrators.
+    const communityUser = await currentUser(request, env);
+    const communityAllowed = communityUser && (Number(communityUser.is_admin) === 1 || Number(communityUser.is_tester) === 1);
+    if (url.pathname === "/api/communities" || url.pathname.startsWith("/api/communities/") || /^\/api\/users\/\d+\/communities$/.test(url.pathname)) {
+      if (!communityAllowed) return json({ error: "Communities are available to Testers and Administrators during private testing." }, 403, headers);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS communities (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')), created_at INTEGER NOT NULL DEFAULT (unixepoch()), updated_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS community_members (community_id TEXT NOT NULL REFERENCES communities(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner','member')), joined_at INTEGER NOT NULL DEFAULT (unixepoch()), PRIMARY KEY (community_id, user_id))").run();
+      if (request.method === "GET" && /^\/api\/users\/\d+\/communities$/.test(url.pathname)) {
+        const publicId = Number(url.pathname.match(/^\/api\/users\/(\d+)\/communities$/)[1]);
+        const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
+        if (!target) return json({ error: "Player not found." }, 404, headers);
+        const result = await env.DB.prepare("SELECT c.id, c.name, c.description, c.status, c.created_at, COUNT(cm.user_id) AS member_count FROM community_members mine JOIN communities c ON c.id = mine.community_id LEFT JOIN community_members cm ON cm.community_id = c.id WHERE mine.user_id = ? AND c.status <> 'rejected' GROUP BY c.id ORDER BY c.created_at DESC").bind(target.id).all();
+        return json({ communities: result.results || [] }, 200, headers);
+      }
+      if (request.method === "GET" && url.pathname === "/api/communities") {
+        const result = await env.DB.prepare("SELECT c.id, c.name, c.description, c.status, c.created_at, COALESCE(p.display_name, u.username) AS owner_name, COUNT(DISTINCT cm.user_id) AS member_count, MAX(CASE WHEN mine.user_id = ? THEN 1 ELSE 0 END) AS is_member FROM communities c JOIN users u ON u.id = c.owner_id LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN community_members cm ON cm.community_id = c.id LEFT JOIN community_members mine ON mine.community_id = c.id AND mine.user_id = ? WHERE c.status = 'approved' OR c.owner_id = ? OR (? = 1 AND c.status = 'pending') GROUP BY c.id ORDER BY CASE c.status WHEN 'pending' THEN 0 ELSE 1 END, c.created_at DESC LIMIT 100").bind(communityUser.id, communityUser.id, communityUser.id, Number(communityUser.is_admin) === 1 ? 1 : 0).all();
+        return json({ communities: result.results || [] }, 200, headers);
+      }
+      if (request.method === "POST" && url.pathname === "/api/communities") {
+        const body = await bodyJson(request), name = String(body?.name || "").trim().replace(/\s+/g, " "), description = String(body?.description || "").trim();
+        if (name.length < 3 || name.length > 30) return json({ error: "Community names must be 3–30 characters." }, 400, headers);
+        if (description.length > 300) return json({ error: "Descriptions must be 300 characters or fewer." }, 400, headers);
+        const duplicate = await env.DB.prepare("SELECT 1 AS found FROM communities WHERE lower(name) = lower(?) AND status <> 'rejected' LIMIT 1").bind(name).first();
+        if (duplicate) return json({ error: "A community with that name already exists." }, 409, headers);
+        const id = randomHex(16), now = Math.floor(Date.now() / 1000);
+        await env.DB.prepare("INSERT INTO communities (id, owner_id, name, description, status, created_at, updated_at) VALUES (?, ?, ?, ?, 'pending', ?, ?)").bind(id, communityUser.id, name, description, now, now).run();
+        await env.DB.prepare("INSERT INTO community_members (community_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)").bind(id, communityUser.id, now).run();
+        return json({ ok: true, community: { id, name, description, status: "pending", member_count: 1, is_member: 1 } }, 201, headers);
+      }
+      const match = url.pathname.match(/^\/api\/communities\/([a-f0-9]+)(?:\/(join|leave|moderate))?$/i);
+      if (match) {
+        const id = match[1], action = match[2] || "";
+        const c = await env.DB.prepare("SELECT c.id, c.owner_id, c.name, c.description, c.status, c.created_at, COALESCE(p.display_name, u.username) AS owner_name FROM communities c JOIN users u ON u.id = c.owner_id LEFT JOIN profiles p ON p.user_id = u.id WHERE c.id = ? LIMIT 1").bind(id).first();
+        if (!c || c.status === "rejected") return json({ error: "Community not found." }, 404, headers);
+        if (c.status === "pending" && c.owner_id !== communityUser.id && Number(communityUser.is_admin) !== 1) return json({ error: "This community is waiting for moderation." }, 404, headers);
+        if (action === "join" && request.method === "POST") {
+          if (c.status !== "approved") return json({ error: "This community is not approved for membership yet." }, 403, headers);
+          await env.DB.prepare("INSERT OR IGNORE INTO community_members (community_id, user_id, role) VALUES (?, ?, 'member')").bind(id, communityUser.id).run();
+          return json({ ok: true }, 200, headers);
+        }
+        if (action === "leave" && request.method === "POST") {
+          if (c.owner_id === communityUser.id) return json({ error: "Owners cannot leave their own community." }, 400, headers);
+          await env.DB.prepare("DELETE FROM community_members WHERE community_id = ? AND user_id = ?").bind(id, communityUser.id).run();
+          return json({ ok: true }, 200, headers);
+        }
+        if (action === "moderate" && request.method === "POST") {
+          if (Number(communityUser.is_admin) !== 1) return json({ error: "Administrator access required." }, 403, headers);
+          const body = await bodyJson(request), status = String(body?.status || "");
+          if (!["approved","rejected"].includes(status)) return json({ error: "Choose Approve or Reject." }, 400, headers);
+          await env.DB.prepare("UPDATE communities SET status = ?, updated_at = unixepoch() WHERE id = ?").bind(status, id).run();
+          return json({ ok: true, status }, 200, headers);
+        }
+        if (request.method === "GET" && !action) {
+          const [count, member, members] = await Promise.all([
+            env.DB.prepare("SELECT COUNT(*) AS total FROM community_members WHERE community_id = ?").bind(id).first(),
+            env.DB.prepare("SELECT 1 AS found FROM community_members WHERE community_id = ? AND user_id = ?").bind(id, communityUser.id).first(),
+            env.DB.prepare("SELECT COALESCE(p.display_name, u.username) AS display_name, u.username, cm.role, cm.joined_at FROM community_members cm JOIN users u ON u.id = cm.user_id LEFT JOIN profiles p ON p.user_id = u.id WHERE cm.community_id = ? ORDER BY CASE cm.role WHEN 'owner' THEN 0 ELSE 1 END, cm.joined_at ASC LIMIT 100").bind(id).all()
+          ]);
+          return json({ community: { ...c, member_count: count?.total || 0, is_member: Boolean(member), members: members.results || [] } }, 200, headers);
+        }
+      }
+    }
+
     return json({ error: "Not found" }, 404, headers);
   }
 };
