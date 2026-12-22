@@ -1279,7 +1279,7 @@ export default {
           const [count, member, members] = await Promise.all([
             env.DB.prepare("SELECT COUNT(*) AS total FROM community_members WHERE community_id = ?").bind(id).first(),
             env.DB.prepare("SELECT 1 AS found FROM community_members WHERE community_id = ? AND user_id = ?").bind(id, communityUser.id).first(),
-            env.DB.prepare("SELECT COALESCE(p.display_name, u.username) AS display_name, u.username, cm.role, cm.joined_at FROM community_members cm JOIN users u ON u.id = cm.user_id LEFT JOIN profiles p ON p.user_id = u.id WHERE cm.community_id = ? ORDER BY CASE cm.role WHEN 'owner' THEN 0 ELSE 1 END, cm.joined_at ASC LIMIT 100").bind(id).all()
+            env.DB.prepare("SELECT COALESCE(p.display_name, u.username) AS display_name, u.username, u.is_admin, u.is_verified, cm.role, cm.joined_at FROM community_members cm JOIN users u ON u.id = cm.user_id LEFT JOIN profiles p ON p.user_id = u.id WHERE cm.community_id = ? ORDER BY CASE cm.role WHEN 'owner' THEN 0 ELSE 1 END, cm.joined_at ASC LIMIT 100").bind(id).all()
           ]);
           return json({ community: { ...c, member_count: count?.total || 0, is_member: Boolean(member), can_leave: Boolean(communityStaff), members: members.results || [] } }, 200, headers);
         }
