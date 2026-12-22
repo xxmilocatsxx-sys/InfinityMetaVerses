@@ -1,0 +1,81 @@
+/* InfinityMetaVerse — July 2013-inspired classic web theme.
+   Presentation-only layer: does not alter API, accounts, IDs, badges, or stored data. */
+:root{
+ --imv13-blue:#2f73b7;--imv13-blue-dark:#245b91;--imv13-link:#095fa8;
+ --imv13-bg:#e9edf2;--imv13-panel:#fff;--imv13-line:#c8d2df;
+ --imv13-text:#333b45;--imv13-muted:#737f8c;--imv13-shadow:0 1px 2px #24364a18;
+ color-scheme:light;
+}
+html{background:var(--imv13-bg)}
+body{background:var(--imv13-bg)!important;color:var(--imv13-text)!important;font-family:Arial,Helvetica,sans-serif!important}
+a{color:var(--imv13-link)}
+.topbar,.discover-page .topbar,.auth-page .topbar{
+ min-height:42px!important;height:42px!important;padding:0 18px!important;
+ background:linear-gradient(#4387c8,#2869a8)!important;color:#fff!important;
+ border:0!important;border-bottom:1px solid #174c7b!important;border-radius:0!important;
+ box-shadow:0 1px 3px #1d355522!important;backdrop-filter:none!important
+}
+.brand,.discover-page .brand,.auth-page .brand{color:#fff!important;font-size:19px!important;font-weight:700!important;letter-spacing:-.35px!important}
+.brand-mark,.discover-page .brand-mark,.auth-page .brand-mark{color:#fff!important}
+.topbar nav,.topbar .top-actions{color:#fff}
+.topbar a,.topbar button{color:inherit}
+.top-search,.discover-page .top-search{
+ background:#fff!important;border:1px solid #1d5689!important;border-radius:3px!important;
+ color:#596675!important;box-shadow:inset 0 1px 2px #00000012!important
+}
+.top-search input{color:#273746!important}
+.button,.discover-page .button,.auth-page .button{
+ background:linear-gradient(#5b9bd5,#3479b8)!important;border:1px solid #1e5c91!important;
+ border-radius:3px!important;color:#fff!important;box-shadow:inset 0 1px #ffffff45,0 1px 1px #00000012!important;
+ font-weight:700!important
+}
+.button:hover,.discover-page .button:hover{background:linear-gradient(#6aa8df,#3e85c5)!important}
+.button-ghost,.button-secondary{background:#f6f8fa!important;color:#34495e!important;border:1px solid #bac7d4!important}
+.page-layout,.discover-page .page-layout{background:var(--imv13-bg)!important}
+.sidebar,.discover-page .sidebar{
+ background:#f7f9fb!important;border-right:1px solid var(--imv13-line)!important;
+ box-shadow:1px 0 2px #25384b0a!important
+}
+.side-label{color:#7b8794!important;font-size:10px!important;font-weight:700!important}
+.side-link,.discover-page .side-link{
+ color:#3d5267!important;border-radius:2px!important;font-weight:400!important
+}
+.side-link:hover,.discover-page .side-link:hover{background:#e4edf6!important;color:#174f82!important}
+.side-link.selected,.discover-page .side-link.selected{
+ background:#dceaf7!important;color:#14558e!important;box-shadow:inset 3px 0 #347fbd!important
+}
+.main-content{color:var(--imv13-text)!important}
+.home-player,.home-game-card,.friend-card,.played-card,.game-card,.feature,
+.account-card,.player-card,.player-profile,.community-card,.community-form,
+.catalog-item,.section,.welcome-row,.home-section{
+ border-radius:3px!important;box-shadow:var(--imv13-shadow)!important
+}
+.home-player,.game-card,.feature,.account-card,.player-card,.player-profile,
+.community-card,.community-form,.catalog-item{
+ background:#fff!important;border:1px solid var(--imv13-line)!important;color:var(--imv13-text)!important
+}
+h1,h2,h3,.section-heading h2,.home-section-heading h2,.card-info h3{color:#303b47!important;letter-spacing:normal!important}
+p,.welcome-sub,.section-sub,.card-info p{color:var(--imv13-muted)}
+.eyebrow{color:#6c7b8a!important;letter-spacing:.6px!important}
+.game-art,.catalog-art{border-radius:2px!important}
+.filter,.catalog-tabs button{
+ background:#f5f7f9!important;border:1px solid #c3cfdb!important;color:#40556a!important;border-radius:3px!important
+}
+.filter.active,.catalog-tabs button.active{background:#dceaf7!important;border-color:#8db3d6!important;color:#15558c!important}
+input,textarea,select{
+ border:1px solid #b9c7d4!important;border-radius:3px!important;background:#fff!important;color:#303b47!important;
+ box-shadow:inset 0 1px 2px #0000000c!important
+}
+.home-section-heading>a,.create-link,.back-link{color:#1265a5!important}
+.settings-button{border-radius:3px!important}
+.settings-menu{border-radius:3px!important;border-color:#c4cfda!important}
+.account-badge,.mini-badge{filter:none}
+.home-footer,footer{color:#778493}
+hr,.side-divider{border-color:#d4dce5!important;background:#d4dce5!important}
+.toast{border-radius:3px!important}
+@media(max-width:700px){
+ .topbar,.discover-page .topbar{padding:0 10px!important}
+ .brand,.discover-page .brand{font-size:16px!important}
+ .top-search{max-width:42vw}
+ .home-game-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
