@@ -664,12 +664,15 @@ export default {
       const rawId = url.pathname.slice("/api/users/".length, -"/profile".length);
       const publicId = Number(rawId);
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Player not found." }, 404, headers);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_roles (user_id TEXT NOT NULL, role_key TEXT NOT NULL CHECK (role_key IN ('tester')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, role_key))").run();
       const player = await env.DB.prepare(
         "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, publicId).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(player.id).first();
       player.infbux_balance = Number(wallet?.balance || 0);
+      const testerRole = await env.DB.prepare("SELECT granted_at FROM user_testing_roles WHERE user_id = ? AND role_key = 'tester' LIMIT 1").bind(player.id).first();
+      player.is_tester = testerRole ? 1 : 0;
       const history = await env.DB.prepare(
         "SELECT username FROM username_history WHERE user_id = (SELECT id FROM users WHERE public_id = ? LIMIT 1) ORDER BY changed_at ASC"
       ).bind(publicId).all();
@@ -685,6 +688,7 @@ export default {
         if (entry.action === "premium_grant") badgeDates.premium = entry.created_at;
         if (entry.action === "premium_revoke") delete badgeDates.premium;
       }
+      if (testerRole) badgeDates.tester = testerRole.granted_at;
       player.badge_received_dates = badgeDates;
       if (Number(player.is_admin) === 1) {
         const terminatorProgress = await env.DB.prepare(
@@ -786,6 +790,24 @@ export default {
         ...headers,
         "Set-Cookie": sessionCookie("", 0)
       });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/admin/tester-role") {
+      const admin = await currentUser(request, env);
+      if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
+      const body = await bodyJson(request);
+      const publicId = Number(body?.public_id);
+      if (!Number.isSafeInteger(publicId) || publicId < 1 || typeof body?.grant !== "boolean") return json({ error: "Enter a valid player ID and choose Grant or Remove Tester." }, 400, headers);
+      const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found or account is unavailable." }, 404, headers);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_roles (user_id TEXT NOT NULL, role_key TEXT NOT NULL CHECK (role_key IN ('tester')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, role_key))").run();
+      const now = Math.floor(Date.now() / 1000);
+      if (body.grant) {
+        await env.DB.prepare("INSERT OR IGNORE INTO user_testing_roles (user_id, role_key, granted_at, granted_by) VALUES (?, 'tester', ?, ?)").bind(target.id, now, admin.id).run();
+      } else {
+        await env.DB.prepare("DELETE FROM user_testing_roles WHERE user_id = ? AND role_key = 'tester'").bind(target.id).run();
+      }
+      return json({ ok: true, public_id: publicId, is_tester: body.grant ? 1 : 0 }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/api/admin/terminate") {
