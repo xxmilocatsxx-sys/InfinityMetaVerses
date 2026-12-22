@@ -1,6 +1,27 @@
 (() => {
   'use strict';
   const API = 'https://infinitymetaverse-api.xxmilocatsxx.workers.dev';
+  function formatInfBux(value) {
+    const n = Number(value || 0);
+    if (!Number.isFinite(n)) return '0';
+    const units = [
+      [1e21, 'sx'], [1e18, 'qi'], [1e15, 'qa'], [1e12, 't'],
+      [1e9, 'b'], [1e6, 'm'], [1e3, 'k']
+    ];
+    for (const [size, suffix] of units) {
+      if (Math.abs(n) >= size) {
+        let scaled = n / size;
+        let decimals = Math.abs(scaled) >= 100 ? 0 : Math.abs(scaled) >= 10 ? 1 : 2;
+        let rounded = Number(scaled.toFixed(decimals));
+        if (Math.abs(rounded) >= 1000) {
+          const next = units.find(([nextSize]) => nextSize < size);
+          if (next) return formatInfBux(n);
+        }
+        return String(rounded) + suffix;
+      }
+    }
+    return Math.trunc(n).toLocaleString('en-US');
+  }
   const page = document.body.dataset.authPage;
   const isAuthPage = page === 'login' || page === 'register';
 
@@ -133,7 +154,7 @@
         const response = await fetch(API + '/api/wallet', { credentials: 'include' });
         const wallet = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(wallet.error || 'Could not load balance.');
-        balanceAmount.textContent = Number(wallet.balance || 0).toLocaleString();
+        balanceAmount.textContent = formatInfBux(wallet.balance || 0);
         balanceLink.setAttribute('aria-label', 'Your balance: ' + balanceAmount.textContent + ' InfBux');
       } catch (error) {
         balanceAmount.textContent = '—';
