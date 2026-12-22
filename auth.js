@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const API = 'https://infinitymetaverse-api.xxmilocatsxx.workers.dev';
+  try { const savedTheme=localStorage.getItem('imv-site-theme'); if(/^#[0-9a-f]{6}$/i.test(savedTheme||'')) document.documentElement.style.setProperty('--imv-theme',savedTheme); } catch {}
   function formatInfBux(value) {
   let n;
   try { n = BigInt(String(value ?? '0')); } catch { return '0'; }
