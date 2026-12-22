@@ -7,7 +7,7 @@
 (async()=>{
 const API='https://infinitymetaverse-api.xxmilocatsxx.workers.dev';
 const params=new URLSearchParams(location.search), id=params.get('public_id'), root=document.getElementById('achievements'), who=document.getElementById('achPlayer'), back=document.getElementById('backProfile');
-if(!id||!/^\\d+$/.test(id)){who.textContent='Player not specified.';root.innerHTML='<p class="ach-empty">Open this page from a player profile.</p>';return;}
+if(!id||!/^\d+$/.test(id)){who.textContent='Player not specified.';root.innerHTML='<p class="ach-empty">Open this page from a player profile.</p>';return;}
 back.href='/players.html?public_id='+encodeURIComponent(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>{if(v==null||v==='')return 'Received date not recorded';const n=Number(v),d=new Date(Number.isFinite(n)?(n<100000000000?n*1000:n):v);return Number.isNaN(d.getTime())?'Received date not recorded':d.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});};
