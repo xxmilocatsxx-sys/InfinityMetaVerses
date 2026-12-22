@@ -412,7 +412,7 @@ function formatInfBux(value) {
             const rawAmount = window.prompt('How many InfBux should be granted to @' + player.username + '? Enter any amount, including millions, billions, or trillions:', '1000000');
             if (rawAmount === null) return;
             const amount = rawAmount.trim();
-            if (!/^\\d{1,47}$/.test(amount) || BigInt(amount) < 1n || BigInt(amount) > 10n ** 46n) {
+            if (!/^\d{1,47}$/.test(amount) || BigInt(amount) < 1n || BigInt(amount) > 10n ** 46n) {
               window.alert('Enter a whole number between 1 and 10^46.');
               return;
             }
