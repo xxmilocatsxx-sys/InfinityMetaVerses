@@ -14,6 +14,11 @@
             !response.ok || !data.user || !data.user.username) {
           const next = window.location.pathname + window.location.search + window.location.hash;
           window.location.replace('login.html?next=' + encodeURIComponent(next));
+          return;
+        }
+        if (document.body.dataset.testerOnly === 'true' &&
+            Number(data.user.is_admin) !== 1 && Number(data.user.is_tester) !== 1) {
+          document.body.innerHTML = '<main style="max-width:620px;margin:12vh auto;padding:28px;font-family:Arial,sans-serif;text-align:center"><h1>Tester access only</h1><p>Discovery is currently available to InfinityMetaVerse Testers and Administrators during testing.</p><a href="players.html">Back to Players</a></main>';
         }
       })
       .catch(error => {
