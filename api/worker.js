@@ -179,14 +179,15 @@ async function createSession(env, userId) {
 }
 
 async function currentUser(request, env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS premium_trials (user_id TEXT PRIMARY KEY, claimed_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)").run();
   const token = readCookie(request, "__Host-imv_session");
   if (!token) return null;
   const tokenHash = await digest(token);
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_roles (user_id TEXT NOT NULL, role_key TEXT NOT NULL CHECK (role_key IN ('tester')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, role_key))").run();
   const row = await env.DB.prepare(
-    "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, users.is_premium, users.is_verified, CASE WHEN EXISTS (SELECT 1 FROM user_testing_roles tr WHERE tr.user_id = users.id AND tr.role_key = 'tester') THEN 1 ELSE 0 END AS is_tester FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.is_terminated = 0 AND users.is_banned = 0 AND users.is_permanently_banned = 0 LIMIT 1"
-  ).bind(tokenHash, now).first();
+    "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, CASE WHEN users.is_premium = 1 OR EXISTS (SELECT 1 FROM premium_trials pt WHERE pt.user_id = users.id AND pt.expires_at > ?) THEN 1 ELSE 0 END AS is_premium, users.is_verified, CASE WHEN EXISTS (SELECT 1 FROM user_testing_roles tr WHERE tr.user_id = users.id AND tr.role_key = 'tester') THEN 1 ELSE 0 END AS is_tester FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.is_terminated = 0 AND users.is_banned = 0 AND users.is_permanently_banned = 0 LIMIT 1"
+  ).bind(now, tokenHash, now).first();
   return row || null;
 }
 
@@ -691,7 +692,7 @@ export default {
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_roles (user_id TEXT NOT NULL, role_key TEXT NOT NULL CHECK (role_key IN ('tester')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, role_key))").run();
       const result = await env.DB.prepare(
-        "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, CASE WHEN EXISTS (SELECT 1 FROM user_testing_roles tr WHERE tr.user_id = u.id AND tr.role_key = 'tester') THEN 1 ELSE 0 END AS is_tester, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.is_terminated = 0 AND (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
+        "SELECT u.id, u.public_id, u.username, u.is_admin, CASE WHEN u.is_premium = 1 OR EXISTS (SELECT 1 FROM premium_trials pt WHERE pt.user_id = u.id AND pt.expires_at > unixepoch()) THEN 1 ELSE 0 END AS is_premium, u.is_verified, CASE WHEN EXISTS (SELECT 1 FROM user_testing_roles tr WHERE tr.user_id = u.id AND tr.role_key = 'tester') THEN 1 ELSE 0 END AS is_tester, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.is_terminated = 0 AND (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
       ).bind(Math.floor(Date.now() / 1000) - 300, query, query, query, limit).all();
       const viewer = await currentUser(request, env);
       const canSeeMarrlowAvatar = String(viewer?.username || "").toLowerCase() === "marrlow";
@@ -712,7 +713,7 @@ export default {
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Player not found." }, 404, headers);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_roles (user_id TEXT NOT NULL, role_key TEXT NOT NULL CHECK (role_key IN ('tester')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, role_key))").run();
       const player = await env.DB.prepare(
-        "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
+        "SELECT u.id, u.public_id, u.username, u.is_admin, CASE WHEN u.is_premium = 1 OR EXISTS (SELECT 1 FROM premium_trials pt WHERE pt.user_id = u.id AND pt.expires_at > unixepoch()) THEN 1 ELSE 0 END AS is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, publicId).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(player.id).first();
@@ -781,7 +782,7 @@ export default {
       catch { return json({ error: "Invalid username." }, 400, headers); }
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Player not found." }, 404, headers);
       const player = await env.DB.prepare(
-        "SELECT u.id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
+        "SELECT u.id, u.username, u.is_admin, CASE WHEN u.is_premium = 1 OR EXISTS (SELECT 1 FROM premium_trials pt WHERE pt.user_id = u.id AND pt.expires_at > unixepoch()) THEN 1 ELSE 0 END AS is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, username).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
       const history = await env.DB.prepare(
@@ -980,6 +981,21 @@ export default {
         return json({ error: "Unknown moderation action." }, 400, headers);
       }
       return json({ ok: true, action, public_id: publicId }, 200, headers);
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/premium-trial/claim") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to claim the Premium trial." }, 401, headers);
+      if (Number(user.is_premium) === 1) return json({ error: "This account already has Premium." }, 409, headers);
+      const now = Math.floor(Date.now() / 1000);
+      const expiresAt = now + 7 * 24 * 60 * 60;
+      try {
+        await env.DB.prepare("INSERT INTO premium_trials (user_id, claimed_at, expires_at) VALUES (?, ?, ?)").bind(user.id, now, expiresAt).run();
+      } catch {
+        const existing = await env.DB.prepare("SELECT expires_at FROM premium_trials WHERE user_id = ? LIMIT 1").bind(user.id).first();
+        return json({ error: existing && Number(existing.expires_at) > now ? "Your 7-day Premium trial is already active." : "This account has already used its one Premium trial. Full Premium is coming soon.", claimed: true, expires_at: Number(existing?.expires_at || 0) }, 409, headers);
+      }
+      return json({ ok: true, claimed: true, expires_at: expiresAt, infbux_reward: "0" }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/api/admin/premium-test") {
