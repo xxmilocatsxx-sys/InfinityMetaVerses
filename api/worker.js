@@ -38,6 +38,19 @@ function applyPlatformAvatar(player) {
   return player;
 }
 
+async function attachTestingBadges(env, player, userId) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_badges (user_id TEXT NOT NULL, badge_key TEXT NOT NULL CHECK (badge_key IN ('roblox_plus', 'forever_premium')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, badge_key))").run();
+  const result = await env.DB.prepare("SELECT badge_key, granted_at FROM user_testing_badges WHERE user_id = ?").bind(userId).all();
+  player.is_roblox_plus = 0;
+  player.is_forever_premium = 0;
+  player.badge_received_dates = player.badge_received_dates || {};
+  for (const row of result.results || []) {
+    if (row.badge_key === "roblox_plus") player.is_roblox_plus = 1;
+    if (row.badge_key === "forever_premium") player.is_forever_premium = 1;
+    player.badge_received_dates[row.badge_key] = row.granted_at;
+  }
+}
+
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -624,7 +637,7 @@ export default {
       const publicId = Number(rawId);
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Player not found." }, 404, headers);
       const player = await env.DB.prepare(
-        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
+        "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, publicId).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
       const history = await env.DB.prepare(
@@ -643,6 +656,7 @@ export default {
         if (entry.action === "premium_revoke") delete badgeDates.premium;
       }
       player.badge_received_dates = badgeDates;
+      await attachTestingBadges(env, player, player.id);
       applyPlatformAvatar(player);
       return json({ player }, 200, headers);
     }
@@ -660,6 +674,7 @@ export default {
         "SELECT username FROM username_history WHERE user_id = ? ORDER BY changed_at ASC"
       ).bind(player.id).all();
       player.previous_usernames = (history.results || []).map(row => row.username);
+      await attachTestingBadges(env, player, player.id);
       delete player.id;
       applyPlatformAvatar(player);
       return json({ player }, 200, headers);
@@ -816,6 +831,30 @@ export default {
         "INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, ?, '', ?)"
       ).bind(randomHex(16), admin.id, target.id, body.is_premium ? "premium_grant" : "premium_revoke", Math.floor(Date.now() / 1000)).run();
       return json({ ok: true, public_id: publicId, is_premium: body.is_premium }, 200, headers);
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/admin/testing-badges") {
+      const admin = await currentUser(request, env);
+      const allowedAdmin = admin && admin.is_admin === 1 &&
+        ["marrlow", "buildercat"].includes(String(admin.username || "").toLowerCase());
+      if (!allowedAdmin) return json({ error: "Testing badge controls are restricted to Marrlow and BuilderCat administrator accounts." }, 403, headers);
+      const body = await bodyJson(request);
+      const publicId = Number(body?.public_id);
+      const badgeKey = String(body?.badge_key || "");
+      const grant = body?.grant;
+      if (!Number.isSafeInteger(publicId) || publicId < 1 ||
+          !["roblox_plus", "forever_premium"].includes(badgeKey) || typeof grant !== "boolean") {
+        return json({ error: "Choose a valid player, testing badge, and grant or revoke action." }, 400, headers);
+      }
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_badges (user_id TEXT NOT NULL, badge_key TEXT NOT NULL CHECK (badge_key IN ('roblox_plus', 'forever_premium')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, badge_key))").run();
+      const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found or account is unavailable." }, 404, headers);
+      if (grant) {
+        await env.DB.prepare("INSERT OR REPLACE INTO user_testing_badges (user_id, badge_key, granted_at, granted_by) VALUES (?, ?, ?, ?)").bind(target.id, badgeKey, Math.floor(Date.now() / 1000), admin.id).run();
+      } else {
+        await env.DB.prepare("DELETE FROM user_testing_badges WHERE user_id = ? AND badge_key = ?").bind(target.id, badgeKey).run();
+      }
+      return json({ ok: true, public_id: publicId, badge_key: badgeKey, granted: grant }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/api/admin/badges") {
