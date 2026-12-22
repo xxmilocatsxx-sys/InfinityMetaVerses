@@ -117,6 +117,7 @@
     const dates = player.badge_received_dates || {};
     const items = [];
     if (Number(player.is_admin) === 1) items.push({ key: 'administrator', name: 'Administrator', icon: '<span class="big-badge-admin">◎</span>' });
+    if (Number(player.is_admin) === 1 && Number(player.has_account_terminator) === 1) items.push({ key: 'account_terminator', name: 'Account Terminator', icon: '<svg viewBox="0 0 100 100" role="img" aria-label="Ban hammer"><circle cx="50" cy="50" r="46" fill="#500707" stroke="#ed1717" stroke-width="7"/><path d="M25 29 37 17 78 58 66 70Z" fill="#25252b" stroke="#aaa" stroke-width="3"/><path d="m17 17 17-10 18 18-10 17Z" fill="#34343b" stroke="#ddd" stroke-width="3"/><path d="M24 76 76 24" stroke="#ff2929" stroke-width="5" opacity=".8"/></svg>' });
     if (Number(player.is_verified) === 1) items.push({ key: 'verified', name: 'Verified', icon: '<img src="/assets/verified-badge.png?v=20261222-check" alt="">' });
     if (Number(player.is_premium) === 1) items.push({ key: 'premium', name: 'Premium', icon: '<span class="big-badge-premium">P</span>' });
     if (Number(player.is_roblox_plus) === 1 || Number(player.has_roblox_plus) === 1) items.push({ key: 'roblox_plus', name: 'Roblox Plus', icon: '<span class="big-badge-plus">＋</span>' });
@@ -254,7 +255,7 @@
       const badgePanel = document.getElementById('badgeDatePanel');
       profileView.querySelectorAll('[data-badge-key]').forEach(button => button.addEventListener('click', () => {
         const key = button.dataset.badgeKey;
-        const labels = { administrator: 'Administrator', verified: 'Verified', premium: 'Premium', roblox_plus: 'Roblox Plus', forever_premium: 'Forever Premium' };
+        const labels = { administrator: 'Administrator', account_terminator: 'Account Terminator', verified: 'Verified', premium: 'Premium', roblox_plus: 'Roblox Plus', forever_premium: 'Forever Premium' };
         if (!badgePanel) return;
         badgePanel.hidden = false;
         badgePanel.innerHTML = '<strong>' + escapeHtml(labels[key] || 'Badge') + '</strong><span>Received date: ' + escapeHtml(formatBadgeDate(player.badge_received_dates?.[key])) + '</span>';
