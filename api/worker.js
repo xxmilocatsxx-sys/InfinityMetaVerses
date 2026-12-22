@@ -1220,9 +1220,14 @@ export default {
 
     // Private-testing Communities API. Pending communities are only visible to their owner and administrators.
     const communityUser = await currentUser(request, env);
-    const communityAllowed = communityUser && (Number(communityUser.is_admin) === 1 || Number(communityUser.is_tester) === 1);
-    if (url.pathname === "/api/communities" || url.pathname.startsWith("/api/communities/") || /^\/api\/users\/\d+\/communities$/.test(url.pathname)) {
-      if (!communityAllowed) return json({ error: "Communities are available to Testers and Administrators during private testing." }, 403, headers);
+    const communityStaff = communityUser && (Number(communityUser.is_admin) === 1 || Number(communityUser.is_tester) === 1);
+    const communityPlayer = Boolean(communityUser);
+    if (url.pathname === "/api/communities" || url.pathname.startsWith("/api/communities/") || /^\\/api\\/users\\/\\d+\\/communities$/.test(url.pathname)) {
+      if (!communityPlayer) return json({ error: "Sign in to join a community." }, 401, headers);
+      const isCommunityDetail = /^\\/api\\/communities\\/[a-f0-9]+$/i.test(url.pathname);
+      const isJoinAction = /^\\/api\\/communities\\/[a-f0-9]+\\/join$/i.test(url.pathname) && request.method === "POST";
+      const isNormalJoinOnly = !communityStaff && ((isCommunityDetail && request.method === "GET") || isJoinAction);
+      if (!communityStaff && !isNormalJoinOnly) return json({ error: "During testing, normal players can only join approved communities using a community link." }, 403, headers);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS communities (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')), created_at INTEGER NOT NULL DEFAULT (unixepoch()), updated_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS community_members (community_id TEXT NOT NULL REFERENCES communities(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner','member')), joined_at INTEGER NOT NULL DEFAULT (unixepoch()), PRIMARY KEY (community_id, user_id))").run();
       if (request.method === "GET" && /^\/api\/users\/\d+\/communities$/.test(url.pathname)) {
@@ -1276,7 +1281,7 @@ export default {
             env.DB.prepare("SELECT 1 AS found FROM community_members WHERE community_id = ? AND user_id = ?").bind(id, communityUser.id).first(),
             env.DB.prepare("SELECT COALESCE(p.display_name, u.username) AS display_name, u.username, cm.role, cm.joined_at FROM community_members cm JOIN users u ON u.id = cm.user_id LEFT JOIN profiles p ON p.user_id = u.id WHERE cm.community_id = ? ORDER BY CASE cm.role WHEN 'owner' THEN 0 ELSE 1 END, cm.joined_at ASC LIMIT 100").bind(id).all()
           ]);
-          return json({ community: { ...c, member_count: count?.total || 0, is_member: Boolean(member), members: members.results || [] } }, 200, headers);
+          return json({ community: { ...c, member_count: count?.total || 0, is_member: Boolean(member), can_leave: Boolean(communityStaff), members: members.results || [] } }, 200, headers);
         }
       }
     }
