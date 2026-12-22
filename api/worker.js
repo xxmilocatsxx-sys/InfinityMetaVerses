@@ -1228,11 +1228,15 @@ export default {
       if (!communityPlayer) return json({ error: "Sign in to join a community." }, 401, headers);
       const isCommunityDetail = /^\/api\/communities\/[a-f0-9]+$/i.test(url.pathname);
       const isJoinAction = /^\/api\/communities\/[a-f0-9]+\/join$/i.test(url.pathname) && request.method === "POST";
-      const isNormalJoinOnly = !communityStaff && ((isCommunityDetail && request.method === "GET") || isJoinAction);
+      const isWallPost = /^\/api\/communities\/[a-f0-9]+\/wall$/i.test(url.pathname) && request.method === "POST";
+      const isAnnouncementPost = /^\/api\/communities\/[a-f0-9]+\/announcements$/i.test(url.pathname) && request.method === "POST";
+      const isNormalJoinOnly = !communityStaff && ((isCommunityDetail && request.method === "GET") || isJoinAction || isWallPost);
       if (!communityStaff && !isNormalJoinOnly) return json({ error: "During testing, normal players can only join approved communities using a community link." }, 403, headers);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS communities (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')), created_at INTEGER NOT NULL DEFAULT (unixepoch()), updated_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS community_members (community_id TEXT NOT NULL REFERENCES communities(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner','member')), joined_at INTEGER NOT NULL DEFAULT (unixepoch()), PRIMARY KEY (community_id, user_id))").run();
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS community_verifications (community_id TEXT PRIMARY KEY REFERENCES communities(id) ON DELETE CASCADE, verified_at INTEGER NOT NULL, verified_by TEXT NOT NULL REFERENCES users(id))").run();
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS community_announcements (id TEXT PRIMARY KEY, community_id TEXT NOT NULL REFERENCES communities(id) ON DELETE CASCADE, author_id TEXT NOT NULL REFERENCES users(id), body TEXT NOT NULL, created_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS community_wall_posts (id TEXT PRIMARY KEY, community_id TEXT NOT NULL REFERENCES communities(id) ON DELETE CASCADE, author_id TEXT NOT NULL REFERENCES users(id), body TEXT NOT NULL, created_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
       if (request.method === "GET" && /^\/api\/users\/\d+\/communities$/.test(url.pathname)) {
         const publicId = Number(url.pathname.match(/^\/api\/users\/(\d+)\/communities$/)[1]);
         const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
@@ -1255,7 +1259,22 @@ export default {
         await env.DB.prepare("INSERT INTO community_members (community_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)").bind(id, communityUser.id, now).run();
         return json({ ok: true, community: { id, name, description, status: "pending", member_count: 1, is_member: 1 } }, 201, headers);
       }
-      const match = url.pathname.match(/^\/api\/communities\/([a-f0-9]+)(?:\/(join|leave|moderate|verify))?$/i);
+      
+      const postMatch = url.pathname.match(/^\/api\/communities\/([a-f0-9]+)\/(announcements|wall)$/i);
+      if (postMatch && request.method === "POST") {
+        const postCommunityId = postMatch[1], postType = postMatch[2];
+        const target = await env.DB.prepare("SELECT id, owner_id, status FROM communities WHERE id = ? LIMIT 1").bind(postCommunityId).first();
+        if (!target || target.status !== "approved") return json({ error: "Community not found." }, 404, headers);
+        const membership = await env.DB.prepare("SELECT role FROM community_members WHERE community_id = ? AND user_id = ? LIMIT 1").bind(postCommunityId, communityUser.id).first();
+        if (!membership) return json({ error: "Join this community before posting." }, 403, headers);
+        if (postType === "announcements" && target.owner_id !== communityUser.id && !communityStaff) return json({ error: "Only the community owner or an administrator can publish announcements." }, 403, headers);
+        const body = await bodyJson(request), message = String(body?.body || "").trim();
+        if (!message || message.length > 2000) return json({ error: "Write a message of 1–2,000 characters." }, 400, headers);
+        const table = postType === "announcements" ? "community_announcements" : "community_wall_posts";
+        await env.DB.prepare("INSERT INTO " + table + " (id, community_id, author_id, body) VALUES (?, ?, ?, ?)").bind(randomHex(16), postCommunityId, communityUser.id, message).run();
+        return json({ ok: true }, 201, headers);
+      }
+const match = url.pathname.match(/^\/api\/communities\/([a-f0-9]+)(?:\/(join|leave|moderate|verify))?$/i);
       if (match) {
         const id = match[1], action = match[2] || "";
         const c = await env.DB.prepare("SELECT c.id, c.owner_id, c.name, c.description, c.status, c.created_at, COALESCE(p.display_name, u.username) AS owner_name, CASE WHEN cv.community_id IS NULL THEN 0 ELSE 1 END AS is_verified FROM communities c JOIN users u ON u.id = c.owner_id LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN community_verifications cv ON cv.community_id = c.id WHERE c.id = ? LIMIT 1").bind(id).first();
