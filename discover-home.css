@@ -4,9 +4,10 @@
 
 /* One simple online/offline indicator; keep both badge artworks in a matched frame. */
 .presence-dot{background:#aeb5bf}
-.presence-dot.online{background:#25a65a}
+.presence-dot.online{background:#2879e8}
 .presence-dot.offline{background:#aeb5bf}
-.presence-dot.playing,.presence-dot.studio{background:#aeb5bf}
+.presence-dot.playing{background:#25a65a}
+.presence-dot.studio{background:#e58a32}
 .mini-badge{width:18px;height:18px;flex:0 0 18px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;display:inline-grid;place-items:center;font-size:0}
 .mini-badge img,.mini-badge svg{display:block;width:18px;height:18px;object-fit:contain}
 .name-badges .mini-badge{width:18px;height:18px;flex-basis:18px}
