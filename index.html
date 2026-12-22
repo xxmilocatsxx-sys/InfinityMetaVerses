@@ -1,56 +1,32 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b16">
-<meta name="description" content="Discover and play original worlds in InfinityMetaVerse.">
-<title>Discover — InfinityMetaVerse</title><link rel="stylesheet" href="style.css?v=20261222-infbux"><link rel="stylesheet" href="roblox-2025.css?v=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
+<meta name="description" content="Discover games and friends in InfinityMetaVerse.">
+<title>Discover — InfinityMetaVerse</title>
+<link rel="stylesheet" href="style.css?v=20261222-home"><link rel="stylesheet" href="roblox-2025.css?v=1"><link rel="stylesheet" href="discover-home.css?v=20261222-1">
 </head>
 <body class="discover-page" data-tester-only="true">
-<header class="topbar">
-<a class="brand" href="#"><span class="brand-mark">∞</span><span>InfinityMetaVerse</span></a>
+<header class="topbar home-topbar" id="top">
+<a class="brand" href="index.html"><span class="brand-mark">∞</span><span>InfinityMetaVerse</span></a>
 <div class="top-search"><span>⌕</span><input id="search" type="search" placeholder="Search games and experiences..." aria-label="Search experiences"></div>
-<div class="top-actions"><a class="create-link" href="create-account.html">＋ Create account</a><a class="imv-balance" id="infBuxBalance" href="catalog.html" hidden aria-label="Your InfBux balance"><span class="imv-balance-icon">◆</span><span id="infBuxAmount">0</span><span class="imv-balance-name">InfBux</span></a><a class="button button-small" id="signIn" href="login.html">Log in</a></div>
-</header>
+<div class="top-actions">
+<a class="imv-balance" id="infBuxBalance" href="catalog.html" hidden aria-label="Your InfBux balance"><span class="imv-balance-icon">◆</span><span id="infBuxAmount">0</span><span class="imv-balance-name">InfBux</span></a>
+<div class="settings-wrap"><button class="settings-button" id="settingsButton" type="button" aria-label="Settings" aria-expanded="false">⚙</button><div class="settings-menu" id="settingsMenu" hidden><a href="account.html">My profile</a><a href="avatar.html">Avatar</a><a href="catalog.html">InfBux and catalog</a><a href="premium.html">Premium</a><button type="button" id="settingsLogout">Log out</button></div></div>
+</div></header>
 <div class="page-layout">
-<aside class="sidebar">
-<p class="side-label">MENU</p>
-<a class="side-link selected" href="#discover">⌂ <span>Discover</span></a>
-<a class="side-link" href="games.html">▣ <span>Games</span></a>
-<a class="side-link" href="players.html">♧ <span>Players</span></a><a class="side-link" href="communities.html">▣ <span>Communities</span></a>
-<a class="side-link" href="catalog.html">▦ <span>Catalog</span></a>
-<a class="side-link" href="premium.html">✦ <span>Premium</span></a>
-<a class="side-link" href="#continue">◷ <span>Continue</span></a>
-<a class="side-link" href="#popular">♨ <span>Popular</span></a>
-<div class="side-divider"></div><p class="side-label">YOUR WORLD</p>
-<a class="side-link" href="avatar.html">♙ <span>Avatar</span></a>
-<a class="side-link" href="#friends">♧ <span>Friends</span></a>
-<a class="side-link" href="account.html">♙ <span>My profile</span></a>
-<a class="side-link" href="#create">▧ <span>Create</span></a>
-<div class="sidebar-note"><b>Welcome to IMV</b><p>Discover new worlds, meet players and make something amazing.</p></div>
+<aside class="sidebar"><p class="side-label">MENU</p>
+<a class="side-link selected" href="#discover">⌂ <span>Discover</span></a><a class="side-link" href="games.html">▣ <span>Games</span></a><a class="side-link" href="players.html">♧ <span>Players</span></a><a class="side-link" href="communities.html">▣ <span>Communities</span></a><a class="side-link" href="catalog.html">▦ <span>Catalog</span></a><a class="side-link" href="premium.html">✦ <span>Premium</span></a>
+<div class="side-divider"></div><p class="side-label">YOUR WORLD</p><a class="side-link" href="#friends">♧ <span>Friends</span></a><a class="side-link" href="account.html">♙ <span>My profile</span></a><a class="side-link" href="avatar.html">✧ <span>Avatar</span></a>
 </aside>
-<main class="main-content">
-<section class="welcome-row"><div><p class="eyebrow">YOUR NEXT ADVENTURE STARTS HERE</p><h1>Discover</h1><p class="welcome-sub">Explore experiences made for imagination.</p></div><div class="online-pill"><i></i> The universe is open</div></section>
-<section class="featured-banner" id="continue">
-<div class="banner-copy"><span class="banner-tag">FEATURED EXPERIENCE</span><h2>Starfall Islands</h2><p>Explore floating islands, discover hidden paths and reach the mysterious portal.</p><a class="button" href="play.html">▶ Play now</a></div>
-<div class="banner-orb">✦</div>
-</section>
-<section class="section" id="discover">
-<div class="section-heading"><div><p class="eyebrow">PICK YOUR PLAYSTYLE</p><h2>Browse by category</h2></div></div>
-<div class="filters" id="filters"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="adventure">Adventure</button><button class="filter" data-filter="social">Social</button><button class="filter" data-filter="obby">Obby</button></div>
-<div class="section-heading game-heading" id="popular"><div><h2>Popular experiences</h2><p class="section-sub">Jump into a world and start playing.</p></div></div>
-<div class="game-grid" id="gameGrid">
-<article class="game-card featured-game" data-category="adventure"><a href="play.html" aria-label="Play Starfall Islands"><div class="game-art art-purple"><span>✦</span><b>PLAY NOW</b></div><div class="card-info"><h3>Starfall Islands</h3><p>Adventure · 3D World</p><span class="status live-status">● Playable now</span></div></a></article>
-<article class="game-card" data-category="social"><div class="game-art art-blue">☁</div><div class="card-info"><h3>Cloud City</h3><p>Social · Hangout</p><span class="status">Coming soon</span></div></article>
-<article class="game-card" data-category="obby"><div class="game-art art-orange">◇</div><div class="card-info"><h3>Neon Tower</h3><p>Obby · Platformer</p><span class="status">Coming soon</span></div></article>
-</div><p class="empty-state" id="emptyState" hidden>No experiences match your search.</p>
-</section>
-<section class="feature-grid">
-<article class="feature" id="create"><div class="feature-icon">🛠️</div><p class="eyebrow">CREATOR STUDIO</p><h2>Create your own experience</h2><p>Game publishing and in-browser building tools are being developed.</p></article>
-<article class="feature" id="avatar"><div class="feature-icon">✧</div><p class="eyebrow">MAKE IT YOURS</p><h2>Customize your avatar</h2><p>Avatar customization and an item inventory are planned for a future update.</p></article>
-</section>
-<footer><a class="brand" href="#"><span class="brand-mark">∞</span> InfinityMetaVerse</a><p>Made for imagination. Built by the community.</p></footer>
+<main class="main-content home-content">
+<section class="home-player" aria-label="Your profile"><div class="headshot-wrap own-headshot"><a class="headshot" id="ownHeadshot" href="account.html">?</a><span class="presence-dot" id="ownPresence" title="Online"></span><span class="headshot-badges" id="ownHeadshotBadges"></span></div><div class="own-player-info"><div class="displayname-line"><a class="own-displayname" id="ownDisplayname" href="account.html">Loading profile…</a><span class="name-badges" id="ownNameBadges"></span></div><a class="own-username" id="ownUsername" href="account.html"></a></div></section>
+<section class="home-section" id="friends"><div class="home-section-heading"><h2>Friends</h2><a href="social.html?type=friends">See all</a></div><div class="friend-strip" id="friendList"><p class="home-loading">Loading friends…</p></div></section>
+<section class="home-section" id="discover"><div class="home-section-heading"><h2>Games</h2><a href="games.html">More games</a></div><div class="home-game-grid" id="gameGrid"><p class="home-loading">Loading games…</p></div></section>
+<section class="home-section" id="playedTogether"><div class="home-section-heading"><h2>Played Together</h2></div><div class="played-strip" id="playedTogetherList"><p class="home-empty">Players you meet in games will appear here.</p></div></section>
+<section class="home-section more-games"><div class="home-section-heading"><h2>More games</h2><a href="games.html">Explore all games</a></div><p class="home-empty">Discover more experiences in the Games directory.</p></section>
+<footer class="home-footer"><span>You have reached the end. Click to go back up.</span><a class="back-top" href="#top">Back to top ↑</a></footer>
 </main></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261213-2"></script><script src="auth.js?v=20261222-infbux"></script>
-<script src="deployment-notice.js?v=20261219-1"></script>
+<script src="app.js?v=20261213-2"></script><script src="auth.js?v=20261222-infbux"></script><script src="discover-home.js?v=20261222-1"></script><script src="deployment-notice.js?v=20261219-1"></script>
 </body></html>
