@@ -641,7 +641,7 @@ export default {
       let assistant = await env.DB.prepare(
         "SELECT id FROM users WHERE lower(username) = 'chatgpt' AND is_platform_account = 1 AND is_terminated = 0 LIMIT 1"
       ).first();
-      if (!assistant) {
+      if (!assistant && await env.DB.prepare("SELECT id FROM users WHERE is_platform_account = 0 AND is_terminated = 0 LIMIT 1").first()) {
         const previouslyTerminated = await env.DB.prepare(
           "SELECT 1 AS found FROM username_history h JOIN users u ON u.id = h.user_id WHERE lower(h.username) = 'chatgpt' AND u.is_terminated = 1 LIMIT 1"
         ).first();
