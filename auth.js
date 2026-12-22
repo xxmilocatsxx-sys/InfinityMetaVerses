@@ -149,6 +149,22 @@
     });
   }
 
+  function applyAccountTheme(color) {
+    if (!/^#[0-9a-f]{6}$/i.test(String(color || ''))) return;
+    let style = document.getElementById('imv-account-theme');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'imv-account-theme';
+      document.head.appendChild(style);
+    }
+    style.textContent =
+      ':root{--purple:' + color + ';--cyan:' + color + '}' +
+      '.discover-page .brand-mark,.discover-page .create-link,.discover-page .home-section-heading>a{color:' + color + '!important}' +
+      '.discover-page .button,.discover-page .back-top{background:' + color + '!important;border-color:' + color + '!important}' +
+      '.discover-page .side-link.selected{background:' + color + '20!important;color:' + color + '!important;box-shadow:inset 3px 0 ' + color + '!important}' +
+      '.discover-page .filter.active{background:' + color + '20!important;border-color:' + color + '70!important;color:' + color + '!important}';
+  }
+
   async function showSignedIn(username) {
     signInLinks.forEach(link => {
       link.textContent = 'Log out';
@@ -214,4 +230,17 @@
         console.error('InfinityMetaVerse session check:', error);
       });
   }
+  // Load the signed-in account's own theme on each page; it is never shared with other viewers.
+  fetch(API + '/api/me', { credentials: 'include' })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.user || Number(data.user.is_premium) !== 1) return;
+      return fetch(API + '/api/profile', { credentials: 'include' })
+        .then(r => r.json())
+        .then(profileData => {
+          if (profileData.profile && profileData.profile.theme_color) applyAccountTheme(profileData.profile.theme_color);
+        });
+    })
+    .catch(() => {});
+
 })();
