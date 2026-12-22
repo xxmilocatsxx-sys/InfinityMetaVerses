@@ -35,10 +35,31 @@ if(Number(p.is_premium)===1)keys.push('premium');
 if(Number(p.is_roblox_plus)===1||Number(p.has_roblox_plus)===1)keys.push('roblox_plus');
 if(Number(p.is_forever_premium)===1||Number(p.has_forever_premium)===1)keys.push('forever_premium');
 if(Number(p.is_admin)===1&&['marrlow','buildercat'].includes(String(p.username).toLowerCase()))keys.push('infinity_metaverse');
-const milestones=[100,1000,10000,100000,1000000,10000000,100000000,1000000000,10000000000,100000000000,1000000000000,10000000000000,100000000000000,1000000000000000];
+const milestones=[100,1000,10000,100000,1e6,1e7,1e8,1e9,1e10,1e11,1e12,1e13,1e14,1e15,1e16,1e17,1e18,1e19,1e20,1e21,1e22,1e23];
 const balance=Number(p.infbux_balance||0);
-document.getElementById("infBuxBalance").textContent="InfBux balance: "+balance.toLocaleString("en-US")+" InfBux";
-const moneyCards=milestones.filter(n=>balance>=n).map(n=>'<article class="ach-card"><div class="ach-art"><svg viewBox="0 0 100 100" role="img" aria-label="InfBux milestone"><circle cx="50" cy="50" r="44" fill="#1264c8" stroke="#82c8ff" stroke-width="5"/><path d="M50 15v70M67 31c-5-8-28-10-31 3-5 17 33 11 31 29-2 15-25 17-36 6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div><div><div class="ach-name">'+n.toLocaleString('en-US')+' InfBux</div><div class="ach-date">Balance milestone reached</div></div></article>').join('');
+function formatInfBux(value) {
+  const n = Number(value || 0);
+  if (!Number.isFinite(n)) return '0';
+  const units = [
+    [1e21, 'sx'], [1e18, 'qi'], [1e15, 'qa'], [1e12, 't'],
+    [1e9, 'b'], [1e6, 'm'], [1e3, 'k']
+  ];
+  for (const [size, suffix] of units) {
+    if (Math.abs(n) >= size) {
+      let scaled = n / size;
+      let decimals = Math.abs(scaled) >= 100 ? 0 : Math.abs(scaled) >= 10 ? 1 : 2;
+      let rounded = Number(scaled.toFixed(decimals));
+      if (Math.abs(rounded) >= 1000) {
+        const next = units.find(([nextSize]) => nextSize < size);
+        if (next) return formatInfBux(n);
+      }
+      return String(rounded) + suffix;
+    }
+  }
+  return Math.trunc(n).toLocaleString('en-US');
+}
+document.getElementById("infBuxBalance").textContent="InfBux balance: "+formatInfBux(balance)+" InfBux";
+const moneyCards=milestones.filter(n=>balance>=n).map(n=>'<article class="ach-card"><div class="ach-art"><svg viewBox="0 0 100 100" role="img" aria-label="InfBux milestone"><circle cx="50" cy="50" r="44" fill="#1264c8" stroke="#82c8ff" stroke-width="5"/><path d="M50 15v70M67 31c-5-8-28-10-31 3-5 17 33 11 31 29-2 15-25 17-36 6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div><div><div class="ach-name">'+formatInfBux(n)+' InfBux</div><div class="ach-date">Balance milestone reached</div></div></article>').join('');
 const platformCards=keys.map(k=>'<article class="ach-card"><div class="ach-art">'+icons[k]+'</div><div><div class="ach-name">'+names[k]+'</div><div class="ach-date">Received: '+esc(date(dates[k]))+'</div></div></article>').join('');
 root.innerHTML=(platformCards+moneyCards)||'<p class="ach-empty">This player has not earned any achievements yet.</p>';
 }catch(e){who.textContent='Could not load achievements';root.innerHTML='<p class="ach-empty">'+esc(e.message)+'</p>';}
