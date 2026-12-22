@@ -212,13 +212,13 @@
         ? player.previous_usernames.map(name => '@' + escapeHtml(name)).join(', ')
         : 'None';
       profileView.innerHTML = '<section class="player-profile">' + avatar(player) +
-        '<div class="profile-name-row"><h2>' + escapeHtml(player.display_name || player.username) + badges(player) + '</h2>' +
+        '<div class="profile-name-row"><h2>' + escapeHtml(player.display_name || player.username) + badges(player) + (Number(player.is_tester) === 1 ? ' <span class="tester-role-label" style="display:inline-block;margin-left:7px;padding:3px 8px;border-radius:4px;background:#e8f3ff;color:#1766b1;font-size:12px;font-weight:700;vertical-align:middle">Tester</span>' : '') + '</h2>' +
         '<details class="player-menu"><summary aria-label="Player options" title="Player options">•••</summary><div class="player-menu-panel">' +
         '<button type="button" data-player-view="inventory">Inventory</button>' +
         '<button type="button" data-player-view="favourites">Favourites</button>' +
         (isOwnProfile && Number(player.is_verified) === 1 ? '<button type="button" data-self-action="unverify">Remove My Verified Badge</button>' : '') +
         (isOwnProfile ? '<button type="button" data-self-action="change_username">Change Username</button>' : '') +
-        (isAdminViewer ? '<hr><button type="button" data-admin-action="grant_infbux">Grant InfBux</button><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
+        (isAdminViewer ? '<hr><button type="button" data-admin-action="toggle_tester">' + (Number(player.is_tester) === 1 ? 'Remove Tester' : 'Grant Tester') + '</button><button type="button" data-admin-action="grant_infbux">Grant InfBux</button><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
         '</div></details></div>' +
         '<p>@' + escapeHtml(player.username) + '</p>' +
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
@@ -339,6 +339,23 @@
               const response = await fetch(API + '/api/admin/premium-test', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ public_id:Number(player.public_id), is_premium:grant }) });
               const result = await response.json();
               if (!response.ok) throw new Error(result.error || 'Could not update Premium.');
+              await loadProfile(identifier, isPublicId);
+            } catch (error) {
+              const status = document.getElementById('socialStatus');
+              if (status) status.textContent = error.message;
+              adminButton.disabled = false;
+            }
+            menu.open = false;
+            return;
+          }
+          if (action === 'toggle_tester') {
+            const grant = Number(player.is_tester) !== 1;
+            if (!window.confirm((grant ? 'Grant Tester role to ' : 'Remove Tester role from ') + '@' + player.username + '?')) return;
+            adminButton.disabled = true;
+            try {
+              const response = await fetch(API + '/api/admin/tester-role', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ public_id:Number(player.public_id), grant }) });
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error || 'Could not update Tester role.');
               await loadProfile(identifier, isPublicId);
             } catch (error) {
               const status = document.getElementById('socialStatus');
