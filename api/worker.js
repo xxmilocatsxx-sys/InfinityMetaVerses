@@ -184,6 +184,9 @@ async function currentUser(request, env) {
   const tokenHash = await digest(token);
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_roles (user_id TEXT NOT NULL, role_key TEXT NOT NULL CHECK (role_key IN ('tester')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, role_key))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_premium_trials (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, started_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, is_active INTEGER NOT NULL DEFAULT 1)").run();
+  await env.DB.prepare("UPDATE users SET is_premium = 0 WHERE id IN (SELECT user_id FROM user_premium_trials WHERE expires_at <= ? AND is_active = 1)").bind(now).run();
+  await env.DB.prepare("UPDATE user_premium_trials SET is_active = 0 WHERE expires_at <= ? AND is_active = 1").bind(now).run();
   const row = await env.DB.prepare(
     "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, users.is_premium, users.is_verified, CASE WHEN EXISTS (SELECT 1 FROM user_testing_roles tr WHERE tr.user_id = users.id AND tr.role_key = 'tester') THEN 1 ELSE 0 END AS is_tester FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.is_terminated = 0 AND users.is_banned = 0 AND users.is_permanently_banned = 0 LIMIT 1"
   ).bind(tokenHash, now).first();
@@ -1077,17 +1080,33 @@ export default {
       return json({ ok: true, unlocked: true, balance: String(wallet?.balance || "0") }, 200, headers);
     }
 
+    if (request.method === "POST" && url.pathname === "/api/premium/trial") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to start the free Premium trial." }, 401, headers);
+      if (Number(user.is_premium) === 1) return json({ error: "Premium is already active on this account." }, 409, headers);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_premium_trials (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, started_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, is_active INTEGER NOT NULL DEFAULT 1)").run();
+      const existing = await env.DB.prepare("SELECT user_id FROM user_premium_trials WHERE user_id = ? LIMIT 1").bind(user.id).first();
+      if (existing) return json({ error: "This account has already used its free Premium trial." }, 409, headers);
+      const now = Math.floor(Date.now() / 1000), expiresAt = now + 7 * 24 * 60 * 60;
+      await env.DB.prepare("INSERT INTO user_premium_trials (user_id, started_at, expires_at, is_active) VALUES (?, ?, ?, 1)").bind(user.id, now, expiresAt).run();
+      await env.DB.prepare("UPDATE users SET is_premium = 1 WHERE id = ?").bind(user.id).run();
+      return json({ ok: true, is_premium: true, expires_at: expiresAt, infbux_granted: "0" }, 200, headers);
+    }
+
     if (url.pathname === "/api/profile" && request.method === "GET") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "Sign in to view your profile." }, 401, headers);
       await env.DB.prepare("INSERT OR IGNORE INTO profiles (user_id) VALUES (?)").bind(user.id).run();
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_theme_settings (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, theme_color TEXT NOT NULL DEFAULT '#335fff', updated_at INTEGER NOT NULL)").run();
       const profile = await env.DB.prepare(
         "SELECT display_name, description, avatar_color, avatar_config, social_links, created_at FROM profiles WHERE user_id = ? LIMIT 1"
       ).bind(user.id).first();
+      const theme = await env.DB.prepare("SELECT theme_color FROM user_theme_settings WHERE user_id = ? LIMIT 1").bind(user.id).first();
+      profile.theme_color = theme?.theme_color || null;
       if (String(user.username || "").toLowerCase() === "chatgpt" && profile) {
         profile.avatar_config = JSON.parse(CHATGPT_AVATAR_CONFIG);
       }
-      return json({ user: { id: user.id, username: user.username }, profile }, 200, headers);
+      return json({ user: { id: user.id, username: user.username, is_premium: user.is_premium }, profile }, 200, headers);
     }
 
     if (url.pathname === "/api/profile" && request.method === "PUT") {
@@ -1119,10 +1138,17 @@ export default {
       if (displayName.length > 24) return json({ error: "Display name must be 24 characters or fewer." }, 400, headers);
       if (description.length > 160) return json({ error: "Description must be 160 characters or fewer." }, 400, headers);
       if (!/^#[0-9a-fA-F]{6}$/.test(avatarColor)) return json({ error: "Choose a valid avatar color." }, 400, headers);
+      const hasThemeColor = body && Object.prototype.hasOwnProperty.call(body, "theme_color");
+      const themeColor = String(body?.theme_color || "");
+      if (hasThemeColor && Number(user.is_premium) !== 1) return json({ error: "A Premium trial or membership is required to change your theme." }, 403, headers);
+      if (hasThemeColor && !/^#[0-9a-fA-F]{6}$/.test(themeColor)) return json({ error: "Choose a valid theme colour." }, 400, headers);
       await env.DB.prepare(
         "INSERT INTO profiles (user_id, display_name, description, avatar_color, avatar_image, avatar_config, social_links, updated_at) VALUES (?, ?, ?, ?, NULL, ?, ?, unixepoch()) ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, description = excluded.description, avatar_color = excluded.avatar_color, avatar_image = NULL, avatar_config = excluded.avatar_config, social_links = excluded.social_links, updated_at = unixepoch()"
       ).bind(user.id, displayName || null, description, avatarColor, avatarConfig, socialLinksJson).run();
-      return json({ ok: true, profile: { display_name: displayName || null, description, avatar_color: avatarColor, avatar_image: null, avatar_config: JSON.parse(avatarConfig), social_links: JSON.parse(socialLinksJson) } }, 200, headers);
+      if (hasThemeColor) {
+        await env.DB.prepare("INSERT INTO user_theme_settings (user_id, theme_color, updated_at) VALUES (?, ?, unixepoch()) ON CONFLICT(user_id) DO UPDATE SET theme_color = excluded.theme_color, updated_at = unixepoch()").bind(user.id, themeColor).run();
+      }
+      return json({ ok: true, profile: { display_name: displayName || null, description, avatar_color: avatarColor, theme_color: hasThemeColor ? themeColor : null, avatar_image: null, avatar_config: JSON.parse(avatarConfig), social_links: JSON.parse(socialLinksJson) } }, 200, headers);
     }
 
     if (url.pathname === "/api/friends" && request.method === "GET") {
