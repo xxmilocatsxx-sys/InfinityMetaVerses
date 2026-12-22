@@ -8,9 +8,12 @@ async function req(path,opt={}){const r=await fetch(API+path,{credentials:'inclu
 async function load(){
  try{
   if(!id)throw Error('Community not found.');
-  const [d,me]=await Promise.all([req('/api/communities/'+encodeURIComponent(id)),req('/api/me')]);
+  const d=await req('/api/communities/'+encodeURIComponent(id));
   const c=d.community;
-  window.__imvAdmin=Number(me.user?.is_admin)===1;
+  if(!c)throw Error('Community data was missing. Please return to Communities and open it again.');
+  let me=null;
+  try{me=await req('/api/me');}catch(_){/* Community details remain viewable if the optional account check fails. */}
+  window.__imvAdmin=Number(me?.user?.is_admin)===1;
   document.title=c.name+' — InfinityMetaVerse';
   root.innerHTML='<p class="eyebrow">INFINITYMETAVERSE COMMUNITY</p><h1>'+esc(c.name)+(Number(c.is_verified)===1?' <img class="community-title-badge" src="assets/verified-badge.png" alt="Verified" title="Verified">':'')+'</h1>'+
    '<p>'+esc(c.description||'No description yet.')+'</p>'+
