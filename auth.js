@@ -152,29 +152,43 @@
   function applyAccountTheme(color) {
     if (!/^#[0-9a-f]{6}$/i.test(String(color || ''))) return;
     const theme = String(color).toLowerCase();
+    const channels = theme.slice(1).match(/../g).map(value => parseInt(value, 16) / 255);
+    const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4));
+    const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    const text = luminance < 0.42 ? '#ffffff' : '#18202b';
+    const surface = luminance < 0.42 ? 'color-mix(in srgb, #101522 88%, ' + theme + ')' : 'color-mix(in srgb, #ffffff 88%, ' + theme + ')';
+    const softText = luminance < 0.42 ? '#eef2fb' : '#263244';
     let style = document.getElementById('imv-account-theme');
     if (!style) {
       style = document.createElement('style');
       style.id = 'imv-account-theme';
       document.head.appendChild(style);
     }
-    // This stylesheet is injected only into the signed-in viewer's browser.
-    // The selected colour is never broadcast to other players.
+    // The theme is applied locally in this signed-in viewer's browser only.
+    // It is never written to a shared stylesheet or broadcast to other players.
     style.textContent = `
-      :root{--imv-theme:${theme};--purple:${theme};--cyan:${theme};--imv-theme-soft:color-mix(in srgb,${theme} 13%,transparent);--imv-theme-border:color-mix(in srgb,${theme} 42%,transparent)}
-      body{background-image:radial-gradient(ellipse at 85% 0%,color-mix(in srgb,${theme} 16%,transparent),transparent 38%)}
+      :root{--imv-theme:${theme};--imv-theme-text:${text};--imv-theme-soft-text:${softText};--imv-theme-surface:${surface};--purple:${theme};--cyan:${theme};--imv-theme-soft:color-mix(in srgb,${theme} 18%,transparent);--imv-theme-border:color-mix(in srgb,${theme} 58%,transparent)}
+      html,body{background:${theme}!important;color:${text}!important}
+      body{background-image:linear-gradient(135deg,color-mix(in srgb,${theme} 92%,#000),${theme})!important}
+      body :where(h1,h2,h3,h4,h5,h6,p,span,label,small,strong,b,li,dt,dd,legend,figcaption){color:var(--imv-theme-text)}
+      body :where(a){color:var(--imv-theme-text)}
+      body :where(.welcome-sub,.section-sub,.muted,.avatar-help,.account-status,.premium-foot,.home-empty,.home-loading,.card-info p,.feature p,.plan p,.social-link-note){color:var(--imv-theme-soft-text)!important}
+      .topbar,.sidebar,.account-card,.profile-card,.player-card,.community-card,.community-panel,.chat-panel,.plan,.feature,.game-card,.settings-menu,.auth-card,.sidebar-note,.modal,.panel,.card{background:var(--imv-theme-surface)!important;color:var(--imv-theme-text)!important;border-color:var(--imv-theme-border)!important}
       .topbar{border-bottom-color:var(--imv-theme-border)!important;box-shadow:0 1px 0 var(--imv-theme-soft)}
-      .brand-mark,.create-link,.home-section-heading>a,.home-section-heading a,.eyebrow{color:var(--imv-theme)!important}
       .sidebar{border-right-color:var(--imv-theme-border)!important}
-      .side-link:hover,.side-link.selected{background:var(--imv-theme)!important;color:#fff!important;box-shadow:inset 3px 0 color-mix(in srgb,var(--imv-theme) 65%,#000)!important}
-      .button,.back-top,.social-add,.filter.active,.settings-button[aria-expanded="true"],button.primary,.auth-submit{background:var(--imv-theme)!important;background-image:none!important;border-color:var(--imv-theme)!important;color:#fff!important}
+      .brand-mark,.create-link,.home-section-heading>a,.home-section-heading a,.eyebrow{color:var(--imv-theme-text)!important}
+      .side-link{color:var(--imv-theme-text)!important}
+      .side-link:hover,.side-link.selected{background:${theme}!important;color:#fff!important;box-shadow:inset 3px 0 color-mix(in srgb,${theme} 65%,#000)!important}
+      .button,.back-top,.social-add,.filter.active,.settings-button[aria-expanded="true"],button.primary,.auth-submit{background:${theme}!important;background-image:none!important;border-color:${theme}!important;color:#fff!important}
       .button *,.back-top *,.social-add *,.filter.active *{color:#fff!important}
+      input,textarea,select{background:color-mix(in srgb,var(--imv-theme-surface) 82%,#000)!important;color:var(--imv-theme-text)!important;border-color:var(--imv-theme-border)!important}
+      input::placeholder,textarea::placeholder{color:var(--imv-theme-soft-text)!important;opacity:.75}
+      .filter{background:var(--imv-theme-surface)!important;color:var(--imv-theme-text)!important;border-color:var(--imv-theme-border)!important}
       .filter.active{box-shadow:0 2px 10px var(--imv-theme-soft)}
-      .game-card,.feature,.account-card,.plan,.sidebar-note,.settings-menu,.auth-card,.community-card,.community-panel,.chat-panel,.player-card,.profile-card{border-color:var(--imv-theme-border)!important}
-      .game-card:hover,.feature:hover{border-color:var(--imv-theme)!important}
-      input:focus,textarea:focus,select:focus{outline-color:var(--imv-theme)!important;border-color:var(--imv-theme)!important}
-      .home-section-heading h2,.section-heading h2{ text-decoration-color:var(--imv-theme)!important}
-      .premium-logo{border-color:var(--imv-theme)!important}
+      .game-card:hover,.feature:hover{border-color:${theme}!important}
+      input:focus,textarea:focus,select:focus{outline-color:${theme}!important;border-color:${theme}!important}
+      .home-section-heading h2,.section-heading h2{text-decoration-color:${theme}!important}
+      .premium-logo{border-color:${theme}!important}
       .topbar .button,.button:hover,.back-top:hover,.social-add:hover,.filter.active:hover{color:#fff!important;filter:brightness(1.06)}
     `;
   }
