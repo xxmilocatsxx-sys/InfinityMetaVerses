@@ -99,7 +99,7 @@
   function badges(player) {
     let html = '';
     if (Number(player.is_admin) === 1) html += '<span class="account-badge admin-label" title="Administrator" aria-label="Administrator"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><filter id="bhGlow"><feGaussianBlur stdDeviation="2.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle cx="32" cy="32" r="21" fill="#050505" stroke="#fff" stroke-width="3.2" filter="url(#bhGlow)"/><ellipse cx="32" cy="32" rx="31" ry="10.5" transform="rotate(-24 32 32)" fill="none" stroke="#fff" stroke-width="5.2" filter="url(#bhGlow)"/><ellipse cx="32" cy="32" rx="31" ry="10.5" transform="rotate(-24 32 32)" fill="none" stroke="#aaa" stroke-width="1.2"/></svg></span>';
-    if (Number(player.is_premium) === 1 && ['marrlow','buildercat'].includes(String(player.username || '').toLowerCase())) html += '<span class="account-badge premium-badge" title="Premium" aria-label="Premium"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><path d="M11 2.8h18L38 20 29 37.2H11L2 20z" fill="none" stroke="#d6b35f" stroke-width="1.8"/><path d="M14 10h8.2c5 0 8 2.5 8 6.8s-3 6.9-8 6.9h-3v6.3H14zm5.2 4.4v5h2.7c2 0 3.1-.8 3.1-2.5s-1.1-2.5-3.1-2.5z" fill="#f4d58a"/></svg></span>';
+    if (Number(player.is_premium) === 1) html += '<span class="account-badge premium-badge" title="Premium" aria-label="Premium"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><path d="M11 2.8h18L38 20 29 37.2H11L2 20z" fill="none" stroke="#d6b35f" stroke-width="1.8"/><path d="M14 10h8.2c5 0 8 2.5 8 6.8s-3 6.9-8 6.9h-3v6.3H14zm5.2 4.4v5h2.7c2 0 3.1-.8 3.1-2.5s-1.1-2.5-3.1-2.5z" fill="#f4d58a"/></svg></span>';
     if (Number(player.is_verified) === 1) html += '<span class="account-badge verified-badge" title="Verified" aria-label="Verified account"><img src="/assets/verified-badge.png?v=20261222-check" alt="Verified" /></span>';
     return html ? '<span class="account-badges">' + html + '</span>' : '';
   }
@@ -111,7 +111,7 @@
     const items = [];
     if (Number(player.is_admin) === 1) items.push({ key: 'administrator', name: 'Administrator', icon: '<span class="big-badge-admin">◎</span>' });
     if (Number(player.is_verified) === 1) items.push({ key: 'verified', name: 'Verified', icon: '<img src="/assets/verified-badge.png?v=20261222-check" alt="">' });
-    if (Number(player.is_premium) === 1 && ['marrlow','buildercat'].includes(String(player.username || '').toLowerCase())) items.push({ key: 'premium', name: 'Premium', icon: '<span class="big-badge-premium">P</span>' });
+    if (Number(player.is_premium) === 1) items.push({ key: 'premium', name: 'Premium', icon: '<span class="big-badge-premium">P</span>' });
     if (Number(player.is_roblox_plus) === 1 || Number(player.has_roblox_plus) === 1) items.push({ key: 'roblox_plus', name: 'Roblox Plus', icon: '<span class="big-badge-plus">＋</span>' });
     if (Number(player.is_forever_premium) === 1 || Number(player.has_forever_premium) === 1) items.push({ key: 'forever_premium', name: 'Forever Premium', icon: '<span class="big-badge-forever">P</span>' });
     if (!items.length) return '';
