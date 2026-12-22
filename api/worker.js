@@ -128,9 +128,36 @@ async function changeWallet(env, userId, delta) {
     const result = await env.DB.prepare(
       "UPDATE imv_wallets SET balance = ?, updated_at = unixepoch() WHERE user_id = ? AND balance = ?"
     ).bind(next.toString(), userId, currentText).run();
-    if (result.meta?.changes) return { ok: true, balance: next.toString() };
+    if (result.meta?.changes) {
+      await autoVerifyEligibleUsers(env);
+      return { ok: true, balance: next.toString() };
+    }
   }
   return { ok: false, reason: "busy" };
+}
+
+
+async function autoVerifyEligibleUsers(env) {
+  // Verification is permanent once granted: this only promotes accounts that
+  // are currently unverified and never clears an existing verified status.
+  const candidates = await env.DB.prepare(
+    "SELECT u.id, (SELECT COUNT(*) FROM follows f WHERE f.followed_id = u.id) AS followers, (SELECT COUNT(*) FROM follows f WHERE f.follower_id = u.id) AS followings, COALESCE((SELECT w.balance FROM imv_wallets w WHERE w.user_id = u.id LIMIT 1), '0') AS balance FROM users u WHERE u.is_verified = 0 AND u.is_terminated = 0 AND u.is_permanently_banned = 0"
+  ).all();
+
+  for (const candidate of candidates.results || []) {
+    const followers = Number(candidate.followers || 0);
+    const followings = Number(candidate.followings || 0);
+    const balanceText = String(candidate.balance ?? "0");
+    let hasEnoughInfBux = false;
+    if (/^\\d+$/.test(balanceText)) {
+      try { hasEnoughInfBux = BigInt(balanceText) >= 6000000000n; } catch {}
+    }
+    if (followers >= 200 || followings >= 4000 || hasEnoughInfBux) {
+      await env.DB.prepare(
+        "UPDATE users SET is_verified = 1 WHERE id = ? AND is_verified = 0"
+      ).bind(candidate.id).run();
+    }
+  }
 }
 
 
@@ -637,6 +664,7 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/api/players") {
+      await autoVerifyEligibleUsers(env);
       // Create the platform-managed assistant account once, unless it was terminated
       // or another user has claimed the released username.
       let assistant = await env.DB.prepare(
@@ -719,6 +747,7 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname.startsWith("/api/users/") && url.pathname.endsWith("/profile")) {
+      await autoVerifyEligibleUsers(env);
       const rawId = url.pathname.slice("/api/users/".length, -"/profile".length);
       const publicId = Number(rawId);
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Player not found." }, 404, headers);
@@ -1261,6 +1290,7 @@ export default {
       } else {
         await env.DB.prepare("DELETE FROM follows WHERE follower_id = ? AND followed_id = ?").bind(user.id, target.id).run();
       }
+      await autoVerifyEligibleUsers(env);
       return json({ ok: true }, 200, headers);
     }
 
