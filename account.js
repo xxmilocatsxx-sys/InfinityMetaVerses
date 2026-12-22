@@ -119,6 +119,7 @@
         })
       });
       status.textContent = 'Profile saved!';
+      if (hasPremium && byId('themeColor') && window.IMVApplyAccountTheme) window.IMVApplyAccountTheme(byId('themeColor').value);
       paintAvatar();
     } catch (error) {
       status.textContent = 'Could not save profile: ' + error.message;
