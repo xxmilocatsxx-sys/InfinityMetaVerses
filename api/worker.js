@@ -785,6 +785,22 @@ export default {
       return json({ ok: true, action, public_id: publicId }, 200, headers);
     }
 
+    if (request.method === "POST" && url.pathname === "/api/admin/premium-test") {
+      const admin = await currentUser(request, env);
+      const allowedAdmin = admin && admin.is_admin === 1 &&
+        ["marrlow", "buildercat"].includes(String(admin.username || "").toLowerCase());
+      if (!allowedAdmin) return json({ error: "Premium testing controls are restricted to Marrlow and BuilderCat administrator accounts." }, 403, headers);
+      const body = await bodyJson(request);
+      const publicId = Number(body?.public_id);
+      if (!Number.isSafeInteger(publicId) || publicId < 1 || typeof body?.is_premium !== "boolean") {
+        return json({ error: "Enter a valid player ID and choose Grant or Revoke Premium." }, 400, headers);
+      }
+      const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found or account is unavailable." }, 404, headers);
+      await env.DB.prepare("UPDATE users SET is_premium = ? WHERE id = ?").bind(body.is_premium ? 1 : 0, target.id).run();
+      return json({ ok: true, public_id: publicId, is_premium: body.is_premium }, 200, headers);
+    }
+
     if (request.method === "POST" && url.pathname === "/api/admin/badges") {
       const admin = await currentUser(request, env);
       if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
