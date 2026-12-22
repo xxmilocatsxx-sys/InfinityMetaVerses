@@ -2,24 +2,36 @@
   'use strict';
   const API = 'https://infinitymetaverse-api.xxmilocatsxx.workers.dev';
   function formatInfBux(value) {
-  const n = Number(value || 0);
-  if (!Number.isFinite(n)) return '0';
-  const units = [[1e21, 'sx'], [1e18, 'qi'], [1e15, 'qa'], [1e12, 't'], [1e9, 'b'], [1e6, 'm'], [1e3, 'k']];
+  let n;
+  try { n = BigInt(String(value ?? '0')); } catch { return '0'; }
+  if (n < 0n) return '0';
+  if (n >= 10n ** 24n) {
+    const digits = n.toString();
+    const fraction = digits.slice(1, 3).replace(/0+$/, '');
+    return digits[0] + (fraction ? '.' + fraction : '') + 'e' + (digits.length - 1);
+  }
+  const units = [
+    [10n ** 3n, 'k'], [10n ** 6n, 'm'], [10n ** 9n, 'b'],
+    [10n ** 12n, 't'], [10n ** 15n, 'qa'], [10n ** 18n, 'qi'],
+    [10n ** 21n, 'sx']
+  ];
   for (let i = units.length - 1; i >= 0; i--) {
     let [size, suffix] = units[i];
-    if (Math.abs(n) < size) continue;
-    let scaled = n / size;
-    let decimals = Math.abs(scaled) >= 100 ? 0 : Math.abs(scaled) >= 10 ? 1 : 2;
-    let rounded = Number(scaled.toFixed(decimals));
-    if (Math.abs(rounded) >= 1000 && i > 0) {
-      [size, suffix] = units[i - 1];
-      scaled = n / size;
-      decimals = Math.abs(scaled) >= 100 ? 0 : Math.abs(scaled) >= 10 ? 1 : 2;
-      rounded = Number(scaled.toFixed(decimals));
+    if (n < size) continue;
+    let precision = n / size >= 100n ? 0 : n / size >= 10n ? 1 : 2;
+    let factor = 10n ** BigInt(precision);
+    let rounded = (n * factor + size / 2n) / size;
+    if (rounded >= 1000n * factor && i < units.length - 1) {
+      [size, suffix] = units[i + 1];
+      precision = n / size >= 100n ? 0 : n / size >= 10n ? 1 : 2;
+      factor = 10n ** BigInt(precision);
+      rounded = (n * factor + size / 2n) / size;
     }
-    return String(rounded) + suffix;
+    const whole = rounded / factor;
+    const fraction = (rounded % factor).toString().padStart(precision, '0').replace(/0+$/, '');
+    return whole.toString() + (fraction ? '.' + fraction : '') + suffix;
   }
-  return Math.trunc(n).toLocaleString('en-US');
+  return n.toLocaleString('en-US');
 }
   const tabs = [...document.querySelectorAll('[data-avatar-page]')];
   const customize = document.getElementById('customizePage');
@@ -54,7 +66,7 @@
       const response = await fetch(API + '/api/wallet', {credentials:'include'});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Sign in to view your balance.');
-      balanceValue = Number(data.balance || 0);
+      balanceValue = String(data.balance || '0');
       balance.textContent = 'InfBux: ' + formatInfBux(balanceValue);
     } catch (error) {
       balance.textContent = error.message;
@@ -118,8 +130,8 @@
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Purchase failed.');
-      if (typeof data.balance === 'number') {
-        balanceValue = data.balance;
+      if (data.balance !== undefined && data.balance !== null) {
+        balanceValue = String(data.balance);
         balance.textContent = 'InfBux: ' + formatInfBux(balanceValue);
       } else await loadBalance();
       button.textContent = 'Owned';
