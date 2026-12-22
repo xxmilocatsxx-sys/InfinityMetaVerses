@@ -6,6 +6,25 @@ const status=document.getElementById('premiumStatus');
 fetch(API+'/api/me',{credentials:'include'}).then(r=>r.json()).then(({user})=>{
  if(user && user.is_admin===1 && ['marrlow','buildercat'].includes(String(user.username||'').toLowerCase())) box.style.display='block';
 }).catch(()=>{});
+const trialButton=document.getElementById('activatePremiumTrial');
+const trialStatus=document.getElementById('trialStatus');
+if(trialButton){
+ trialButton.addEventListener('click',async()=>{
+  trialButton.disabled=true;trialStatus.textContent='Starting your free trial…';
+  try{
+   const response=await fetch(API+'/api/premium/trial',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||'Could not start the free trial.');
+   trialStatus.textContent='Your free Premium trial is active for 1 week. Open My profile to choose your theme colour.';
+   trialButton.textContent='Trial active';
+  }catch(error){trialStatus.textContent=error.message||'Something went wrong.';trialButton.disabled=false;}
+ });
+}
+fetch(API+'/api/me',{credentials:'include'}).then(r=>r.json()).then(({user})=>{
+ if(!user){trialStatus.textContent='Log in to activate your free trial.';trialButton.disabled=true;}
+ else if(Number(user.is_premium)===1){trialStatus.textContent='Your account already has Premium active.';trialButton.disabled=true;trialButton.textContent='Premium active';}
+}).catch(()=>{});
+
 form.addEventListener('submit',async e=>{
  e.preventDefault();const button=form.querySelector('button');button.disabled=true;status.textContent='Applying test change…';
  try{
