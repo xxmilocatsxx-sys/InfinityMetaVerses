@@ -421,6 +421,10 @@ export default {
 
     if (!env.DB) return json({ error: "Database is not configured." }, 500, headers);
     if (!isAllowedOrigin(origin)) return json({ error: "Origin not allowed." }, 403);
+    const premiumExpiryNow = Math.floor(Date.now() / 1000);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_premium_trials (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, started_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, is_active INTEGER NOT NULL DEFAULT 1)").run();
+    await env.DB.prepare("UPDATE users SET is_premium = 0 WHERE id IN (SELECT user_id FROM user_premium_trials WHERE expires_at <= ? AND is_active = 1)").bind(premiumExpiryNow).run();
+    await env.DB.prepare("UPDATE user_premium_trials SET is_active = 0 WHERE expires_at <= ? AND is_active = 1").bind(premiumExpiryNow).run();
 
 
     if (request.method === "GET" && url.pathname === "/api/username-availability") {
