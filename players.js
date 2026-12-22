@@ -127,7 +127,7 @@
     return '<section class="profile-big-badges" aria-label="Player badges"><h3>Platform Achievements</h3><div class="profile-big-badge-grid">' +
       items.map(item => '<button class="profile-big-badge" type="button" data-badge-key="' + item.key + '">' +
         '<span class="profile-big-badge-art">' + item.icon + '</span><span class="profile-big-badge-name">' + item.name + '</span></button>').join('') +
-      '</div><div class="badge-date-panel" id="badgeDatePanel" hidden role="status"></div></section>';
+      '</div><div class="badge-date-panel" id="badgeDatePanel" hidden role="status"></div><a class="achievements-see-more" href="/achievements.html?public_id=' + encodeURIComponent(player.public_id) + '">See More →</a></section>';
   }
 
   function formatBadgeDate(value) {
