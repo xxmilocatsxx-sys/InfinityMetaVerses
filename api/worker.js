@@ -386,9 +386,10 @@ export default {
       const now = Math.floor(Date.now() / 1000);
       await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
       const taken = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = lower(?) AND is_terminated = 0 LIMIT 1").bind(username).first();
+      const historical = await env.DB.prepare("SELECT h.username FROM username_history h JOIN users u ON u.id = h.user_id WHERE lower(h.username) = lower(?) AND u.is_terminated = 0 LIMIT 1").bind(username).first();
       const reserved = await env.DB.prepare("SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1").bind(username, now).first();
       const platformName = username.toLowerCase() === "chatgpt";
-      const available = !taken && !reserved && !platformName;
+      const available = !taken && !historical && !reserved && !platformName;
       return json({ available, message: available ? "Username is available" : "Username taken by players" }, 200, headers);
     }
 
@@ -443,7 +444,11 @@ export default {
       const reservation = await env.DB.prepare(
         "SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1"
       ).bind(username, now).first();
+      const historicalName = await env.DB.prepare(
+        "SELECT h.username FROM username_history h JOIN users u ON u.id = h.user_id WHERE lower(h.username) = lower(?) AND u.is_terminated = 0 LIMIT 1"
+      ).bind(username).first();
       if (reservation) return json({ error: "That username is temporarily reserved." }, 409, headers);
+      if (historicalName) return json({ error: "That username is reserved as an active player's previous username." }, 409, headers);
       if (username.toLowerCase() === "chatgpt") {
         const wasTerminated = await env.DB.prepare(
           "SELECT 1 AS found FROM username_history h JOIN users u ON u.id = h.user_id WHERE lower(h.username) = 'chatgpt' AND u.is_terminated = 1 LIMIT 1"
@@ -514,7 +519,8 @@ export default {
       await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
       const reservation = await env.DB.prepare("SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1").bind(username, now).first();
       const taken = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = lower(?) AND is_terminated = 0 LIMIT 1").bind(username).first();
-      if (reservation || taken) return json({ error: "Username taken by players" }, 409, headers);
+      const historicalName = await env.DB.prepare("SELECT h.username FROM username_history h JOIN users u ON u.id = h.user_id WHERE lower(h.username) = lower(?) AND u.is_terminated = 0 AND u.id <> ? LIMIT 1").bind(username, user.id).first();
+      if (reservation || taken || historicalName) return json({ error: "Username taken by players" }, 409, headers);
       const price = user.is_admin === 1 ? 200 : 10000;
       await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
       const charged = await env.DB.prepare("UPDATE imv_wallets SET balance = balance - ?, updated_at = unixepoch() WHERE user_id = ? AND balance >= ?").bind(price, user.id, price).run();
@@ -798,12 +804,11 @@ export default {
       const replacement = "terminated_" + randomHex(4);
       await env.DB.prepare("UPDATE users SET username = ?, email = ?, is_terminated = 1, terminated_at = ? WHERE id = ?")
         .bind(replacement, replacement + "@terminated.infinitymetaverse.invalid", now, target.id).run();
-      if (oldUsername.toLowerCase() === "chatgpt") {
-        await env.DB.prepare(
-          "INSERT INTO username_reservations (username, reserved_until, reason) VALUES ('ChatGPT', ?, 'permanent_termination') ON CONFLICT(username) DO UPDATE SET reserved_until = excluded.reserved_until, reason = excluded.reason"
-        ).bind(now + 30 * 24 * 60 * 60).run();
-      }
-      return json({ ok: true, terminated: true, reserved_username: oldUsername.toLowerCase() === "chatgpt" ? "ChatGPT" : null, reservation_days: oldUsername.toLowerCase() === "chatgpt" ? 30 : 0 }, 200, headers);
+      // Reserve every current and historical username for 30 days after permanent termination.
+      await env.DB.prepare(
+        "INSERT INTO username_reservations (username, reserved_until, reason) SELECT username, ?, 'permanent_termination' FROM (SELECT ? AS username UNION SELECT username FROM username_history WHERE user_id = ?) WHERE 1 ON CONFLICT(username) DO UPDATE SET reserved_until = excluded.reserved_until, reason = excluded.reason"
+      ).bind(now + 30 * 24 * 60 * 60, oldUsername, target.id).run();
+      return json({ ok: true, terminated: true, reserved_usernames: true, reservation_days: 30 }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/api/verification/self") {
