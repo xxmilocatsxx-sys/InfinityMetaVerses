@@ -142,8 +142,9 @@ async function currentUser(request, env) {
   if (!token) return null;
   const tokenHash = await digest(token);
   const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_roles (user_id TEXT NOT NULL, role_key TEXT NOT NULL CHECK (role_key IN ('tester')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, role_key))").run();
   const row = await env.DB.prepare(
-    "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, users.is_premium, users.is_verified FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.is_terminated = 0 AND users.is_banned = 0 AND users.is_permanently_banned = 0 LIMIT 1"
+    "SELECT users.id, users.public_id, users.username, users.email, users.is_admin, users.is_premium, users.is_verified, CASE WHEN EXISTS (SELECT 1 FROM user_testing_roles tr WHERE tr.user_id = users.id AND tr.role_key = 'tester') THEN 1 ELSE 0 END AS is_tester FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.is_terminated = 0 AND users.is_banned = 0 AND users.is_permanently_banned = 0 LIMIT 1"
   ).bind(tokenHash, now).first();
   return row || null;
 }
@@ -644,8 +645,9 @@ export default {
       }
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_roles (user_id TEXT NOT NULL, role_key TEXT NOT NULL CHECK (role_key IN ('tester')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, role_key))").run();
       const result = await env.DB.prepare(
-        "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.is_terminated = 0 AND (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
+        "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, CASE WHEN EXISTS (SELECT 1 FROM user_testing_roles tr WHERE tr.user_id = u.id AND tr.role_key = 'tester') THEN 1 ELSE 0 END AS is_tester, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.is_terminated = 0 AND (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
       ).bind(Math.floor(Date.now() / 1000) - 300, query, query, query, limit).all();
       const viewer = await currentUser(request, env);
       const canSeeMarrlowAvatar = String(viewer?.username || "").toLowerCase() === "marrlow";
