@@ -190,7 +190,9 @@
         '<button class="button" id="followButton" type="button">' + (social.is_following ? 'Unfollow' : 'Follow') + '</button>' +
         '<button class="button button-secondary" id="friendButton" type="button">' +
         ({ friends: 'Friends', sent: 'Request sent', received: 'Accept friend request', none: 'Add Friend' }[social.friend_status] || 'Add Friend') +
-        '</button></div>';
+        '</button>' +
+        (social.friend_status === 'friends' ? '<button class="button button-secondary" id="unfriendButton" type="button">Unfriend</button>' : '') +
+        '</div>';
       const rawJoinDate = player.joined_at ?? player.created_at ?? player.createdAt ?? player.join_date;
       const parsedJoinDate = rawJoinDate == null || rawJoinDate === ''
         ? null
@@ -402,6 +404,24 @@
           }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Could not update follow.'); });
           loadProfile(identifier, isPublicId);
         } catch (error) { document.getElementById('socialStatus').textContent = error.message; followButton.disabled = false; }
+      });
+      const unfriendButton = document.getElementById('unfriendButton');
+      if (unfriendButton) unfriendButton.addEventListener('click', async () => {
+        if (!confirm('Unfriend ' + player.username + '?')) return;
+        unfriendButton.disabled = true;
+        try {
+          const response = await fetch(API + '/api/friends/remove', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ public_id: player.public_id })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Could not unfriend player.');
+          loadProfile(identifier, isPublicId);
+        } catch (error) {
+          document.getElementById('socialStatus').textContent = error.message;
+          unfriendButton.disabled = false;
+        }
       });
       const friendButton = document.getElementById('friendButton');
       if (friendButton) friendButton.addEventListener('click', async () => {
