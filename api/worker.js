@@ -1097,6 +1097,22 @@ export default {
     }
 
 
+    if (request.method === "POST" && url.pathname === "/api/friends/remove") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "Sign in to unfriend players." }, 401, headers);
+      const body = await bodyJson(request);
+      const publicId = Number(body?.public_id);
+      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Invalid player ID." }, 400, headers);
+      const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found." }, 404, headers);
+      if (target.id === user.id) return json({ error: "You cannot unfriend yourself." }, 400, headers);
+      const result = await env.DB.prepare(
+        "DELETE FROM friendships WHERE status = 'accepted' AND ((requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?))"
+      ).bind(user.id, target.id, target.id, user.id).run();
+      if (!result.meta?.changes) return json({ error: "You are not friends with this player." }, 404, headers);
+      return json({ ok: true }, 200, headers);
+    }
+
     if (request.method === "GET" && url.pathname === "/api/social") {
       const publicId = Number(url.searchParams.get("public_id"));
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Invalid player ID." }, 400, headers);
