@@ -682,6 +682,24 @@ export default {
         "SELECT username FROM username_history WHERE user_id = ? ORDER BY changed_at ASC"
       ).bind(player.id).all();
       player.previous_usernames = (history.results || []).map(row => row.username);
+      const badgeHistory = await env.DB.prepare(
+        "SELECT action, created_at FROM moderation_logs WHERE target_id = ? AND action IN ('make_admin', 'verify', 'unverify', 'premium_grant', 'premium_revoke') ORDER BY created_at ASC"
+      ).bind(player.id).all();
+      const badgeDates = {};
+      for (const entry of badgeHistory.results || []) {
+        if (entry.action === "make_admin" && !badgeDates.administrator) badgeDates.administrator = entry.created_at;
+        if (entry.action === "verify") badgeDates.verified = entry.created_at;
+        if (entry.action === "unverify") delete badgeDates.verified;
+        if (entry.action === "premium_grant") badgeDates.premium = entry.created_at;
+        if (entry.action === "premium_revoke") delete badgeDates.premium;
+      }
+      player.badge_received_dates = badgeDates;
+      if (Number(player.is_admin) === 1) {
+        player.badge_received_dates.administrator = Math.floor(Date.now() / 1000);
+      }
+      if (Number(player.is_admin) === 1 && ['marrlow', 'buildercat'].includes(String(player.username || '').toLowerCase())) {
+        player.badge_received_dates.infinity_metaverse = player.joined_at || player.created_at || null;
+      }
       await attachTestingBadges(env, player, player.id);
       delete player.id;
       applyPlatformAvatar(player);
