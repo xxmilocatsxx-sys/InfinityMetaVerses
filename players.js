@@ -208,7 +208,7 @@
         '<button type="button" data-player-view="favourites">Favourites</button>' +
         (isOwnProfile && Number(player.is_verified) === 1 ? '<button type="button" data-self-action="unverify">Remove My Verified Badge</button>' : '') +
         (isOwnProfile ? '<button type="button" data-self-action="change_username">Change Username</button>' : '') +
-        (isAdminViewer ? '<hr>' + (isPremiumManager ? '<button type="button" data-admin-action="toggle_premium">' + (Number(player.is_premium) === 1 ? 'Revoke Premium' : 'Grant Premium') + '</button>' : '') + '<button type="button" data-admin-action="grant_infbux">Grant InfBux</button><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
+        (isAdminViewer ? '<hr>' + (isPremiumManager ? '<button type="button" data-admin-action="toggle_premium">' + (Number(player.is_premium) === 1 ? 'Revoke Premium' : 'Grant Premium') + '</button><button type="button" data-admin-action="toggle_roblox_plus">' + (Number(player.is_roblox_plus) === 1 ? 'Revoke Roblox Plus' : 'Grant Roblox Plus') + '</button><button type="button" data-admin-action="toggle_forever_premium">' + (Number(player.is_forever_premium) === 1 ? 'Revoke Forever Premium' : 'Grant Forever Premium') + '</button>' : '') + '<button type="button" data-admin-action="grant_infbux">Grant InfBux</button><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
         '</div></details></div>' +
         '<p>@' + escapeHtml(player.username) + '</p>' +
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
@@ -300,6 +300,26 @@
         if (adminButton) {
           if (!isAdminViewer) return;
           const action = adminButton.dataset.adminAction;
+          if (action === 'toggle_roblox_plus' || action === 'toggle_forever_premium') {
+            if (!isPremiumManager) return;
+            const badgeKey = action === 'toggle_roblox_plus' ? 'roblox_plus' : 'forever_premium';
+            const grant = Number(action === 'toggle_roblox_plus' ? player.is_roblox_plus : player.is_forever_premium) !== 1;
+            const badgeName = badgeKey === 'roblox_plus' ? 'Roblox Plus' : 'Forever Premium';
+            if (!window.confirm((grant ? 'Grant ' : 'Revoke ') + badgeName + ' for @' + player.username + '?')) return;
+            adminButton.disabled = true;
+            try {
+              const response = await fetch(API + '/api/admin/testing-badges', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ public_id:Number(player.public_id), badge_key:badgeKey, grant }) });
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error || 'Could not update ' + badgeName + '.');
+              await loadProfile(identifier, isPublicId);
+            } catch (error) {
+              const status = document.getElementById('socialStatus');
+              if (status) status.textContent = error.message;
+              adminButton.disabled = false;
+            }
+            menu.open = false;
+            return;
+          }
           if (action === 'toggle_premium') {
             if (!isPremiumManager) return;
             const grant = Number(player.is_premium) !== 1;
