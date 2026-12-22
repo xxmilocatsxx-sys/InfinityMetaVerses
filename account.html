@@ -23,12 +23,13 @@
 <label>Display name<input id="displayName" name="display_name" maxlength="24" placeholder="How should players see you?"></label>
 <label>About me<textarea id="description" name="description" maxlength="160" placeholder="Tell the community a little about yourself."></textarea></label>
 <section class="social-link-editor" aria-labelledby="socialLinksHeading"><h2 id="socialLinksHeading">Social Networks</h2><p class="social-link-note">Choose an app and enter your public username or handle. Custom URLs are not accepted.</p><div id="socialLinksList"></div><button class="social-add" type="button" id="addSocialLink">Add Social Network</button></section><p class="avatar-help">Profile pictures are disabled. Your profile uses a generated avatar.</p><label>Avatar colour<input id="avatarColor" name="avatar_color" type="color" value="#7657d9"></label>
+<section id="premiumThemeSettings" hidden><h2>Premium theme colour</h2><label>Theme colour<input id="themeColor" name="theme_color" type="color" value="#335fff"></label><p class="avatar-help">This changes the colours only in your own account view. It will not change the website for other players.</p></section>
 <div class="account-actions"><button class="button" type="submit">Save profile</button><button class="button button-small" type="button" id="logoutButton">Log out</button></div>
 <p class="account-status" id="accountStatus" role="status"></p>
 </form>
 </section>
 </main>
-<script src="account.js?v=20261222-social-links-1"></script>
+<script src="account.js?v=20261222-account-theme1"></script>
 <script src="deployment-notice.js?v=20261219-1"></script>
 <script src="auth.js?v=20261219-3"></script>
 </body></html>
