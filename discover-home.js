@@ -3,11 +3,11 @@
   const API = 'https://infinitymetaverse-api.xxmilocatsxx.workers.dev';
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const badge = (kind) => kind === 'verified' ? '<span class="mini-badge verified" title="Verified" aria-label="Verified">✓</span>' : '<span class="mini-badge admin" title="Administrator" aria-label="Administrator">✦</span>';
+  const badge = (kind) => kind === 'verified' ? '<span class="mini-badge verified" title="Verified" aria-label="Verified"><img src="/assets/verified-badge.png?v=20261222-check" alt=""></span>' : '<span class="mini-badge admin" title="Administrator" aria-label="Administrator"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="21" fill="#050505" stroke="#fff" stroke-width="3.2"/><ellipse cx="32" cy="32" rx="31" ry="10.5" transform="rotate(-24 32 32)" fill="none" stroke="#fff" stroke-width="5.2"/><ellipse cx="32" cy="32" rx="31" ry="10.5" transform="rotate(-24 32 32)" fill="none" stroke="#aaa" stroke-width="1.2"/></svg></span>';
   const badges = player => (Number(player?.is_verified) === 1 ? badge('verified') : '') + (Number(player?.is_admin) === 1 ? badge('admin') : '');
   const initial = name => esc((String(name || '?').trim()[0] || '?').toUpperCase());
-  const statusClass = player => player?.is_online ? (player?.presence_status === 'studio' ? 'studio' : player?.presence_status === 'playing' ? 'playing' : '') : 'offline';
-  const dot = player => '<span class="presence-dot ' + statusClass(player) + '" title="' + (player?.is_online ? (player?.presence_status === 'studio' ? 'In InfinityMetaVerse Studio' : player?.presence_status === 'playing' ? 'Playing a game' : 'Online') : 'Offline') + '"></span>';
+  const statusClass = player => Number(player?.is_online) === 1 || player?.is_online === true ? 'online' : 'offline';
+  const dot = player => '<span class="presence-dot ' + statusClass(player) + '" title="' + (statusClass(player) === 'online' ? 'Online' : 'Offline') + '" aria-label="' + (statusClass(player) === 'online' ? 'Online' : 'Offline') + '"></span>';
   const headshot = (player, cls='') => '<div class="headshot-wrap ' + cls + '"><span class="headshot">' + initial(player?.display_name || player?.username) + '</span>' + dot(player) + '<span class="headshot-badges">' + badges(player) + '</span></div>';
   async function get(path) { const response = await fetch(API + path, {credentials:'include'}); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'Could not load data.'); return data; }
   async function playerByName(username) { try { const data = await get('/api/players?q=' + encodeURIComponent(username) + '&limit=50'); const list = data.players || data.results || []; return list.find(p => String(p.username).toLowerCase() === String(username).toLowerCase()) || {username}; } catch { return {username}; } }
@@ -18,8 +18,8 @@
       $('ownDisplayname').textContent = display; $('ownUsername').textContent = '@' + (user.username || '');
       $('ownHeadshot').textContent = initial(display);
       $('ownHeadshotBadges').innerHTML = badges(user); $('ownNameBadges').innerHTML = badges(user);
-      const presence = $('ownPresence'); presence.className = 'presence-dot ' + (user.presence_status === 'studio' ? 'studio' : user.presence_status === 'playing' ? 'playing' : '');
-      presence.title = user.presence_status === 'studio' ? 'In InfinityMetaVerse Studio' : user.presence_status === 'playing' ? 'Playing a game' : 'Online';
+      const presence = $('ownPresence'); const isOnline = Number(user.is_online) === 1 || user.is_online === true; presence.className = 'presence-dot ' + (isOnline ? 'online' : 'offline');
+      presence.title = isOnline ? 'Online' : 'Offline'; presence.setAttribute('aria-label', presence.title);
     } catch (error) { $('ownDisplayname').textContent = 'Profile unavailable'; console.error(error); }
     try {
       const data = await get('/api/friends');
