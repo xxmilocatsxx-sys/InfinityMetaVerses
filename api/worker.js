@@ -614,7 +614,7 @@ export default {
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
       const result = await env.DB.prepare(
-        "SELECT u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.is_terminated = 0 AND (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
+        "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.is_terminated = 0 AND (? = '' OR instr(lower(u.username), lower(?)) > 0 OR instr(lower(COALESCE(p.display_name, '')), lower(?)) > 0) ORDER BY is_online DESC, u.username COLLATE NOCASE ASC LIMIT ?"
       ).bind(Math.floor(Date.now() / 1000) - 300, query, query, query, limit).all();
       return json({ players: (result.results || []).map(applyPlatformAvatar) }, 200, headers);
     }
@@ -631,6 +631,18 @@ export default {
         "SELECT username FROM username_history WHERE user_id = (SELECT id FROM users WHERE public_id = ? LIMIT 1) ORDER BY changed_at ASC"
       ).bind(publicId).all();
       player.previous_usernames = (history.results || []).map(row => row.username);
+      const badgeHistory = await env.DB.prepare(
+        "SELECT action, created_at FROM moderation_logs WHERE target_id = ? AND action IN ('make_admin', 'verify', 'unverify', 'premium_grant', 'premium_revoke') ORDER BY created_at ASC"
+      ).bind(player.id).all();
+      const badgeDates = {};
+      for (const entry of badgeHistory.results || []) {
+        if (entry.action === "make_admin" && !badgeDates.administrator) badgeDates.administrator = entry.created_at;
+        if (entry.action === "verify") badgeDates.verified = entry.created_at;
+        if (entry.action === "unverify") delete badgeDates.verified;
+        if (entry.action === "premium_grant") badgeDates.premium = entry.created_at;
+        if (entry.action === "premium_revoke") delete badgeDates.premium;
+      }
+      player.badge_received_dates = badgeDates;
       applyPlatformAvatar(player);
       return json({ player }, 200, headers);
     }
@@ -798,6 +810,9 @@ export default {
       const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found or account is unavailable." }, 404, headers);
       await env.DB.prepare("UPDATE users SET is_premium = ? WHERE id = ?").bind(body.is_premium ? 1 : 0, target.id).run();
+      await env.DB.prepare(
+        "INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, ?, '', ?)"
+      ).bind(randomHex(16), admin.id, target.id, body.is_premium ? "premium_grant" : "premium_revoke", Math.floor(Date.now() / 1000)).run();
       return json({ ok: true, public_id: publicId, is_premium: body.is_premium }, 200, headers);
     }
 
