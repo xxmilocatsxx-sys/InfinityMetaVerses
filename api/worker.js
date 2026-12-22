@@ -115,13 +115,15 @@ async function changeWallet(env, userId, delta) {
   // concurrent requests from overwriting one another.
   for (let attempt = 0; attempt < 20; attempt++) {
     await ensureWallet(env, userId);
-    const row = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(userId).first();
+    const row = await env.DB.prepare("SELECT balance, typeof(balance) AS balance_type FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(userId).first();
     const currentText = String(row?.balance ?? "0");
-    if (!/^\\d+$/.test(currentText)) return { ok: false, reason: "invalid_balance" };
+    if (!/^\d+$/.test(currentText)) return { ok: false, reason: "invalid_balance" };
     const current = BigInt(currentText);
     const next = current + delta;
     if (next < 0n) return { ok: false, reason: "insufficient", balance: current.toString() };
     if (next > MAX_INFBux_BALANCE) return { ok: false, reason: "maximum", balance: current.toString() };
+    // Until migration 0018 has been applied, SQLite still stores INTEGER balances.
+    if (row?.balance_type !== "text" && next > 9007199254740991n) return { ok: false, reason: "migration_required", balance: current.toString() };
     const result = await env.DB.prepare(
       "UPDATE imv_wallets SET balance = ?, updated_at = unixepoch() WHERE user_id = ? AND balance = ?"
     ).bind(next.toString(), userId, currentText).run();
@@ -900,7 +902,7 @@ export default {
       if (!target) return json({ error: "Player not found or account is permanently banned." }, 404, headers);
       await ensureWallet(env, target.id);
       const update = await changeWallet(env, target.id, amount);
-      if (!update.ok) return json({ error: update.reason === "maximum" ? "This grant would exceed the maximum supported balance of 10^46 InfBux." : "The wallet could not be updated. Please retry." }, 400, headers);
+      if (!update.ok) return json({ error: update.reason === "maximum" ? "This grant would exceed the maximum supported wallet balance." : update.reason === "migration_required" ? "The InfBux database upgrade must be applied before balances above 9 quadrillion can be granted." : "The wallet could not be updated. Please retry." }, 400, headers);
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(target.id).first();
       await env.DB.prepare("INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, 'grant_infbux', ?, ?)").bind(randomHex(16), admin.id, target.id, amount.toString(), Math.floor(Date.now() / 1000)).run();
       return json({ ok: true, public_id: publicId, username: target.username, granted: amount.toString(), balance: String(wallet?.balance || "0") }, 200, headers);
