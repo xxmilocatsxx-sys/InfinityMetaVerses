@@ -91,6 +91,44 @@ function randomHex(length) {
   crypto.getRandomValues(bytes);
   return hex(bytes);
 }
+const MAX_INFBux_BALANCE = 10n ** 46n;
+
+function parseInfBuxAmount(value) {
+  const raw = typeof value === "string" ? value.trim() :
+    (typeof value === "number" && Number.isSafeInteger(value) ? String(value) : "");
+  if (!/^\\d{1,47}$/.test(raw)) return null;
+  try {
+    const amount = BigInt(raw);
+    return amount >= 0n && amount <= MAX_INFBux_BALANCE ? amount : null;
+  } catch {
+    return null;
+  }
+}
+
+async function ensureWallet(env, userId) {
+  await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, '500')").bind(userId).run();
+}
+
+async function changeWallet(env, userId, delta) {
+  // Compare-and-swap keeps arbitrary-precision decimal balances exact and prevents
+  // concurrent requests from overwriting one another.
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await ensureWallet(env, userId);
+    const row = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(userId).first();
+    const currentText = String(row?.balance ?? "0");
+    if (!/^\\d+$/.test(currentText)) return { ok: false, reason: "invalid_balance" };
+    const current = BigInt(currentText);
+    const next = current + delta;
+    if (next < 0n) return { ok: false, reason: "insufficient", balance: current.toString() };
+    if (next > MAX_INFBux_BALANCE) return { ok: false, reason: "maximum", balance: current.toString() };
+    const result = await env.DB.prepare(
+      "UPDATE imv_wallets SET balance = ?, updated_at = unixepoch() WHERE user_id = ? AND balance = ?"
+    ).bind(next.toString(), userId, currentText).run();
+    if (result.meta?.changes) return { ok: true, balance: next.toString() };
+  }
+  return { ok: false, reason: "busy" };
+}
+
 
 async function digest(value) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -408,23 +446,24 @@ export default {
       if (!item) return json({ error: "That Catalog item is unavailable." }, 404, headers);
       const owned = await env.DB.prepare("SELECT 1 AS owned FROM inventory WHERE user_id = ? AND item_id = ? LIMIT 1").bind(user.id, itemId).first();
       if (owned) return json({ error: "You already own this item." }, 409, headers);
-      const price = Math.max(0, Number(item.price || 0));
-      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
-      if (price > 0) {
-        const charged = await env.DB.prepare("UPDATE imv_wallets SET balance = balance - ?, updated_at = unixepoch() WHERE user_id = ? AND balance >= ?").bind(price, user.id, price).run();
-        if (!charged.meta?.changes) {
+      const price = parseInfBuxAmount(String(item.price || 0));
+      if (price === null) return json({ error: "This Catalog price is invalid." }, 400, headers);
+      await ensureWallet(env, user.id);
+      if (price > 0n) {
+        const charged = await changeWallet(env, user.id, -price);
+        if (!charged.ok) {
           const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ?").bind(user.id).first();
-          return json({ error: "Not enough InfBux. You have " + (wallet?.balance || 0) + " InfBux.", balance: wallet?.balance || 0 }, 400, headers);
+          return json({ error: "Not enough InfBux. You have " + String(wallet?.balance || "0") + " InfBux.", balance: String(wallet?.balance || "0") }, 400, headers);
         }
       }
       try {
         await env.DB.prepare("INSERT INTO inventory (user_id, item_id) VALUES (?, ?)").bind(user.id, itemId).run();
       } catch {
-        if (price > 0) await env.DB.prepare("UPDATE imv_wallets SET balance = balance + ?, updated_at = unixepoch() WHERE user_id = ?").bind(price, user.id).run();
+        if (price > 0n) await changeWallet(env, user.id, price);
         return json({ error: "Purchase could not be completed. Your balance was restored." }, 409, headers);
       }
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ?").bind(user.id).first();
-      return json({ ok: true, item: item.name, balance: wallet?.balance || 0 }, 200, headers);
+      return json({ ok: true, item: item.name, balance: String(wallet?.balance || "0") }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/api/register") {
@@ -523,22 +562,22 @@ export default {
       const historicalName = await env.DB.prepare("SELECT h.username FROM username_history h JOIN users u ON u.id = h.user_id WHERE lower(h.username) = lower(?) AND u.is_terminated = 0 AND u.id <> ? LIMIT 1").bind(username, user.id).first();
       if (reservation || taken || historicalName) return json({ error: "Username taken by players" }, 409, headers);
       const price = user.is_admin === 1 ? 200 : 10000;
-      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
-      const charged = await env.DB.prepare("UPDATE imv_wallets SET balance = balance - ?, updated_at = unixepoch() WHERE user_id = ? AND balance >= ?").bind(price, user.id, price).run();
-      if (!charged.meta?.changes) {
+      await ensureWallet(env, user.id);
+      const charged = await changeWallet(env, user.id, -BigInt(price));
+      if (!charged.ok) {
         const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ?").bind(user.id).first();
-        return json({ error: "Changing your username costs " + price.toLocaleString() + " InfBux. Your balance is " + (wallet?.balance || 0) + ".", balance: wallet?.balance || 0 }, 400, headers);
+        return json({ error: "Changing your username costs " + price.toLocaleString() + " InfBux. Your balance is " + String(wallet?.balance || "0") + ".", balance: String(wallet?.balance || "0") }, 400, headers);
       }
       await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)").bind(user.id, user.username).run();
       const email = username.toLowerCase() + "@accounts.infinitymetaverse.invalid";
       try {
         await env.DB.prepare("UPDATE users SET username = ?, email = ?, is_verified = 0 WHERE id = ?").bind(username, email, user.id).run();
       } catch {
-        await env.DB.prepare("UPDATE imv_wallets SET balance = balance + ?, updated_at = unixepoch() WHERE user_id = ?").bind(price, user.id).run();
+        await changeWallet(env, user.id, BigInt(price));
         return json({ error: "Username is no longer available. Your InfBux was restored." }, 409, headers);
       }
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ?").bind(user.id).first();
-      return json({ ok: true, username, previous_username: user.username, charged: price, balance: wallet?.balance || 0 }, 200, headers);
+      return json({ ok: true, username, previous_username: user.username, charged: String(price), balance: String(wallet?.balance || "0") }, 200, headers);
     }
 
     if (request.method === "GET" && url.pathname === "/api/me") {
@@ -556,9 +595,9 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/wallet") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "Sign in to view your InfBux balance." }, 401, headers);
-      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
+      await ensureWallet(env, user.id);
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
-      return json({ balance: wallet?.balance || 0, currency: "InfBux" }, 200, headers);
+      return json({ balance: String(wallet?.balance || "0"), currency: "InfBux", maximum: MAX_INFBux_BALANCE.toString() }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/api/game-session") {
@@ -576,14 +615,14 @@ export default {
         if (progress >= 60) {
           earned = Math.floor(progress / 60);
           progress %= 60;
-          await env.DB.prepare("UPDATE imv_wallets SET balance = balance + ?, updated_at = ? WHERE user_id = ?").bind(earned, now, user.id).run();
+          await changeWallet(env, user.id, BigInt(earned));
         }
       }
       await env.DB.prepare(
         "INSERT INTO game_play_sessions (user_id, last_ping, progress_seconds) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET last_ping = excluded.last_ping, progress_seconds = excluded.progress_seconds"
       ).bind(user.id, now, active ? progress : 0).run();
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
-      return json({ ok: true, balance: wallet?.balance || 0, earned, currency: "InfBux" }, 200, headers);
+      return json({ ok: true, balance: String(wallet?.balance || "0"), earned: String(earned), currency: "InfBux" }, 200, headers);
     }
 
     if (request.method === "GET" && url.pathname === "/api/players") {
@@ -674,7 +713,7 @@ export default {
       ).bind(Math.floor(Date.now() / 1000) - 300, publicId).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(player.id).first();
-      player.infbux_balance = Number(wallet?.balance || 0);
+      player.infbux_balance = String(wallet?.balance || "0");
       const testerRole = await env.DB.prepare("SELECT granted_at FROM user_testing_roles WHERE user_id = ? AND role_key = 'tester' LIMIT 1").bind(player.id).first();
       player.is_tester = testerRole ? 1 : 0;
       const history = await env.DB.prepare(
@@ -851,19 +890,19 @@ export default {
       if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
       const body = await bodyJson(request);
       const publicId = Number(body?.public_id);
-      const amount = Number(body?.amount);
+      const amount = parseInfBuxAmount(body?.amount);
       if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid player ID." }, 400, headers);
-      if (!Number.isSafeInteger(amount) || amount < 1 || amount > 9000000000000000) {
-        return json({ error: "Enter a whole-number grant between 1 and 9,000,000,000,000,000 InfBux." }, 400, headers);
+      if (amount === null || amount < 1n) {
+        return json({ error: "Enter a whole-number grant between 1 and 10^46 InfBux." }, 400, headers);
       }
       const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found or account is permanently banned." }, 404, headers);
-      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(target.id).run();
-      const update = await env.DB.prepare("UPDATE imv_wallets SET balance = balance + ?, updated_at = unixepoch() WHERE user_id = ? AND balance <= 9000000000000000 - ?").bind(amount, target.id, amount).run();
-      if (!update.meta?.changes) return json({ error: "This grant would exceed the maximum supported balance." }, 400, headers);
+      await ensureWallet(env, target.id);
+      const update = await changeWallet(env, target.id, amount);
+      if (!update.ok) return json({ error: update.reason === "maximum" ? "This grant would exceed the maximum supported balance of 10^46 InfBux." : "The wallet could not be updated. Please retry." }, 400, headers);
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(target.id).first();
-      await env.DB.prepare("INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, 'grant_infbux', ?, ?)").bind(randomHex(16), admin.id, target.id, String(amount), Math.floor(Date.now() / 1000)).run();
-      return json({ ok: true, public_id: publicId, username: target.username, granted: amount, balance: wallet?.balance || 0 }, 200, headers);
+      await env.DB.prepare("INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, 'grant_infbux', ?, ?)").bind(randomHex(16), admin.id, target.id, amount.toString(), Math.floor(Date.now() / 1000)).run();
+      return json({ ok: true, public_id: publicId, username: target.username, granted: amount.toString(), balance: String(wallet?.balance || "0") }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/api/admin/player-action") {
@@ -1012,10 +1051,10 @@ export default {
     if (url.pathname === "/api/avatar/body" && request.method === "GET") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "Sign in to view avatar upgrades." }, 401, headers);
-      await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
+      await ensureWallet(env, user.id);
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
       const unlock = await env.DB.prepare("SELECT 1 AS unlocked FROM avatar_body_unlocks WHERE user_id = ? LIMIT 1").bind(user.id).first();
-      return json({ balance: user.is_admin ? null : (wallet?.balance || 0), unlocked: Boolean(unlock) || user.is_admin === 1, admin_free: user.is_admin === 1, price: 250 }, 200, headers);
+      return json({ balance: user.is_admin ? null : String(wallet?.balance || "0"), unlocked: Boolean(unlock) || user.is_admin === 1, admin_free: user.is_admin === 1, price: 250 }, 200, headers);
     }
 
     if (url.pathname === "/api/avatar/body/unlock" && request.method === "POST") {
@@ -1025,14 +1064,14 @@ export default {
       await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, 500)").bind(user.id).run();
       const inserted = await env.DB.prepare("INSERT OR IGNORE INTO avatar_body_unlocks (user_id) VALUES (?)").bind(user.id).run();
       if (!inserted.meta?.changes) return json({ ok: true, unlocked: true, already_owned: true }, 200, headers);
-      const charged = await env.DB.prepare("UPDATE imv_wallets SET balance = balance - 250, updated_at = unixepoch() WHERE user_id = ? AND balance >= 250").bind(user.id).run();
-      if (!charged.meta?.changes) {
+      const charged = await changeWallet(env, user.id, -250n);
+      if (!charged.ok) {
         await env.DB.prepare("DELETE FROM avatar_body_unlocks WHERE user_id = ?").bind(user.id).run();
         const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
-        return json({ error: "You need 250 InfBux. Your current balance is " + (wallet?.balance || 0) + ".", balance: wallet?.balance || 0 }, 400, headers);
+        return json({ error: "You need 250 InfBux. Your current balance is " + String(wallet?.balance || "0") + ".", balance: String(wallet?.balance || "0") }, 400, headers);
       }
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
-      return json({ ok: true, unlocked: true, balance: wallet?.balance || 0 }, 200, headers);
+      return json({ ok: true, unlocked: true, balance: String(wallet?.balance || "0") }, 200, headers);
     }
 
     if (url.pathname === "/api/profile" && request.method === "GET") {
