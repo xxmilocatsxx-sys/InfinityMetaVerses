@@ -1,3 +1,24 @@
+function formatInfBux(value) {
+  const n = Number(value || 0);
+  if (!Number.isFinite(n)) return '0';
+  const units = [
+    [1e21, 'sx'], [1e18, 'qi'], [1e15, 'qa'], [1e12, 't'],
+    [1e9, 'b'], [1e6, 'm'], [1e3, 'k']
+  ];
+  for (const [size, suffix] of units) {
+    if (Math.abs(n) >= size) {
+      let scaled = n / size;
+      let decimals = Math.abs(scaled) >= 100 ? 0 : Math.abs(scaled) >= 10 ? 1 : 2;
+      let rounded = Number(scaled.toFixed(decimals));
+      if (Math.abs(rounded) >= 1000) {
+        const next = units.find(([nextSize]) => nextSize < size);
+        if (next) return formatInfBux(n);
+      }
+      return String(rounded) + suffix;
+    }
+  }
+  return Math.trunc(n).toLocaleString('en-US');
+}
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { createAvatar, animateAvatar } from './avatar-rig.js';
 const root=document.getElementById('game'),loading=document.getElementById('loading'),notice=document.getElementById('notice');
@@ -67,11 +88,11 @@ async function sendGameHeartbeat(){
       body:JSON.stringify({active})
     });
     const data=await response.json();
-    if(response.ok && walletLabel) walletLabel.textContent=Number(data.balance||0).toLocaleString();
+    if(response.ok && walletLabel) walletLabel.textContent=formatInfBux(data.balance||0);
   }catch(error){console.warn('InfBux balance could not be updated:',error)}
 }
 fetch('https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/wallet',{credentials:'include'})
-  .then(r=>r.json()).then(data=>{if(walletLabel && Number.isFinite(Number(data.balance))) walletLabel.textContent=Number(data.balance).toLocaleString()})
+  .then(r=>r.json()).then(data=>{if(walletLabel && Number.isFinite(Number(data.balance))) walletLabel.textContent=formatInfBux(data.balance)})
   .catch(error=>console.warn('InfBux balance could not be loaded:',error));
 setInterval(sendGameHeartbeat,15000);
 document.addEventListener('visibilitychange',sendGameHeartbeat);
