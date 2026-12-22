@@ -96,7 +96,7 @@ const MAX_INFBux_BALANCE = 10n ** 46n;
 function parseInfBuxAmount(value) {
   const raw = typeof value === "string" ? value.trim() :
     (typeof value === "number" && Number.isSafeInteger(value) ? String(value) : "");
-  if (!/^\\d{1,47}$/.test(raw)) return null;
+  if (!/^\d{1,47}$/.test(raw)) return null;
   try {
     const amount = BigInt(raw);
     return amount >= 0n && amount <= MAX_INFBux_BALANCE ? amount : null;
