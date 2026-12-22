@@ -656,6 +656,9 @@ export default {
         if (entry.action === "premium_revoke") delete badgeDates.premium;
       }
       player.badge_received_dates = badgeDates;
+      if (Number(player.is_admin) === 1 && ['marrlow', 'buildercat'].includes(String(player.username || '').toLowerCase())) {
+        player.badge_received_dates.infinity_metaverse = badgeDates.administrator || player.joined_at || Math.floor(Date.now() / 1000);
+      }
       await attachTestingBadges(env, player, player.id);
       applyPlatformAvatar(player);
       return json({ player }, 200, headers);
