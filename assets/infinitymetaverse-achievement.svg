@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <radialGradient id="bg" cx="48%" cy="36%" r="72%"><stop offset="0" stop-color="#39caff"/><stop offset=".52" stop-color="#0758e8"/><stop offset="1" stop-color="#001b68"/></radialGradient>
+ <linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#aeb9d1"/><stop offset="1" stop-color="#eef4ff"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#36baff"/><stop offset="1" stop-color="#003fcb"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="256" cy="256" r="242" fill="#07102c" stroke="#080d20" stroke-width="12"/>
+<circle cx="256" cy="256" r="226" fill="url(#silver)"/>
+<circle cx="256" cy="256" r="211" fill="url(#bg)" stroke="#f7fbff" stroke-width="5"/>
+<path d="M130 350 208 102 389 161 321 407Z" fill="#a8f1ff" opacity=".9" stroke="#fff" stroke-width="7"/>
+<path d="M166 340 226 145 353 185 297 380Z" fill="#075de8" stroke="#7deaff" stroke-width="8"/>
+<g filter="url(#glow)" fill="none" stroke="#d9fbff" stroke-width="10"><ellipse cx="256" cy="267" rx="184" ry="55" transform="rotate(-17 256 267)"/></g>
+<g stroke="#f9e9a0" stroke-width="4" stroke-linejoin="round">
+ <path d="M170 208 115 161 84 185 110 278 177 315 208 276Z" fill="#ffd522"/>
+ <path d="m342 250 55-45 48 30-31 91-76 18-28-47Z" fill="#ffd522"/>
+ <path d="m196 338-55 91 64 34 66-81-24-48Z" fill="#9abf27"/>
+ <path d="m295 337 32 105 68-20-25-104-44-30Z" fill="#9abf27"/>
+ <path d="M196 246 211 178Q256 130 301 178L317 255 302 340 197 340Z" fill="#ffdc26"/>
+ <path d="M182 256 332 256 349 357 164 357Z" fill="#0754e8" stroke="#092d91" stroke-width="8"/>
+</g>
+<g fill="#151515"><rect x="226" y="195" width="12" height="28" rx="6" transform="rotate(10 232 209)"/><rect x="274" y="195" width="12" height="28" rx="6" transform="rotate(10 280 209)"/></g>
+<path d="M229 240q27 29 55 0" fill="none" stroke="#151515" stroke-width="8" stroke-linecap="round"/>
+<g fill="#fff" filter="url(#glow)"><path d="m92 296 7 18 18 7-18 7-7 18-7-18-18-7 18-7z"/><path d="m400 116 6 15 15 6-15 6-6 15-6-15-15-6 15-6z"/><path d="m390 352 6 15 15 6-15 6-6 15-6-15-15-6 15-6z"/></g>
+</svg>
