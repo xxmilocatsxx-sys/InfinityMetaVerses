@@ -151,18 +151,32 @@
 
   function applyAccountTheme(color) {
     if (!/^#[0-9a-f]{6}$/i.test(String(color || ''))) return;
+    const theme = String(color).toLowerCase();
     let style = document.getElementById('imv-account-theme');
     if (!style) {
       style = document.createElement('style');
       style.id = 'imv-account-theme';
       document.head.appendChild(style);
     }
-    style.textContent =
-      ':root{--purple:' + color + ';--cyan:' + color + '}' +
-      '.brand-mark,.create-link,.home-section-heading>a{color:' + color + '!important}' +
-      '.button,.back-top,.social-add{background:' + color + '!important;border-color:' + color + '!important}' +
-      '.side-link.selected{background:' + color + '20!important;color:' + color + '!important;box-shadow:inset 3px 0 ' + color + '!important}' +
-      '.filter.active{background:' + color + '20!important;border-color:' + color + '70!important;color:' + color + '!important}';
+    // This stylesheet is injected only into the signed-in viewer's browser.
+    // The selected colour is never broadcast to other players.
+    style.textContent = `
+      :root{--imv-theme:${theme};--purple:${theme};--cyan:${theme};--imv-theme-soft:color-mix(in srgb,${theme} 13%,transparent);--imv-theme-border:color-mix(in srgb,${theme} 42%,transparent)}
+      body{background-image:radial-gradient(ellipse at 85% 0%,color-mix(in srgb,${theme} 16%,transparent),transparent 38%)}
+      .topbar{border-bottom-color:var(--imv-theme-border)!important;box-shadow:0 1px 0 var(--imv-theme-soft)}
+      .brand-mark,.create-link,.home-section-heading>a,.home-section-heading a,.eyebrow{color:var(--imv-theme)!important}
+      .sidebar{border-right-color:var(--imv-theme-border)!important}
+      .side-link:hover,.side-link.selected{background:var(--imv-theme)!important;color:#fff!important;box-shadow:inset 3px 0 color-mix(in srgb,var(--imv-theme) 65%,#000)!important}
+      .button,.back-top,.social-add,.filter.active,.settings-button[aria-expanded="true"],button.primary,.auth-submit{background:var(--imv-theme)!important;background-image:none!important;border-color:var(--imv-theme)!important;color:#fff!important}
+      .button *,.back-top *,.social-add *,.filter.active *{color:#fff!important}
+      .filter.active{box-shadow:0 2px 10px var(--imv-theme-soft)}
+      .game-card,.feature,.account-card,.plan,.sidebar-note,.settings-menu,.auth-card,.community-card,.community-panel,.chat-panel,.player-card,.profile-card{border-color:var(--imv-theme-border)!important}
+      .game-card:hover,.feature:hover{border-color:var(--imv-theme)!important}
+      input:focus,textarea:focus,select:focus{outline-color:var(--imv-theme)!important;border-color:var(--imv-theme)!important}
+      .home-section-heading h2,.section-heading h2{ text-decoration-color:var(--imv-theme)!important}
+      .premium-logo{border-color:var(--imv-theme)!important}
+      .topbar .button,.button:hover,.back-top:hover,.social-add:hover,.filter.active:hover{color:#fff!important;filter:brightness(1.06)}
+    `;
   }
   window.IMVApplyAccountTheme = applyAccountTheme;
 
