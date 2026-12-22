@@ -1229,7 +1229,7 @@ export default {
         const publicId = Number(url.pathname.match(/^\/api\/users\/(\d+)\/communities$/)[1]);
         const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
         if (!target) return json({ error: "Player not found." }, 404, headers);
-        const result = await env.DB.prepare("SELECT c.id, c.name, c.description, c.status, c.created_at, COUNT(cm.user_id) AS member_count FROM community_members mine JOIN communities c ON c.id = mine.community_id LEFT JOIN community_members cm ON cm.community_id = c.id WHERE mine.user_id = ? AND c.status <> 'rejected' GROUP BY c.id ORDER BY c.created_at DESC").bind(target.id).all();
+        const result = await env.DB.prepare("SELECT c.id, c.name, c.description, c.status, c.created_at, COUNT(cm.user_id) AS member_count FROM community_members mine JOIN communities c ON c.id = mine.community_id LEFT JOIN community_members cm ON cm.community_id = c.id WHERE mine.user_id = ? AND c.status = 'approved' GROUP BY c.id ORDER BY c.created_at DESC").bind(target.id).all();
         return json({ communities: result.results || [] }, 200, headers);
       }
       if (request.method === "GET" && url.pathname === "/api/communities") {
