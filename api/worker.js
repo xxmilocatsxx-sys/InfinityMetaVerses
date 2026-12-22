@@ -1224,10 +1224,10 @@ export default {
     const communityUser = await currentUser(request, env);
     const communityStaff = communityUser && (Number(communityUser.is_admin) === 1 || Number(communityUser.is_tester) === 1);
     const communityPlayer = Boolean(communityUser);
-    if (url.pathname === "/api/communities" || url.pathname.startsWith("/api/communities/") || /^\\/api\\/users\\/\\d+\\/communities$/.test(url.pathname)) {
+    if (url.pathname === "/api/communities" || url.pathname.startsWith("/api/communities/") || /^\/api\/users\/\\d+\/communities$/.test(url.pathname)) {
       if (!communityPlayer) return json({ error: "Sign in to join a community." }, 401, headers);
-      const isCommunityDetail = /^\\/api\\/communities\\/[a-f0-9]+$/i.test(url.pathname);
-      const isJoinAction = /^\\/api\\/communities\\/[a-f0-9]+\\/join$/i.test(url.pathname) && request.method === "POST";
+      const isCommunityDetail = /^\/api\/communities\/[a-f0-9]+$/i.test(url.pathname);
+      const isJoinAction = /^\/api\/communities\/[a-f0-9]+\/join$/i.test(url.pathname) && request.method === "POST";
       const isNormalJoinOnly = !communityStaff && ((isCommunityDetail && request.method === "GET") || isJoinAction);
       if (!communityStaff && !isNormalJoinOnly) return json({ error: "During testing, normal players can only join approved communities using a community link." }, 403, headers);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS communities (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')), created_at INTEGER NOT NULL DEFAULT (unixepoch()), updated_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
