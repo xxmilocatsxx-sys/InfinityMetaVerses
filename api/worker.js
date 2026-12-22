@@ -983,6 +983,13 @@ export default {
       return json({ ok: true, action, public_id: publicId }, 200, headers);
     }
 
+    if (request.method === "GET" && url.pathname === "/api/premium-trial") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ user: null }, 200, headers);
+      const trial = await env.DB.prepare("SELECT claimed_at, expires_at FROM premium_trials WHERE user_id = ? LIMIT 1").bind(user.id).first();
+      return json({ user: { is_premium: Number(user.is_premium) === 1 }, trial: trial ? { claimed: true, claimed_at: Number(trial.claimed_at), expires_at: Number(trial.expires_at), active: Number(trial.expires_at) > Math.floor(Date.now() / 1000) } : { claimed: false, active: false } }, 200, headers);
+    }
+
     if (request.method === "POST" && url.pathname === "/api/premium-trial/claim") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "Sign in to claim the Premium trial." }, 401, headers);
