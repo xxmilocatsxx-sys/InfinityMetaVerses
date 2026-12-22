@@ -22,6 +22,10 @@ infinity_metaverse:'<span style="font-size:58px;font-weight:900;color:#1686ed">â
 tester:'<span style="display:inline-flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:10px;background:#e8f3ff;color:#1766b1;font-size:15px;font-weight:900">TEST</span>'
 };
 const names={administrator:'Administrator',account_terminator:'Account Terminator',verified:'Verified',premium:'Premium',roblox_plus:'Roblox Plus',forever_premium:'Forever Premium',infinity_metaverse:'InfinityMetaVerse',tester:'Tester'};
+const granterLevel=Number(p.infbux_granter_level||0),granterDates=p.infbux_granter_received_dates||{};
+const crownColors=['#c0c7d1','#b87333','#e3b341','#3b82f6','#8b5cf6','#10b981','#ec4899','#38bdf8','#d4af37'];
+const granterCards=Array.from({length:granterLevel},(_,i)=>{const level=i+1,color=crownColors[i];return '<article class="ach-card"><div class="ach-art"><svg viewBox="0 0 100 100" role="img" aria-label="InfBux Granter V'+level+'"><path d="M14 72L8 30l25 18 17-32 17 32 25-18-6 42z" fill="'+color+'" stroke="#263247" stroke-width="4" stroke-linejoin="round"/><path d="M17 80h66" stroke="'+color+'" stroke-width="9" stroke-linecap="round"/><circle cx="8" cy="27" r="6" fill="'+color+'"/><circle cx="50" cy="12" r="6" fill="'+color+'"/><circle cx="92" cy="27" r="6" fill="'+color+'"/></svg></div><div><div class="ach-name">InfBux Granter V'+level+'</div><div class="ach-date">Received: '+esc(date(granterDates['v'+level]))+'</div></div></article>';}).join('');
+
 try{
 const res=await fetch(API+'/api/users/'+encodeURIComponent(id)+'/profile',{credentials:'include'}),data=await res.json();
 if(!res.ok||!data.player)throw new Error(data.error||'Could not load player.');
@@ -60,7 +64,7 @@ function formatInfBux(value) {
 document.getElementById("infBuxBalance").textContent="InfBux balance: "+formatInfBux(balance)+" InfBux";
 const moneyCards=milestones.filter(n=>balance>=n).map(n=>'<article class="ach-card"><div class="ach-art"><svg viewBox="0 0 100 100" role="img" aria-label="InfBux milestone"><circle cx="50" cy="50" r="44" fill="#1264c8" stroke="#82c8ff" stroke-width="5"/><path d="M50 15v70M67 31c-5-8-28-10-31 3-5 17 33 11 31 29-2 15-25 17-36 6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div><div><div class="ach-name">'+formatInfBux(n)+' InfBux</div><div class="ach-date">Balance milestone reached</div></div></article>').join('');
 const platformCards=keys.map(k=>'<article class="ach-card"><div class="ach-art">'+icons[k]+'</div><div><div class="ach-name">'+names[k]+'</div><div class="ach-date">Received: '+esc(date(dates[k]))+'</div></div></article>').join('');
-root.innerHTML=(platformCards+moneyCards)||'<p class="ach-empty">This player has not earned any achievements yet.</p>';
+root.innerHTML=(platformCards+moneyCards+granterCards)||'<p class="ach-empty">This player has not earned any achievements yet.</p>';
 }catch(e){who.textContent='Could not load achievements';root.innerHTML='<p class="ach-empty">'+esc(e.message)+'</p>';}
 })();
 </script><script src="deployment-notice.js?v=20261219-1"></script></body></html>
