@@ -46,6 +46,23 @@
     return data;
   }
 
+  const themeInput = byId('siteThemeColor');
+  const themePresets = ['#7657d9','#e53935','#ff7043','#fb8c00','#fdd835','#7cb342','#43a047','#00897b','#00acc1','#1e88e5','#3949ab','#5e35b1','#8e24aa','#d81b60','#ec407a','#ffffff','#9e9e9e','#212121','#795548','#00e5ff'];
+  function setSiteTheme(color) {
+    if (!/^#[0-9a-f]{6}$/i.test(color || '')) return;
+    localStorage.setItem('imv-site-theme', color);
+    document.documentElement.style.setProperty('--imv-theme', color);
+    if (themeInput) themeInput.value = color;
+    document.querySelectorAll('.theme-swatch').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.color === color)));
+  }
+  function renderThemePresets() {
+    const root = byId('themePresets'); if (!root) return;
+    root.innerHTML = '';
+    themePresets.forEach(color => {
+      const button = document.createElement('button'); button.type='button'; button.className='theme-swatch'; button.dataset.color=color; button.style.background=color; button.title=color; button.setAttribute('aria-label','Set theme '+color);
+      button.addEventListener('click',()=>setSiteTheme(color)); root.appendChild(button);
+    });
+  }
   function paintAvatar() {
     const color = byId('avatarColor').value;
     avatar.style.background = /^#[0-9a-f]{6}$/i.test(color) ? color : '#7657d9';
@@ -93,6 +110,9 @@
   byId('addSocialLink').addEventListener('click', () => { if (socialLinks.length >= 6) { status.textContent='You can add up to 6 social links.'; return; } socialLinks.push({platform:'instagram',handle:''}); renderSocialLinks(); });
   byId('displayName').addEventListener('input', paintAvatar);
   byId('avatarColor').addEventListener('input', paintAvatar);
+  renderThemePresets();
+  setSiteTheme(localStorage.getItem('imv-site-theme') || '#7657d9');
+  themeInput?.addEventListener('input', () => setSiteTheme(themeInput.value));
 
 
   form.addEventListener('submit', async event => {
