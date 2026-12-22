@@ -668,6 +668,8 @@ export default {
         "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, publicId).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
+      const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(player.id).first();
+      player.infbux_balance = Number(wallet?.balance || 0);
       const history = await env.DB.prepare(
         "SELECT username FROM username_history WHERE user_id = (SELECT id FROM users WHERE public_id = ? LIMIT 1) ORDER BY changed_at ASC"
       ).bind(publicId).all();
