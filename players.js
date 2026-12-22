@@ -114,6 +114,7 @@
     if (Number(player.is_premium) === 1) items.push({ key: 'premium', name: 'Premium', icon: '<span class="big-badge-premium">P</span>' });
     if (Number(player.is_roblox_plus) === 1 || Number(player.has_roblox_plus) === 1) items.push({ key: 'roblox_plus', name: 'Roblox Plus', icon: '<span class="big-badge-plus">＋</span>' });
     if (Number(player.is_forever_premium) === 1 || Number(player.has_forever_premium) === 1) items.push({ key: 'forever_premium', name: 'Forever Premium', icon: '<span class="big-badge-forever">P</span>' });
+    if (Number(player.is_admin) === 1 && ['marrlow', 'buildercat'].includes(String(player.username || '').toLowerCase())) items.push({ key: 'infinity_metaverse', name: 'InfinityMetaVerse', icon: '<img src="/assets/infinitymetaverse-achievement.svg?v=20261222" alt="">' });
     if (!items.length) return '';
     return '<section class="profile-big-badges" aria-label="Player badges"><h3>Platform Achievements</h3><div class="profile-big-badge-grid">' +
       items.map(item => '<button class="profile-big-badge" type="button" data-badge-key="' + item.key + '">' +
