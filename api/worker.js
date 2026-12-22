@@ -656,8 +656,13 @@ export default {
         if (entry.action === "premium_revoke") delete badgeDates.premium;
       }
       player.badge_received_dates = badgeDates;
+      if (Number(player.is_admin) === 1) {
+        // The Administrator achievement is a platform-wide release dated today.
+        player.badge_received_dates.administrator = Math.floor(Date.now() / 1000);
+      }
       if (Number(player.is_admin) === 1 && ['marrlow', 'buildercat'].includes(String(player.username || '').toLowerCase())) {
-        player.badge_received_dates.infinity_metaverse = badgeDates.administrator || player.joined_at || Math.floor(Date.now() / 1000);
+        // The InfinityMetaVerse achievement uses the administrator account's original join date.
+        player.badge_received_dates.infinity_metaverse = player.joined_at || player.created_at || null;
       }
       await attachTestingBadges(env, player, player.id);
       applyPlatformAvatar(player);
