@@ -151,6 +151,7 @@
       const viewerData = await api('/api/me');
       const viewer = viewerData.user;
       const isAdminViewer = Number(viewer?.is_admin) === 1;
+      const isPremiumManager = isAdminViewer && ['marrlow','buildercat'].includes(String(viewer?.username || '').toLowerCase());
       const counts = social.counts || { friends: 0, followers: 0, following: 0 };
       const isOwnProfile = social.friend_status === 'self';
       const actions = isOwnProfile ? '' :
@@ -184,7 +185,7 @@
         '<button type="button" data-player-view="favourites">Favourites</button>' +
         (isOwnProfile && Number(player.is_verified) === 1 ? '<button type="button" data-self-action="unverify">Remove My Verified Badge</button>' : '') +
         (isOwnProfile ? '<button type="button" data-self-action="change_username">Change Username</button>' : '') +
-        (isAdminViewer ? '<hr><button type="button" data-admin-action="grant_infbux">Grant InfBux</button><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
+        (isAdminViewer ? '<hr>' + (isPremiumManager ? '<button type="button" data-admin-action="toggle_premium">' + (Number(player.is_premium) === 1 ? 'Revoke Premium' : 'Grant Premium') + '</button>' : '') + '<button type="button" data-admin-action="grant_infbux">Grant InfBux</button><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
         '</div></details></div>' +
         '<p>@' + escapeHtml(player.username) + '</p>' +
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
@@ -266,6 +267,24 @@
         if (adminButton) {
           if (!isAdminViewer) return;
           const action = adminButton.dataset.adminAction;
+          if (action === 'toggle_premium') {
+            if (!isPremiumManager) return;
+            const grant = Number(player.is_premium) !== 1;
+            if (!window.confirm((grant ? 'Grant Premium to ' : 'Revoke Premium from ') + '@' + player.username + '?')) return;
+            adminButton.disabled = true;
+            try {
+              const response = await fetch(API + '/api/admin/premium-test', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ public_id:Number(player.public_id), is_premium:grant }) });
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error || 'Could not update Premium.');
+              await loadProfile(identifier, isPublicId);
+            } catch (error) {
+              const status = document.getElementById('socialStatus');
+              if (status) status.textContent = error.message;
+              adminButton.disabled = false;
+            }
+            menu.open = false;
+            return;
+          }
           if (action === 'grant_infbux') {
             const rawAmount = window.prompt('How many InfBux should be granted to @' + player.username + '? Enter any amount, including millions, billions, or trillions:', '1000000');
             if (rawAmount === null) return;
