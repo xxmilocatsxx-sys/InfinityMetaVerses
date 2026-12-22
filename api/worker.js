@@ -668,6 +668,10 @@ export default {
         }
       }
       if (assistant) {
+        // The platform account follows only players whose UIDs existed before its own UID.
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO follows (follower_id, followed_id) SELECT ?, id FROM users WHERE id <> ? AND public_id < (SELECT public_id FROM users WHERE id = ?) AND is_terminated = 0"
+        ).bind(assistant.id, assistant.id, assistant.id).run();
         await env.DB.prepare(
           "INSERT OR IGNORE INTO profiles (user_id, display_name, description, avatar_color) VALUES (?, 'ChatGPT', 'Official InfinityMetaVerse AI assistant account. Platform-managed account, not a human player.', '#335fff')"
         ).bind(assistant.id).run();
