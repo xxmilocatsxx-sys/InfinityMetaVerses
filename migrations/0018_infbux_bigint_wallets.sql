@@ -3,7 +3,7 @@
 CREATE TABLE imv_wallets_new (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   balance TEXT NOT NULL DEFAULT '500' CHECK (
-    length(balance) BETWEEN 1 AND 47
+    length(balance) BETWEEN 1 AND 101
     AND balance NOT GLOB '*[^0-9]*'
   ),
   updated_at INTEGER NOT NULL DEFAULT (unixepoch())
