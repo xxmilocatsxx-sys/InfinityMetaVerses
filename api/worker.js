@@ -91,7 +91,8 @@ function randomHex(length) {
   crypto.getRandomValues(bytes);
   return hex(bytes);
 }
-const MAX_INFBux_BALANCE = 10n ** 46n;
+const MAX_INFBux_AMOUNT = 10n ** 46n;
+const MAX_INFBux_BALANCE = 10n ** 100n;
 
 function parseInfBuxAmount(value) {
   const raw = typeof value === "string" ? value.trim() :
@@ -99,7 +100,7 @@ function parseInfBuxAmount(value) {
   if (!/^\d{1,47}$/.test(raw)) return null;
   try {
     const amount = BigInt(raw);
-    return amount >= 0n && amount <= MAX_INFBux_BALANCE ? amount : null;
+    return amount >= 0n && amount <= MAX_INFBux_AMOUNT ? amount : null;
   } catch {
     return null;
   }
@@ -597,7 +598,7 @@ export default {
       if (!user) return json({ error: "Sign in to view your InfBux balance." }, 401, headers);
       await ensureWallet(env, user.id);
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(user.id).first();
-      return json({ balance: String(wallet?.balance || "0"), currency: "InfBux", maximum: MAX_INFBux_BALANCE.toString() }, 200, headers);
+      return json({ balance: String(wallet?.balance || "0"), currency: "InfBux", maximum: MAX_INFBux_AMOUNT.toString() }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/api/game-session") {
