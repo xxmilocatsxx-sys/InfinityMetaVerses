@@ -12,3 +12,6 @@
 .name-badges .mini-badge{width:18px;height:18px;flex-basis:18px}
 .friend-card .name-badges .mini-badge{width:14px;height:14px;flex-basis:14px}
 .friend-card .name-badges .mini-badge img,.friend-card .name-badges .mini-badge svg{width:14px;height:14px}
+
+/* Headshots show presence only; badges belong beside display names. */
+.headshot-badges{display:none!important}
