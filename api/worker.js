@@ -811,9 +811,6 @@ export default {
       }
       const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found or account is unavailable." }, 404, headers);
-      if (!["marrlow", "buildercat"].includes(String(target.username || "").toLowerCase())) {
-        return json({ error: "Premium testing badges can only be assigned to Marrlow or BuilderCat during testing." }, 403, headers);
-      }
       await env.DB.prepare("UPDATE users SET is_premium = ? WHERE id = ?").bind(body.is_premium ? 1 : 0, target.id).run();
       await env.DB.prepare(
         "INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, ?, '', ?)"
@@ -839,9 +836,6 @@ export default {
       }
       const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found." }, 404, headers);
-      if (!["marrlow", "buildercat"].includes(String(target.username || "").toLowerCase())) {
-        return json({ error: "Testing badges can only be assigned to Marrlow or BuilderCat." }, 403, headers);
-      }
       if (typeof isAdmin === "boolean" && target.id === admin.id && !isAdmin) {
         return json({ error: "You cannot remove your own Administrator role here." }, 400, headers);
       }
