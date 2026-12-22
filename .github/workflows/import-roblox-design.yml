@@ -1,0 +1,45 @@
+name: Import Roblox design ZIP
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Roblox.zip'
+      - '.github/workflows/import-roblox-design.yml'
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Safely extract design archive
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          root = Path("roblox-design").resolve()
+          root.mkdir(exist_ok=True)
+          with ZipFile("Roblox.zip") as z:
+              for info in z.infolist():
+                  target = (root / info.filename).resolve()
+                  if target != root and root not in target.parents:
+                      raise SystemExit("Unsafe path in archive: " + info.filename)
+                  if info.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(z.read(info))
+          print("Extracted files:")
+          for p in sorted(root.rglob("*")):
+              if p.is_file():
+                  print(p.relative_to(root), p.stat().st_size)
+          PY
+      - name: Commit extracted design assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add roblox-design
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract Roblox design assets"
+            git push
+          fi
