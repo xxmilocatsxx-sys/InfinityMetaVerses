@@ -8,7 +8,7 @@
   const initial = name => esc((String(name || '?').trim()[0] || '?').toUpperCase());
   const statusClass = player => Number(player?.is_online) === 1 || player?.is_online === true ? 'online' : 'offline';
   const dot = player => '<span class="presence-dot ' + statusClass(player) + '" title="' + (statusClass(player) === 'online' ? 'Online' : 'Offline') + '" aria-label="' + (statusClass(player) === 'online' ? 'Online' : 'Offline') + '"></span>';
-  const headshot = (player, cls='') => '<div class="headshot-wrap ' + cls + '"><span class="headshot">' + initial(player?.display_name || player?.username) + '</span>' + dot(player) + '<span class="headshot-badges">' + badges(player) + '</span></div>';
+  const headshot = (player, cls='') => '<div class="headshot-wrap ' + cls + '"><span class="headshot">' + initial(player?.display_name || player?.username) + '</span>' + dot(player) + '</div>';
   async function get(path) { const response = await fetch(API + path, {credentials:'include'}); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'Could not load data.'); return data; }
   async function playerByName(username) { try { const data = await get('/api/players?q=' + encodeURIComponent(username) + '&limit=50'); const list = data.players || data.results || []; return list.find(p => String(p.username).toLowerCase() === String(username).toLowerCase()) || {username}; } catch { return {username}; } }
   async function load() {
@@ -17,7 +17,7 @@
       const display = user.display_name || user.username || 'Player';
       $('ownDisplayname').textContent = display; $('ownUsername').textContent = '@' + (user.username || '');
       $('ownHeadshot').textContent = initial(display);
-      $('ownHeadshotBadges').innerHTML = badges(user); $('ownNameBadges').innerHTML = badges(user);
+      $('ownNameBadges').innerHTML = badges(user);
       const presence = $('ownPresence'); const isOnline = Number(user.is_online) === 1 || user.is_online === true; presence.className = 'presence-dot ' + (isOnline ? 'online' : 'offline');
       presence.title = isOnline ? 'Online' : 'Offline'; presence.setAttribute('aria-label', presence.title);
     } catch (error) { $('ownDisplayname').textContent = 'Profile unavailable'; console.error(error); }
