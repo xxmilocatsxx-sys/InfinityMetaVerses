@@ -26,6 +26,8 @@
   }
 
   function avatar(player, large = false) {
+    const isPrivate = String(player.username || '').toLowerCase() === 'marrlow';
+    if (isPrivate) return '<div class="player-avatar' + (large ? ' player-avatar-large' : '') + ' avatar-private" aria-label="Avatar private"><span aria-hidden="true">🔒</span></div>';
     const isChatGPT = String(player.username || '').toLowerCase() === 'chatgpt';
     const name = player.display_name || player.username || '?';
     const initials = isChatGPT ? 'GPT' : name.slice(0, 1).toUpperCase();
@@ -86,7 +88,7 @@
   function renderHeadshots(root) {
     root.querySelectorAll('.imv-headshot').forEach(canvas => {
       const player = canvas.closest('.player-card, .player-profile')?.__player;
-      if (!player) return;
+      if (!player || String(player.username || '').toLowerCase() === 'marrlow') return;
       import('./profile-avatar3d.js?v=20261222-old-block-character-r1')
         .then(module => module.renderHeadshot(canvas, getAvatarConfig(player), player.username))
         .catch(error => {
@@ -104,7 +106,12 @@
     return html ? '<span class="account-badges">' + html + '</span>' : '';
   }
 
-  function fullAvatar(player) { return '<div class="imv-full-avatar"><canvas class="imv-profile-avatar" aria-label="3D avatar for ' + escapeHtml(player.username) + '"></canvas></div>'; }
+  function fullAvatar(player) {
+    if (String(player.username || '').toLowerCase() === 'marrlow') {
+      return '<div class="imv-full-avatar avatar-private-showcase" role="status"><span aria-hidden="true">🔒</span><strong>Avatar private</strong><p>Only Marrlow can view this avatar.</p></div>';
+    }
+    return '<div class="imv-full-avatar"><canvas class="imv-profile-avatar" aria-label="3D avatar for ' + escapeHtml(player.username) + '"></canvas></div>';
+  }
 
   function bigBadges(player) {
     const dates = player.badge_received_dates || {};
