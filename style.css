@@ -101,3 +101,5 @@ body.discover-page{background:#f2f4f7;color:#232a35;font-family:Arial,Helvetica,
 .imv-balance-icon{font-size:12px;color:#e0a326}
 .imv-balance-name{font-size:11px;color:#68778d;font-weight:700}
 @media(max-width:600px){.imv-balance{gap:4px;padding:7px 6px;font-size:11px}.imv-balance-name{font-size:9px}}
+
+:root{--imv-theme:#7657d9}body{background-color:color-mix(in srgb,var(--imv-theme) 10%,#090b16)}.topbar{border-bottom-color:color-mix(in srgb,var(--imv-theme) 28%,transparent)}.button,.filter.active{background:linear-gradient(110deg,color-mix(in srgb,var(--imv-theme) 82%,white),color-mix(in srgb,var(--imv-theme) 72%,#152238))}.brand-mark,.eyebrow,.create-link,.back-link{color:var(--imv-theme)}.game-card:hover,.player-card:hover{border-color:var(--imv-theme)}.account-card,.player-profile,.plan,.feature,.game-card{border-color:color-mix(in srgb,var(--imv-theme) 25%,#292e42)}
