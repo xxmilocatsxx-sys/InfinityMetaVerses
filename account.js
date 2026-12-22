@@ -6,6 +6,7 @@
   const status = byId('accountStatus');
   const avatar = byId('accountAvatar');
   let username = '';
+  let hasPremium = false;
   let savedAvatarConfig = {};
   let socialLinks = [];
   const SOCIAL_APPS = ['instagram','youtube','tiktok','x','twitch'];
@@ -65,6 +66,8 @@
       }
 
       username = me.user.username;
+      hasPremium = Number(me.user.is_premium) === 1;
+      byId('premiumThemeSettings').hidden = !hasPremium;
       byId('accountUsername').textContent = '@' + username;
 
       const data = await request('/api/profile');
@@ -72,6 +75,7 @@
       byId('displayName').value = profile.display_name || '';
       byId('description').value = profile.description || '';
       byId('avatarColor').value = profile.avatar_color || '#7657d9';
+      if (byId('themeColor')) byId('themeColor').value = profile.theme_color || '#335fff';
       savedAvatarConfig = profile.avatar_config || {};
       try { socialLinks = Array.isArray(profile.social_links) ? profile.social_links : JSON.parse(profile.social_links || '[]'); } catch { socialLinks = []; }
       if (!Array.isArray(socialLinks)) socialLinks = [];
@@ -110,7 +114,8 @@
           avatar_color: byId('avatarColor').value,
           avatar_image: null,
           avatar_config: savedAvatarConfig,
-          social_links: cleanSocialLinks()
+          social_links: cleanSocialLinks(),
+          ...(hasPremium ? { theme_color: byId('themeColor').value } : {})
         })
       });
       status.textContent = 'Profile saved!';
