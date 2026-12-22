@@ -24,7 +24,7 @@ async function load(){
    '<div class="community-heading"><div><p class="eyebrow">INFINITYMETAVERSE COMMUNITY</p><h1>'+esc(c.name)+badge(c.is_verified,0)+'</h1></div><details class="community-menu"><summary aria-label="Community menu">•••</summary><div><a href="communities.html">All Communities</a></div></details></div>'+
    '<p class="community-description">'+esc(c.description||'No description yet.')+'</p>'+
    '<p class="community-meta">'+Number(c.member_count||0).toLocaleString()+' members · Created '+(c.created_at?new Date(Number(c.created_at)*1000).toLocaleDateString():'—')+'</p>'+
-   '<div class="community-byline">By <strong>'+owner+'</strong>'+ownerBadges+'</div>'+
+   '<div class="community-byline">By <span class="community-owner-name">'+owner+ownerBadges+'</span></div>'+
    '<div class="community-roleline"><span><b>Roles</b></span><span>Your role: <b>'+esc(c.viewer_role||c.user_role||(c.is_member?'Member':'Not a member'))+'</b></span></div>'+
    (c.status==='pending'?'<p><span class="community-status">Pending moderation — hidden from discovery</span></p>':'')+
    '<div class="community-actions">'+(c.status==='approved'&&window.__imvAdmin?'<button class="secondary" id="verifyCommunity">'+(Number(c.is_verified)===1?'Remove Verified':'Verify Community')+'</button>':'')+
