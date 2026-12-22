@@ -164,6 +164,7 @@
       '.side-link.selected{background:' + color + '20!important;color:' + color + '!important;box-shadow:inset 3px 0 ' + color + '!important}' +
       '.filter.active{background:' + color + '20!important;border-color:' + color + '70!important;color:' + color + '!important}';
   }
+  window.IMVApplyAccountTheme = applyAccountTheme;
 
   async function showSignedIn(username) {
     signInLinks.forEach(link => {
