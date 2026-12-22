@@ -159,10 +159,10 @@
     }
     style.textContent =
       ':root{--purple:' + color + ';--cyan:' + color + '}' +
-      '.discover-page .brand-mark,.discover-page .create-link,.discover-page .home-section-heading>a{color:' + color + '!important}' +
-      '.discover-page .button,.discover-page .back-top{background:' + color + '!important;border-color:' + color + '!important}' +
-      '.discover-page .side-link.selected{background:' + color + '20!important;color:' + color + '!important;box-shadow:inset 3px 0 ' + color + '!important}' +
-      '.discover-page .filter.active{background:' + color + '20!important;border-color:' + color + '70!important;color:' + color + '!important}';
+      '.brand-mark,.create-link,.home-section-heading>a{color:' + color + '!important}' +
+      '.button,.back-top,.social-add{background:' + color + '!important;border-color:' + color + '!important}' +
+      '.side-link.selected{background:' + color + '20!important;color:' + color + '!important;box-shadow:inset 3px 0 ' + color + '!important}' +
+      '.filter.active{background:' + color + '20!important;border-color:' + color + '70!important;color:' + color + '!important}';
   }
 
   async function showSignedIn(username) {
