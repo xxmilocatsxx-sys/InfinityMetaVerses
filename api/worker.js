@@ -738,13 +738,28 @@ export default {
       player.badge_received_dates = badgeDates;
       if (Number(player.is_admin) === 1) {
         const terminatorProgress = await env.DB.prepare(
-          "SELECT target_id, MIN(created_at) AS awarded_at FROM moderation_logs WHERE actor_id = ? AND target_id IS NOT NULL AND action IN ('ban', 'permanently_ban', 'terminate', 'permanently_terminate') GROUP BY target_id ORDER BY awarded_at ASC"
+          "SELECT MIN(created_at) AS awarded_at FROM moderation_logs WHERE actor_id = ? AND target_id IS NOT NULL AND action IN ('ban', 'permanently_ban', 'terminate', 'permanently_terminate')"
+        ).bind(player.id).first();
+        player.has_account_terminator = terminatorProgress?.awarded_at ? 1 : 0;
+        if (player.has_account_terminator) player.badge_received_dates.account_terminator = terminatorProgress.awarded_at;
+        const grants = await env.DB.prepare(
+          "SELECT created_at FROM moderation_logs WHERE actor_id = ? AND target_id IS NOT NULL AND target_id != actor_id AND action = 'grant_infbux' ORDER BY created_at ASC, id ASC"
         ).bind(player.id).all();
-        const distinctBans = terminatorProgress.results || [];
-        player.has_account_terminator = distinctBans.length >= 2 ? 1 : 0;
-        if (player.has_account_terminator) player.badge_received_dates.account_terminator = distinctBans[1].awarded_at;
+        const grantRows = grants.results || [];
+        const thresholds = [1, 5, 10, 25, 50, 100, 150, 200];
+        const granterDates = {};
+        thresholds.forEach((threshold, index) => {
+          if (grantRows.length >= threshold) granterDates['v' + (index + 1)] = grantRows[threshold - 1].created_at;
+        });
+        if (String(player.username || '').toLowerCase() === 'marrlow') granterDates.v9 = player.joined_at || player.created_at || Math.floor(Date.now() / 1000);
+        player.infbux_granter_count = grantRows.length;
+        player.infbux_granter_level = String(player.username || '').toLowerCase() === 'marrlow' ? 9 : thresholds.reduce((level, threshold, index) => grantRows.length >= threshold ? index + 1 : level, 0);
+        player.infbux_granter_received_dates = granterDates;
       } else {
         player.has_account_terminator = 0;
+        player.infbux_granter_count = 0;
+        player.infbux_granter_level = 0;
+        player.infbux_granter_received_dates = {};
       }
       if (Number(player.is_admin) === 1) {
         // The Administrator achievement is a platform-wide release dated today.
