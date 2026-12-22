@@ -240,6 +240,7 @@
         '</div>' +
         (socialIcons ? '<div class="profile-social-links">' + socialIcons + '</div>' : '') +
         '<div class="player-avatar-showcase">' + fullAvatar(player) + '</div>' +
+        '<section class="profile-communities" id="profileCommunities"><h3>Communities</h3><p>Loading communities...</p></section>' +
         bigBadges(player) +
         '<div class="player-collection-panel" id="playerCollectionPanel" hidden></div>' +
         '<p class="players-status" id="socialStatus" role="status"></p>' +
@@ -247,6 +248,15 @@
       const profileCard = profileView.querySelector('.player-profile');
       if (profileCard) profileCard.__player = player;
       renderHeadshots(profileView);
+      const communitySection = document.getElementById('profileCommunities');
+      if (communitySection) api('/api/users/' + encodeURIComponent(player.public_id) + '/communities')
+        .then(data => {
+          const items = data.communities || [];
+          communitySection.innerHTML = '<h3>Communities</h3>' + (items.length
+            ? '<div class="profile-community-list">' + items.map(c => '<a href="community.html?id=' + encodeURIComponent(c.id) + '">' + escapeHtml(c.name) + '<span>' + Number(c.member_count || 0).toLocaleString() + ' members</span></a>').join('') + '</div>'
+            : '<p>This player has not joined any communities yet.</p>');
+        }).catch(() => { communitySection.innerHTML = '<h3>Communities</h3><p>Communities are available to Testers during private testing.</p>'; });
+
       const avatarCanvas = profileView.querySelector('.imv-profile-avatar');
       if (avatarCanvas) import('./profile-avatar3d.js?v=20261222-old-block-character-r1')
         .then(module => module.renderAvatar(avatarCanvas, getAvatarConfig(player), player.username))
