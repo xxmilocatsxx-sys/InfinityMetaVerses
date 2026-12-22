@@ -679,6 +679,16 @@ export default {
       }
       player.badge_received_dates = badgeDates;
       if (Number(player.is_admin) === 1) {
+        const terminatorProgress = await env.DB.prepare(
+          "SELECT target_id, MIN(created_at) AS awarded_at FROM moderation_logs WHERE actor_id = ? AND target_id IS NOT NULL AND action IN ('ban', 'permanently_ban', 'terminate', 'permanently_terminate') GROUP BY target_id ORDER BY awarded_at ASC"
+        ).bind(player.id).all();
+        const distinctBans = terminatorProgress.results || [];
+        player.has_account_terminator = distinctBans.length >= 2 ? 1 : 0;
+        if (player.has_account_terminator) player.badge_received_dates.account_terminator = distinctBans[1].awarded_at;
+      } else {
+        player.has_account_terminator = 0;
+      }
+      if (Number(player.is_admin) === 1) {
         // The Administrator achievement is a platform-wide release dated today.
         player.badge_received_dates.administrator = Math.floor(Date.now() / 1000);
       }
@@ -717,6 +727,16 @@ export default {
         if (entry.action === "premium_revoke") delete badgeDates.premium;
       }
       player.badge_received_dates = badgeDates;
+      if (Number(player.is_admin) === 1) {
+        const terminatorProgress = await env.DB.prepare(
+          "SELECT target_id, MIN(created_at) AS awarded_at FROM moderation_logs WHERE actor_id = ? AND target_id IS NOT NULL AND action IN ('ban', 'permanently_ban', 'terminate', 'permanently_terminate') GROUP BY target_id ORDER BY awarded_at ASC"
+        ).bind(player.id).all();
+        const distinctBans = terminatorProgress.results || [];
+        player.has_account_terminator = distinctBans.length >= 2 ? 1 : 0;
+        if (player.has_account_terminator) player.badge_received_dates.account_terminator = distinctBans[1].awarded_at;
+      } else {
+        player.has_account_terminator = 0;
+      }
       if (Number(player.is_admin) === 1) {
         player.badge_received_dates.administrator = Math.floor(Date.now() / 1000);
       }
@@ -852,8 +872,8 @@ export default {
         const replacement = "terminated_" + randomHex(8);
         await env.DB.prepare("INSERT INTO username_reservations (username, reserved_until, reason) VALUES (?, ?, 'permanent_termination') ON CONFLICT(username) DO UPDATE SET reserved_until = excluded.reserved_until, reason = excluded.reason")
           .bind(target.username, now + 30 * 24 * 60 * 60).run();
-        await env.DB.prepare("INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, NULL, ?, ?, ?)")
-          .bind(randomHex(16), admin.id, action + ":" + target.username, reason, now).run();
+        await env.DB.prepare("INSERT INTO moderation_logs (id, actor_id, target_id, action, reason, created_at) VALUES (?, ?, ?, 'permanently_terminate', ?, ?)")
+          .bind(randomHex(16), admin.id, target.id, reason, now).run();
         await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(target.id).run();
         await env.DB.prepare("DELETE FROM username_history WHERE user_id = ?").bind(target.id).run();
         await env.DB.prepare("DELETE FROM profiles WHERE user_id = ?").bind(target.id).run();
