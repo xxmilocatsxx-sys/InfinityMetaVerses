@@ -427,12 +427,10 @@ function formatInfBux(value) {
             return;
           }
           if (action === 'reset_username') {
-            const nextUsername = window.prompt('Enter the replacement username for @' + player.username + ' (3–20 letters, numbers, or underscores):', '');
-            if (nextUsername === null) return;
-            if (!window.confirm('Reset @' + player.username + ' username to @' + nextUsername.trim() + '? The old username will be saved in username history and the Verified badge will be removed. The account, friends, followers, and posts will stay.')) return;
+            if (!window.confirm('Reset @' + player.username + ' to an automatically generated InfinityMetaVerse_User username? The old username will be saved in username history, the Verified badge will be removed, and the account, friends, followers, and posts will stay.')) return;
             adminButton.disabled = true;
             try {
-              const response = await fetch(API + '/api/admin/reset-username', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ public_id:Number(player.public_id), username:nextUsername.trim() }) });
+              const response = await fetch(API + '/api/admin/reset-username', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ public_id:Number(player.public_id) }) });
               const result = await response.json();
               if (!response.ok) throw new Error(result.error || 'Could not reset username.');
               window.alert('Username reset to @' + result.username + '. The account and its content were preserved.');
