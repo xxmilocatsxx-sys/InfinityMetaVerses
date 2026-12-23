@@ -160,7 +160,7 @@ function formatInfBux(value) {
     return '<section class="profile-big-badges" aria-label="Player badges"><h3>Platform Achievements</h3><div class="profile-big-badge-grid">' +
       items.map(item => '<button class="profile-big-badge" type="button" data-badge-key="' + item.key + '">' +
         '<span class="profile-big-badge-art">' + item.icon + '</span><span class="profile-big-badge-name">' + item.name + '</span></button>').join('') +
-      '</div><div class="badge-date-panel" id="badgeDatePanel" hidden role="status"></div><a class="achievements-see-more" href="/achievements.html?public_id=' + encodeURIComponent(player.public_id) + '/profile'">See More →</a></section>';
+      '</div><div class="badge-date-panel" id="badgeDatePanel" hidden role="status"></div><a class="achievements-see-more" href="/achievements.html?public_id=' + encodeURIComponent(player.public_id) + '">See More →</a></section>';
   }
 
   function formatBadgeDate(value) {
@@ -188,7 +188,7 @@ function formatInfBux(value) {
             '<div class="player-meta"><strong>Permanently banned account</strong>' +
             '<span>@' + escapeHtml(player.username) + '</span></div></div>';
         }
-        return '<a class="player-card" href="/Users/' + encodeURIComponent(player.public_id) + '/profile'">' +
+        return '<a class="player-card" href="/Users/' + encodeURIComponent(player.public_id) + '/profile">' +
           avatar(player) + '<div class="player-meta"><strong>' +
           escapeHtml(player.display_name || player.username) + badges(player) + '</strong>' +
           '<span>@' + escapeHtml(player.username) + '</span><span class="presence ' +
@@ -256,9 +256,9 @@ function formatInfBux(value) {
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
         (player.is_online ? 'Online' : 'Offline') + '</p>' +
         '<div class="social-counts">' +
-        '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '/profile'&type=friends"><strong>' + counts.friends + '</strong> Friends</a>' +
-        '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '/profile'&type=followers"><strong>' + counts.followers + '</strong> Followers</a>' +
-        '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '/profile'&type=following"><strong>' + counts.following + '</strong> Following</a></div>' +
+        '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '&type=friends"><strong>' + counts.friends + '</strong> Friends</a>' +
+        '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '&type=followers"><strong>' + counts.followers + '</strong> Followers</a>' +
+        '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '&type=following"><strong>' + counts.following + '</strong> Following</a></div>' +
         actions +
         '<div class="profile-about-row">' +
           '<details class="profile-more"><summary>View More</summary><div class="profile-more-content">' +
@@ -279,7 +279,7 @@ function formatInfBux(value) {
       if (profileCard) profileCard.__player = player;
       renderHeadshots(profileView);
       const communitySection = document.getElementById('profileCommunities');
-      if (communitySection) api('/api/users/' + encodeURIComponent(player.public_id) + '/profile'/communities')
+      if (communitySection) api('/api/users/' + encodeURIComponent(player.public_id) + '/communities')
         .then(data => {
           const items = data.communities || [];
           communitySection.innerHTML = '<h3>Communities</h3>' + (items.length
@@ -341,7 +341,7 @@ function formatInfBux(value) {
           collectionPanel.hidden = false;
           collectionPanel.innerHTML = '<p>Loading ' + escapeHtml(kind) + '...</p>';
           try {
-            const result = await api('/api/users/' + encodeURIComponent(player.public_id) + '/profile'/' + kind);
+            const result = await api('/api/users/' + encodeURIComponent(player.public_id) + '/' + kind);
             const items = kind === 'inventory' ? (result.items || []) : (result.favourites || []);
             collectionPanel.innerHTML = '<h3>' + (kind === 'inventory' ? 'Inventory' : 'Favourites') + '</h3>' +
               (items.length ? '<ul>' + items.map(item => '<li>' + escapeHtml(item.name || item.title || 'Untitled') + (item.item_type ? ' <span>· ' + escapeHtml(item.item_type) + '</span>' : '') + '</li>').join('') + '</ul>' : '<p>Nothing here yet.</p>');
