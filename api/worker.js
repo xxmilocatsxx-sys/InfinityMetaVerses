@@ -1189,6 +1189,35 @@ export default {
       return json({ ok: true, public_id: publicId, username: target.username, granted: amount.toString(), balance: String(wallet?.balance || "0") }, 200, headers);
     }
 
+    if (request.method === "POST" && url.pathname === "/api/admin/reset-username") {
+      const admin = await currentUser(request, env);
+      if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
+      const body = await bodyJson(request);
+      const publicId = Number(body?.public_id);
+      const username = String(body?.username || "").trim();
+      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid player ID." }, 400, headers);
+      if (!/^(?!.*_.*_)[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Username must be 3–20 characters using letters and numbers, with at most one underscore." }, 400, headers);
+      if (containsBlockedLanguage(username)) return json({ error: "That username contains inappropriate language." }, 400, headers);
+      if (containsReservedPlatformName(username) || username.toLowerCase() === "chatgpt") return json({ error: "That username is reserved for an official platform identity." }, 400, headers);
+      const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found or account is unavailable." }, 404, headers);
+      if (username.toLowerCase() === target.username.toLowerCase()) return json({ error: "Choose a different username." }, 400, headers);
+      const now = Math.floor(Date.now() / 1000);
+      await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
+      const reservation = await env.DB.prepare("SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1").bind(username, now).first();
+      const taken = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = lower(?) AND is_terminated = 0 AND id <> ? LIMIT 1").bind(username, target.id).first();
+      const historical = await env.DB.prepare("SELECT h.username FROM username_history h JOIN users u ON u.id = h.user_id WHERE lower(h.username) = lower(?) AND u.is_terminated = 0 AND u.id <> ? LIMIT 1").bind(username, target.id).first();
+      if (reservation || taken || historical) return json({ error: "That username is unavailable." }, 409, headers);
+      await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)").bind(target.id, target.username).run();
+      const email = username.toLowerCase() + "@accounts.infinitymetaverse.invalid";
+      try {
+        await env.DB.prepare("UPDATE users SET username = ?, email = ?, is_verified = 0 WHERE id = ?").bind(username, email, target.id).run();
+      } catch {
+        return json({ error: "Username could not be assigned. The account was not changed." }, 409, headers);
+      }
+      return json({ ok: true, public_id: publicId, username, previous_username: target.username, is_verified: 0 }, 200, headers);
+    }
+
     if (request.method === "POST" && url.pathname === "/api/admin/player-action") {
       const admin = await currentUser(request, env);
       if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
