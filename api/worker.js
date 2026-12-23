@@ -679,7 +679,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/username-availability") {
       const username = String(url.searchParams.get("username") || "").trim();
       if (!/^(?!.*_.*_)[A-Za-z0-9_]{3,20}$/.test(username)) {
-        return json({ available: false, message: "Username must be 3–20 characters using letters, numbers, or underscores." }, 200, headers);
+        return json({ available: false, message: "Username must be 3–20 characters using letters and numbers, with at most one underscore." }, 200, headers);
       }
       const now = Math.floor(Date.now() / 1000);
       await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
@@ -737,7 +737,7 @@ export default {
       if (containsReservedPlatformName(username)) return json({ error: "That username is reserved for an official platform identity." }, 400, headers);
 
       if (!/^(?!.*_.*_)[A-Za-z0-9_]{3,20}$/.test(username)) {
-        return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
+        return json({ error: "Username must be 3–20 characters using letters and numbers, with at most one underscore." }, 400, headers);
       }
       if (password.length < 10 || password.length > 128) {
         return json({ error: "Password must be between 10 and 128 characters." }, 400, headers);
@@ -819,7 +819,7 @@ export default {
       if (!user) return json({ error: "Sign in to change your username." }, 401, headers);
       const body = await bodyJson(request);
       const username = String(body?.username || "").trim();
-      if (!/^(?!.*_.*_)[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
+      if (!/^(?!.*_.*_)[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Username must be 3–20 characters using letters and numbers, with at most one underscore." }, 400, headers);
       if (containsBlockedLanguage(username)) return json({ error: "That username contains inappropriate language. Please choose another." }, 400, headers);
       if (containsReservedPlatformName(username)) return json({ error: "That username is reserved for an official platform identity." }, 400, headers);
       if (username.toLowerCase() === user.username.toLowerCase()) return json({ ok: true, username: user.username, balance: null }, 200, headers);
