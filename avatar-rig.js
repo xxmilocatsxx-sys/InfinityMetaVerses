@@ -238,9 +238,9 @@ export async function createConvertedAvatar(input={}){
   const wrapper=new THREE.Group();
   wrapper.name='IMVAvatarRoot';
   model.scale.setScalar(scale);
-  model.position.x-=center.x;
-  model.position.z-=center.z;
-  model.position.y-=bounds.min.y;
+  model.position.x-=center.x*scale;
+  model.position.z-=center.z*scale;
+  model.position.y-=bounds.min.y*scale;
   wrapper.add(model);
   wrapper.scale.setScalar(1);
   wrapper.userData.rig={
