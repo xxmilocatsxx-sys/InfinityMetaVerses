@@ -1,5 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { createAvatar, animateAvatar } from './avatar-rig.js';
+import { createAvatar, createConvertedAvatar, animateAvatar } from './avatar-rig.js';
 (() => {
 'use strict';
 const canvas=document.getElementById('avatarCanvas');
@@ -129,9 +129,21 @@ function addClothingDetails(parent,shirtStyle,pantsStyle,shirtColor,pantsColor,b
   b(.68,.09,.39,0,.91,0,waistband);
  }
 }
-function build(){
+let buildSequence=0;
+async function build(){
+ const sequence=++buildSequence;
+ const settings={...getSettings(),faceIndex};
  avatar.clear();
- avatar.add(createAvatar({...getSettings(),faceIndex}));
+ // Keep the page usable immediately while the converted GLB loads.
+ avatar.add(createAvatar(settings));
+ try{
+  const imported=await createConvertedAvatar(settings);
+  if(sequence!==buildSequence)return;
+  avatar.clear();
+  avatar.add(imported);
+ }catch(error){
+  console.warn('Converted avatar rig unavailable; using classic fallback.',error);
+ }
 }
 function getSettings(){return {...Object.fromEntries(ids.map(id=>[id,controls[id].value])),bodyDetail,faceIndex};}
 function applySettings(data){for(const id of ids)if(data&&typeof data[id]==='string'&&controls[id].querySelector('option[value="'+CSS.escape(data[id])+'"]'))controls[id].value=data[id];bodyDetail=data?.bodyDetail==='detailed'?'detailed':'classic';faceIndex=Number.isInteger(data?.faceIndex)&&data.faceIndex>=0&&data.faceIndex<382?data.faceIndex:0;renderFaceGrid();build();}
