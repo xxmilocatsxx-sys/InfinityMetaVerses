@@ -165,20 +165,41 @@ export function animateAvatar(root,time=0,moving=false){
   const swing=moving?Math.sin(walkPhase)*.58:Math.sin(time*1.65)*.018;
   const idleBreath=Math.sin(time*2.1)*.012;
   const stepLift=moving?Math.abs(Math.sin(walkPhase))*.045:idleBreath;
-  // Alternating R6 arm and leg swing, with a small shoulder counter-swing.
+  if(rig.imported){
+    // Imported GLB bones keep their original rest pose; animate by applying
+    // small local rotations instead of overwriting the rig's authored positions.
+    const rotateFromRest=(bone,axis,angle)=>{
+      if(!bone)return;
+      const rest=bone.userData.imvRestQuaternion;
+      if(!rest)return;
+      const delta=new THREE.Quaternion().setFromAxisAngle(axis,angle);
+      bone.quaternion.copy(rest).multiply(delta);
+    };
+    const xAxis=new THREE.Vector3(1,0,0);
+    const yAxis=new THREE.Vector3(0,1,0);
+    const zAxis=new THREE.Vector3(0,0,1);
+    rotateFromRest(rig.arms[0],xAxis,swing);
+    rotateFromRest(rig.arms[1],xAxis,-swing);
+    rotateFromRest(rig.legs[0],xAxis,-swing*.88);
+    rotateFromRest(rig.legs[1],xAxis,swing*.88);
+    rotateFromRest(rig.torso,yAxis,moving?Math.sin(walkPhase)*.025:Math.sin(time*1.1)*.01);
+    rotateFromRest(rig.torso,zAxis,moving?Math.sin(walkPhase)*.012:0);
+    rotateFromRest(rig.head,xAxis,moving?Math.sin(walkPhase+Math.PI/2)*.018:Math.sin(time*1.3)*.008);
+    root.position.y=stepLift;
+    return;
+  }
+  // Procedural R6 fallback animation.
   rig.arms[0].rotation.x=swing;
   rig.arms[1].rotation.x=-swing;
   rig.arms[0].rotation.z=moving?-.035:Math.sin(time*1.2)*.012;
   rig.arms[1].rotation.z=moving?.035:-Math.sin(time*1.2)*.012;
   rig.legs[0].rotation.x=-swing*.88;
   rig.legs[1].rotation.x=swing*.88;
-  // Keep the classic block silhouette while adding a subtle body bounce.
   rig.torso.position.y=1.95+stepLift;
   rig.torso.rotation.y=moving?Math.sin(walkPhase)*.035:Math.sin(time*1.1)*.012;
   rig.torso.rotation.z=moving?Math.sin(walkPhase)*.018:0;
   rig.head.rotation.x=moving?Math.sin(walkPhase+Math.PI/2)*.018:Math.sin(time*1.3)*.008;
 }
-
 
 // Imported converted Starter 2.0 GLB. Keep the procedural R6 rig as a fallback.
 const convertedRigUrl = new URL('./assets/rigs/converted/Roblox%20Starter%20Rigs%20v1.2.glb', import.meta.url).href;
@@ -243,7 +264,7 @@ export async function createConvertedAvatar(input={}){
   model.position.y-=bounds.min.y*scale;
   wrapper.add(model);
   wrapper.scale.setScalar(1);
-  wrapper.userData.rig={
+  const importedRig={
     imported:true,
     model,
     torso:model.getObjectByName('Uppertorso')||model.getObjectByName('Torso'),
@@ -251,5 +272,9 @@ export async function createConvertedAvatar(input={}){
     legs:[model.getObjectByName('Upperleg.L'),model.getObjectByName('Upperleg.R')].filter(Boolean),
     head:model.getObjectByName('Head')||headMesh
   };
+  for(const bone of [importedRig.torso,...importedRig.arms,...importedRig.legs,importedRig.head]){
+    if(bone)bone.userData.imvRestQuaternion=bone.quaternion.clone();
+  }
+  wrapper.userData.rig=importedRig;
   return wrapper;
 }
