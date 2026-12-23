@@ -44,3 +44,42 @@
 .face-choice.selected{border-color:#315eea;box-shadow:0 0 0 2px #315eea22}
 .face-choice:focus-visible{outline:2px solid #315eea;outline-offset:2px}
 @media(min-width:701px){.face-picker-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+
+/* 2016-era Avatar Customize workspace */
+.avatar-main .avatar-page-tabs{margin-top:0;border-bottom:1px solid #bfc7ce;gap:0;padding:0 5%;margin-bottom:18px}
+.avatar-main .avatar-page-tabs button{border:1px solid #bfc7ce;border-bottom:0;border-radius:3px 3px 0 0;background:linear-gradient(#fafafa,#e6e6e6);color:#444;padding:10px 19px;margin-right:4px;font-size:13px}
+.avatar-main .avatar-page-tabs button.active{background:#087db8;border-color:#066b9f;color:#fff;box-shadow:inset 0 1px #ffffff55}
+.avatar-main .avatar-editor{grid-template-columns:minmax(0,1.12fr) minmax(280px,.88fr);gap:16px;padding-bottom:38px}
+.avatar-main .avatar-preview-card,.avatar-main .avatar-controls{border:1px solid #c4cbd1;border-radius:3px;box-shadow:0 1px 2px #00000012;background:#fff}
+.avatar-main .preview-stage{min-height:430px;border-radius:2px 2px 0 0;background:linear-gradient(#dcecf5,#f6f8fa);border-bottom:1px solid #cbd3da}
+.avatar-main #avatarCanvas{height:430px}
+.avatar-main .preview-caption{align-items:center;justify-content:flex-start;flex-wrap:wrap;padding:11px 13px;background:#f7f7f7}
+.avatar-main .preview-caption strong{font-size:13px;color:#333}
+.avatar-main .preview-caption span{color:#777;font-size:11px}
+.avatar-main .preview-caption .button{margin-left:auto}
+.avatar-main .avatar-controls{padding:18px;gap:9px}
+.avatar-main .avatar-controls h2{font-size:20px;border-bottom:1px solid #ddd;padding-bottom:10px;margin-bottom:0}
+.avatar-main .avatar-controls>p{font-size:12px;color:#666}
+.avatar-main .avatar-controls label{font-size:12px;color:#444;margin-top:7px}
+.avatar-main .avatar-controls select{min-height:36px;padding:8px 10px;border:1px solid #aaa;border-radius:2px;font-size:13px}
+.avatar-main .body-upgrade{border:1px solid #c8d5df;border-radius:3px;background:#f2f7fa;padding:12px}
+.avatar-main .body-upgrade h3{font-size:14px}
+.avatar-main .body-upgrade .button{min-height:34px}
+.avatar-main .face-picker{border:1px solid #c6cdd3;border-radius:3px;background:#f5f6f7;padding:11px}
+.avatar-main .face-picker-heading h3{font-size:14px}
+.avatar-main .face-choice{border:1px solid #bfc7ce;border-radius:2px;background-color:#fff}
+.avatar-main .face-choice.selected{border:3px solid #087db8;box-shadow:0 0 0 1px #fff}
+.avatar-main .avatar-actions{border-top:1px solid #ddd;padding-top:12px;margin-top:5px}
+.avatar-main .avatar-actions .button{min-height:38px}
+.avatar-main .avatar-actions .avatar-reset{background:linear-gradient(#fff,#e8e8e8)!important;color:#333!important;text-shadow:none!important;border:1px solid #aaa!important}
+.avatar-main .avatar-controls .avatar-note{border:1px solid #d8dde2;border-radius:2px;background:#f7f7f7;color:#666;padding:10px}
+@media(max-width:700px){
+ .avatar-main .avatar-editor{grid-template-columns:minmax(0,1fr);padding-left:12px;padding-right:12px;gap:12px}
+ .avatar-main .preview-stage{min-height:340px}
+ .avatar-main #avatarCanvas{height:340px}
+ .avatar-main .avatar-page-tabs{padding-left:12px;padding-right:12px}
+ .avatar-main .avatar-controls{padding:14px}
+ .avatar-main .preview-caption{gap:8px}
+ .avatar-main .preview-caption .button{margin-left:0}
+}
