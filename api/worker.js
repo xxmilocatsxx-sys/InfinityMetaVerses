@@ -678,7 +678,7 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/api/username-availability") {
       const username = String(url.searchParams.get("username") || "").trim();
-      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+      if (!/^(?!.*__)[A-Za-z0-9_]{3,20}$/.test(username)) {
         return json({ available: false, message: "Username must be 3–20 characters using letters, numbers, or underscores." }, 200, headers);
       }
       const now = Math.floor(Date.now() / 1000);
@@ -736,7 +736,7 @@ export default {
       if (containsReservedPlatformName(username)) return json({ error: "That username is reserved for an official platform identity." }, 400, headers);
       if (containsReservedPlatformName(username)) return json({ error: "That username is reserved for an official platform identity." }, 400, headers);
 
-      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+      if (!/^(?!.*__)[A-Za-z0-9_]{3,20}$/.test(username)) {
         return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
       }
       if (password.length < 10 || password.length > 128) {
@@ -819,7 +819,7 @@ export default {
       if (!user) return json({ error: "Sign in to change your username." }, 401, headers);
       const body = await bodyJson(request);
       const username = String(body?.username || "").trim();
-      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
+      if (!/^(?!.*__)[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
       if (containsBlockedLanguage(username)) return json({ error: "That username contains inappropriate language. Please choose another." }, 400, headers);
       if (containsReservedPlatformName(username)) return json({ error: "That username is reserved for an official platform identity." }, 400, headers);
       if (username.toLowerCase() === user.username.toLowerCase()) return json({ ok: true, username: user.username, balance: null }, 200, headers);
@@ -1043,7 +1043,7 @@ export default {
       let username;
       try { username = decodeURIComponent(url.pathname.slice("/api/players/".length)); }
       catch { return json({ error: "Invalid username." }, 400, headers); }
-      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Player not found." }, 404, headers);
+      if (!/^(?!.*__)[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Player not found." }, 404, headers);
       const player = await env.DB.prepare(
         "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.status, '') AS status, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, CASE WHEN lower(u.username) = 'hacker' OR pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, username).first();
@@ -1449,7 +1449,7 @@ export default {
       if (!user) return json({ error: "Sign in to add friends." }, 401, headers);
       const body = await bodyJson(request);
       const username = String(body?.username || "").trim();
-      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Enter a valid username." }, 400, headers);
+      if (!/^(?!.*__)[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Enter a valid username." }, 400, headers);
       const target = await env.DB.prepare("SELECT id, is_platform_account FROM users WHERE lower(username) = lower(?) AND is_terminated = 0 LIMIT 1").bind(username).first();
       if (!target) return json({ error: "No account found with that username." }, 404, headers);
       if (Number(target.is_platform_account) === 1 && username.toLowerCase() !== "hacker") return json({ error: "This official guest account cannot receive friend requests." }, 403, headers);
