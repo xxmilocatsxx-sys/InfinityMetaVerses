@@ -37,8 +37,17 @@ function containsBlockedLanguage(value) {
   return words.some(word => BLOCKED_LANGUAGE.has(word));
 }
 
+// Reserve official platform identities, including numeric and separator variants.
+function containsReservedPlatformName(value) {
+  const normalized = String(value || "").normalize("NFKD").toLowerCase()
+    .replace(/[013457@$]/g, char => ({ "0":"o", "1":"i", "3":"e", "4":"a", "5":"s", "7":"t", "@":"a", "$":"s" })[char])
+    .replace(/[^a-z0-9]/g, "")
+    .replace(/[0-9]+$/g, "");
+  return normalized === "roblox" || normalized === "infinitymetaverse";
+}
+
 async function sanitizeInappropriateUsername(env, user) {
-  if (!user || !containsBlockedLanguage(user.username)) return user;
+  if (!user || (!containsBlockedLanguage(user.username) && !containsReservedPlatformName(user.username))) return user;
   const publicId = Number(user.public_id);
   if (!Number.isSafeInteger(publicId) || publicId < 1) return user;
   const replacement = "InfinityMetaVerse_User_#" + publicId;
@@ -564,6 +573,7 @@ export default {
       const email = username.toLowerCase() + "@accounts.infinitymetaverse.invalid";
       const password = String(body?.password || "");
       if (containsBlockedLanguage(username)) return json({ error: "That username contains inappropriate language. Please choose another." }, 400, headers);
+      if (containsReservedPlatformName(username)) return json({ error: "That username is reserved for an official platform identity." }, 400, headers);
 
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
         return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
@@ -1246,6 +1256,7 @@ export default {
       if (description.length > 160) return json({ error: "Description must be 160 characters or fewer." }, 400, headers);
       if (profileStatus.length > 160) return json({ error: "Status must be 160 characters or fewer." }, 400, headers);
       if (containsBlockedLanguage(displayName) || containsBlockedLanguage(description) || containsBlockedLanguage(profileStatus)) return json({ error: "Your display name, About Me, and status cannot contain inappropriate language." }, 400, headers);
+      if (containsReservedPlatformName(displayName)) return json({ error: "That display name is reserved for an official platform identity." }, 400, headers);
       if (!/^#[0-9a-fA-F]{6}$/.test(avatarColor)) return json({ error: "Choose a valid avatar color." }, 400, headers);
       const hasThemeColor = body && Object.prototype.hasOwnProperty.call(body, "theme_color");
       const themeColor = String(body?.theme_color || "");
