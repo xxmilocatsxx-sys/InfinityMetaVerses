@@ -266,8 +266,7 @@ function formatInfBux(value) {
             '<p><strong>Previous usernames:</strong> ' + previousUsernames + '</p>' +
             '<p><strong>Join Date:</strong> ' + escapeHtml(joinDate) + '</p>' +
           '</div></details>' +
-          (String(player.description || '').trim() && String(player.description).trim().toLowerCase() !== 'hi welcome to infinitymetaverse'
-            ? '<p class="profile-bio">' + escapeHtml(player.description) + '</p>' : '') +
+          '<p class="profile-bio">' + (player.description ? escapeHtml(player.description) : 'This player has not written an About Me yet.') + '</p>' +
         '</div>' +
         (socialIcons ? '<div class="profile-social-links">' + socialIcons + '</div>' : '') +
         '<div class="player-avatar-showcase">' + fullAvatar(player) + '</div>' +
