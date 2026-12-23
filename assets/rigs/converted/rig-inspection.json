@@ -1,0 +1,593 @@
+[
+  {
+    "file": "assets/rigs/converted/Roblox Starter Rigs v1.2.glb",
+    "bytes": 741252,
+    "glbVersion": 2,
+    "sceneCount": 1,
+    "nodeCount": 70,
+    "meshCount": 6,
+    "materialCount": 1,
+    "animationCount": 0,
+    "nodes": [
+      {
+        "name": "Node0",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          1
+        ]
+      },
+      {
+        "name": "Starter 2.0 Rig",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          2,
+          65,
+          66,
+          67,
+          68,
+          69
+        ]
+      },
+      {
+        "name": "Master Bone",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          3
+        ]
+      },
+      {
+        "name": "Flip Bone",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          4,
+          39,
+          41,
+          43,
+          54
+        ]
+      },
+      {
+        "name": "Lowertorso",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          5,
+          16,
+          38
+        ]
+      },
+      {
+        "name": "Hips",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          6,
+          11
+        ]
+      },
+      {
+        "name": "Upperleg.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          7,
+          8
+        ]
+      },
+      {
+        "name": "Foot Settings.L",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Lowerleg.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          9
+        ]
+      },
+      {
+        "name": "Foot.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          10
+        ]
+      },
+      {
+        "name": "Toe.L",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Upperleg.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          12,
+          13
+        ]
+      },
+      {
+        "name": "Foot Settings.R",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Lowerleg.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          14
+        ]
+      },
+      {
+        "name": "Foot.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          15
+        ]
+      },
+      {
+        "name": "Toe.R",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Uppertorso",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          17,
+          25,
+          30
+        ]
+      },
+      {
+        "name": "Upperarm.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          18,
+          19,
+          23,
+          24
+        ]
+      },
+      {
+        "name": "Lowerarm.R.002",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Lowerarm.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          20
+        ]
+      },
+      {
+        "name": "Hand.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          21
+        ]
+      },
+      {
+        "name": "Finger1.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          22
+        ]
+      },
+      {
+        "name": "Finger2.R",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Arm Settings.R",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Spacing.R",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Head",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          26,
+          27,
+          29
+        ]
+      },
+      {
+        "name": "Head Stretcher",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Head0",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          28
+        ]
+      },
+      {
+        "name": "Head",
+        "mesh": 0,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Settings",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Upperarm.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          31,
+          32,
+          36,
+          37
+        ]
+      },
+      {
+        "name": "Arm Settings.L",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Lowerarm.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          33
+        ]
+      },
+      {
+        "name": "Hand.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          34
+        ]
+      },
+      {
+        "name": "Finger1.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          35
+        ]
+      },
+      {
+        "name": "Finger2.L",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Lowerarm.L.002",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Spacing.L",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Bone",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "IKHand.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          40
+        ]
+      },
+      {
+        "name": "IKPole.R",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "IKHand.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          42
+        ]
+      },
+      {
+        "name": "IKPole.L",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "IKFootBone.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          44
+        ]
+      },
+      {
+        "name": "IKFoot.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          45,
+          53
+        ]
+      },
+      {
+        "name": "Side Pivot.L.001",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          46
+        ]
+      },
+      {
+        "name": "Side Pivot.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          47
+        ]
+      },
+      {
+        "name": "Back Pivot.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          48
+        ]
+      },
+      {
+        "name": "ToePivot.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          49,
+          52
+        ]
+      },
+      {
+        "name": "Foot Pivot.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          50
+        ]
+      },
+      {
+        "name": "IKFoot1.L",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          51
+        ]
+      },
+      {
+        "name": "FootPole.L",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "ToeIK.L",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Pivotter.L",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "IKFootBone.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          55
+        ]
+      },
+      {
+        "name": "IKFoot.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          56,
+          64
+        ]
+      },
+      {
+        "name": "Side Pivot.R.001",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          57
+        ]
+      },
+      {
+        "name": "Side Pivot.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          58
+        ]
+      },
+      {
+        "name": "Back Pivot.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          59
+        ]
+      },
+      {
+        "name": "ToePivot.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          60,
+          63
+        ]
+      },
+      {
+        "name": "Foot Pivot.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          61
+        ]
+      },
+      {
+        "name": "IKFoot1.R",
+        "mesh": null,
+        "skin": null,
+        "children": [
+          62
+        ]
+      },
+      {
+        "name": "FootPole.R",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "ToeIK.R",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Pivotter.R",
+        "mesh": null,
+        "skin": null,
+        "children": []
+      },
+      {
+        "name": "Left Arm",
+        "mesh": 1,
+        "skin": 0,
+        "children": []
+      },
+      {
+        "name": "Left Leg",
+        "mesh": 2,
+        "skin": 1,
+        "children": []
+      },
+      {
+        "name": "Right Arm",
+        "mesh": 3,
+        "skin": 2,
+        "children": []
+      },
+      {
+        "name": "Right Leg",
+        "mesh": 4,
+        "skin": 3,
+        "children": []
+      },
+      {
+        "name": "Torso",
+        "mesh": 5,
+        "skin": 4,
+        "children": []
+      }
+    ],
+    "meshes": [
+      {
+        "name": "Mesh0",
+        "primitives": 1
+      },
+      {
+        "name": "Mesh0",
+        "primitives": 1
+      },
+      {
+        "name": "Mesh0",
+        "primitives": 1
+      },
+      {
+        "name": "Mesh0",
+        "primitives": 1
+      },
+      {
+        "name": "Mesh0",
+        "primitives": 1
+      },
+      {
+        "name": "Mesh0",
+        "primitives": 1
+      }
+    ],
+    "skins": [
+      {
+        "name": "Starter 2.0 Rig",
+        "jointCount": 62
+      },
+      {
+        "name": "Starter 2.0 Rig",
+        "jointCount": 62
+      },
+      {
+        "name": "Starter 2.0 Rig",
+        "jointCount": 62
+      },
+      {
+        "name": "Starter 2.0 Rig",
+        "jointCount": 62
+      },
+      {
+        "name": "Starter 2.0 Rig",
+        "jointCount": 62
+      }
+    ],
+    "animations": []
+  }
+]
