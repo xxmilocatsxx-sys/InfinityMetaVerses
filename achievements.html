@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b16"><title>Achievements — InfinityMetaVerse</title><link rel="stylesheet" href="style.css?v=20261219-15"><link rel="stylesheet" href="roblox-2025.css?v=1">
 <style>
-.ach-wrap{max-width:900px;margin:0 auto;padding:32px 20px 70px}.ach-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.ach-head h1{margin:5px 0;font-size:clamp(28px,5vw,42px)}.ach-player{color:#aeb6ca}.ach-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.ach-card{display:flex;align-items:center;gap:14px;padding:16px;background:#fff;color:#20242b;border:1px solid #dfe2e7;border-radius:12px}.ach-art{width:76px;height:76px;flex:none;display:grid;place-items:center}.ach-art svg,.ach-art img{width:72px;height:72px;object-fit:contain}.ach-name{font-weight:800}.ach-date{font-size:12px;color:#667085;margin-top:5px}.ach-empty{padding:24px;background:#121625;border:1px solid #292e42;border-radius:12px;color:#b8bdd0}.ach-back{color:#b7a7ff;text-decoration:none}.achievements-see-more{display:inline-block;margin-top:13px;color:#2454e8;font-size:13px;font-weight:800;text-decoration:none}.achievements-see-more:hover{text-decoration:underline}
+.ach-wrap{max-width:900px;margin:0 auto;padding:32px 20px 70px}.ach-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.ach-head h1{margin:5px 0;font-size:clamp(28px,5vw,42px)}.ach-player{color:#aeb6ca}.ach-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.ach-card{display:flex;align-items:center;gap:14px;padding:16px;background:#fff;color:#20242b;border:1px solid #dfe2e7;border-radius:12px}.ach-art{width:76px;height:76px;flex:none;display:grid;place-items:center}.ach-art svg,.ach-art img{width:72px;height:72px;object-fit:contain}.ach-name{font-weight:800}.ach-date{font-size:12px;color:#667085;margin-top:5px}.ach-empty{padding:24px;background:#121625;border:1px solid #292e42;border-radius:12px;color:#b8bdd0}.ach-back{color:#b7a7ff;text-decoration:none}.achievements-see-more{display:inline-block;margin-top:13px;color:#2454e8;font-size:13px;font-weight:800;text-decoration:none}.achievements-see-more:hover{text-decoration:underline}.ach-section-title{grid-column:1/-1;font-size:20px;font-weight:900;color:#20242b;margin:12px 0 0}
 </style></head><body class="discover-page"><header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">∞</span><span>InfinityMetaVerse</span></a><div class="top-actions"><a class="create-link" href="players.html">Players</a></div></header><main class="ach-wrap"><div class="ach-head"><div><p class="eyebrow">PLAYER PROFILE</p><h1>Achievements</h1><p class="ach-player" id="achPlayer">Loading achievements...</p><p class="ach-player" id="infBuxBalance">InfBux balance: loading...</p></div><a class="ach-back" id="backProfile" href="players.html">← Back to profile</a></div><div id="achievements" class="ach-grid"></div></main>
 <script>
 (async()=>{
@@ -22,6 +22,41 @@ infinity_metaverse:'<span style="font-size:58px;font-weight:900;color:#1686ed">�
 tester:'<span style="display:inline-flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:10px;background:#e8f3ff;color:#1766b1;font-size:15px;font-weight:900">TEST</span>'
 };
 const names={administrator:'Administrator',account_terminator:'Account Terminator',verified:'Verified',premium:'Premium',roblox_plus:'Roblox Plus',forever_premium:'Forever Premium',infinity_metaverse:'InfinityMetaVerse',tester:'Tester'};
+const joinedMilestones=[
+{years:0,minutes:1,name:'Seed And Water',description:'Your journey in InfinityMetaVerse has officially begun!',art:'🌱'},
+{years:1,name:'One Leef',description:'You have completed your first year in InfinityMetaVerse.',art:'🍃'},
+{years:2,name:'Tree',description:'Your account has grown into a tree.',art:'🌳'},
+{years:3,name:'Tree With Fruits',description:'Your journey is growing and bearing fruit!',art:'🌳🍎'},
+{years:4,name:'Mid Age Tree',description:'Your tree has reached middle age.',art:'🌲'},
+{years:5,name:'Gold Age Tree',description:'Five golden years of memories!',art:'🌳✨'},
+{years:6,name:'Galaxy Tree',description:'Your tree has grown beyond the stars.',art:'🌌🌳'},
+{years:7,name:'Lol Age Tree',description:'Seven years of legendary memories!',art:'🌳'},
+{years:8,name:'Tree Grown Up',description:'Your tree has fully grown.',art:'🌲'},
+{years:9,name:'Snow Tree',description:'Your tree has survived nine winters.',art:'❄️🌲'},
+{years:10,name:'Galaxy Age Tree',description:'A decade of exploring InfinityMetaVerse!',art:'🌌'},
+{years:11,name:'Premium OG Tree',description:'You are an eleven-year OG!',art:'🌟🌳'},
+{years:12,name:'Healthy Tree',description:'Twelve years of growth and memories.',art:'🌳💚'},
+{years:13,name:'OG Tree',description:'You are a true veteran of InfinityMetaVerse.',art:'🌳👑'},
+{years:14,name:'Last Goodbye',description:'Fourteen years. An unforgettable journey.',art:'🌅'}
+];
+function joinedAchievementCards(joinedAt){
+ const start=Number(joinedAt)<100000000000?new Date(Number(joinedAt)*1000):new Date(joinedAt);
+ if(!joinedAt||Number.isNaN(start.getTime()))return '';
+ const now=new Date();
+ const earned=joinedMilestones.filter(m=>{
+  const unlock=new Date(start.getTime());
+  if(m.minutes)unlock.setMinutes(unlock.getMinutes()+m.minutes);
+  else unlock.setFullYear(unlock.getFullYear()+m.years);
+  return now>=unlock;
+ });
+ if(!earned.length)return '';
+ return '<div class="ach-section-title">Joined Achievements</div>'+earned.map(m=>{
+  const unlock=new Date(start.getTime());
+  if(m.minutes)unlock.setMinutes(unlock.getMinutes()+m.minutes);
+  else unlock.setFullYear(unlock.getFullYear()+m.years);
+  return '<article class="ach-card"><div class="ach-art"><span style="font-size:48px;line-height:1">'+m.art+'</span></div><div><div class="ach-name">'+esc(m.name)+'</div><div class="ach-date">'+esc(m.description)+'</div><div class="ach-date">Received: '+esc(date(unlock.getTime()))+'</div></div></article>';
+ }).join('');
+}
 try{
 const res=await fetch(API+'/api/users/'+encodeURIComponent(id)+'/profile',{credentials:'include'}),data=await res.json();
 if(!res.ok||!data.player)throw new Error(data.error||'Could not load player.');
@@ -60,7 +95,7 @@ function formatInfBux(value) {
 document.getElementById("infBuxBalance").textContent="InfBux balance: "+formatInfBux(balance)+" InfBux";
 const moneyCards=milestones.filter(n=>balance>=n).map(n=>'<article class="ach-card"><div class="ach-art"><svg viewBox="0 0 100 100" role="img" aria-label="InfBux milestone"><circle cx="50" cy="50" r="44" fill="#1264c8" stroke="#82c8ff" stroke-width="5"/><path d="M50 15v70M67 31c-5-8-28-10-31 3-5 17 33 11 31 29-2 15-25 17-36 6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div><div><div class="ach-name">'+formatInfBux(n)+' InfBux</div><div class="ach-date">Balance milestone reached</div></div></article>').join('');
 const platformCards=keys.map(k=>'<article class="ach-card"><div class="ach-art">'+icons[k]+'</div><div><div class="ach-name">'+names[k]+'</div><div class="ach-date">Received: '+esc(date(dates[k]))+'</div></div></article>').join('');
-root.innerHTML=(platformCards+moneyCards)||'<p class="ach-empty">This player has not earned any achievements yet.</p>';
+const joinedCards=joinedAchievementCards(p.joined_at);\nroot.innerHTML=(platformCards+moneyCards+joinedCards)||'<p class="ach-empty">This player has not earned any achievements yet.</p>';
 }catch(e){who.textContent='Could not load achievements';root.innerHTML='<p class="ach-empty">'+esc(e.message)+'</p>';}
 })();
 </script><script src="auth.js?v=20261222-theme3"></script>
