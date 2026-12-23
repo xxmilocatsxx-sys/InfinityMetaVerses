@@ -157,9 +157,22 @@ export function createAvatar(input={}) {
   return root;
 }
 export function animateAvatar(root,time=0,moving=false){
-  const rig=root?.userData?.rig; if(!rig)return;
-  const swing=moving?Math.sin(time*9)*.62:Math.sin(time*1.8)*.025;
-  rig.arms[0].rotation.x=swing; rig.arms[1].rotation.x=-swing;
-  rig.legs[0].rotation.x=-swing*.82; rig.legs[1].rotation.x=swing*.82;
-  rig.torso.position.y=1.95+(moving?Math.abs(Math.sin(time*9))*.035:0);
+  const rig=root?.userData?.rig;
+  if(!rig)return;
+  const walkPhase=time*8.5;
+  const swing=moving?Math.sin(walkPhase)*.58:Math.sin(time*1.65)*.018;
+  const idleBreath=Math.sin(time*2.1)*.012;
+  const stepLift=moving?Math.abs(Math.sin(walkPhase))*.045:idleBreath;
+  // Alternating R6 arm and leg swing, with a small shoulder counter-swing.
+  rig.arms[0].rotation.x=swing;
+  rig.arms[1].rotation.x=-swing;
+  rig.arms[0].rotation.z=moving?-.035:Math.sin(time*1.2)*.012;
+  rig.arms[1].rotation.z=moving?.035:-Math.sin(time*1.2)*.012;
+  rig.legs[0].rotation.x=-swing*.88;
+  rig.legs[1].rotation.x=swing*.88;
+  // Keep the classic block silhouette while adding a subtle body bounce.
+  rig.torso.position.y=1.95+stepLift;
+  rig.torso.rotation.y=moving?Math.sin(walkPhase)*.035:Math.sin(time*1.1)*.012;
+  rig.torso.rotation.z=moving?Math.sin(walkPhase)*.018:0;
+  rig.head.rotation.x=moving?Math.sin(walkPhase+Math.PI/2)*.018:Math.sin(time*1.3)*.008;
 }
