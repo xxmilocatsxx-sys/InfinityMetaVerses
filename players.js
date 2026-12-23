@@ -531,11 +531,18 @@ function formatInfBux(value) {
     loadPlayers(queryInput.value.trim());
   });
 
+  // Canonical public profile route: /user/<public_id>/profile.
+  // Legacy /users/<public_id>/profile and query-string links remain supported.
   const params = new URLSearchParams(window.location.search);
-  const pathProfileMatch = window.location.pathname.match(/^\/Users\/(\d+)\/profile\/?$/i);
-  const publicId = params.get('public_id') || pathProfileMatch?.[1];
+  const route = window.location.pathname.replace(/\/+$/, '');
+  const pathProfileMatch = route.match(/^\/(?:user|users)\/(\d+)\/profile$/i);
+  const publicId = params.get('public_id') ?? pathProfileMatch?.[1] ?? null;
   const legacyUsername = params.get('username');
-  if (publicId && /^\d+$/.test(publicId)) loadProfile(publicId, true);
-  else if (legacyUsername) loadProfile(legacyUsername);
-  else loadPlayers();
+  if (publicId !== null && /^\d+$/.test(publicId)) {
+    loadProfile(publicId, true);
+  } else if (legacyUsername) {
+    loadProfile(legacyUsername);
+  } else {
+    loadPlayers();
+  }
 })();
