@@ -538,7 +538,7 @@ function formatInfBux(value) {
   grid.addEventListener('click', event => {
     const link = event.target.closest('a.player-card[href]');
     if (!link) return;
-    const match = new URL(link.href, window.location.origin).pathname.match(/^\\/user\\/(\\d+)\\/profile\\/?$/i);
+    const match = new URL(link.href, window.location.origin).pathname.match(/^\/user\/(\d+)\/profile\/?$/i);
     if (!match) return;
     event.preventDefault();
     window.history.pushState({}, '', link.href);
@@ -546,8 +546,8 @@ function formatInfBux(value) {
   });
 
   window.addEventListener('popstate', () => {
-    const route = window.location.pathname.replace(/\\/+$/, '');
-    const match = route.match(/^\\/(?:user|users)\\/(\\d+)\\/profile$/i);
+    const route = window.location.pathname.replace(/\/+$/, '');
+    const match = route.match(/^\/(?:user|users)\/(\d+)\/profile$/i);
     if (match) {
       loadProfile(match[1], true);
     } else {
