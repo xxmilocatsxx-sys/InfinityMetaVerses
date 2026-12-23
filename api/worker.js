@@ -32,9 +32,24 @@ const BLOCKED_LANGUAGE = new Set([
 function containsBlockedLanguage(value) {
   const normalized = String(value || "").normalize("NFKD").toLowerCase()
     .replace(/[013457@$]/g, char => ({ "0":"o", "1":"i", "3":"e", "4":"a", "5":"s", "7":"t", "@":"a", "$":"s" })[char])
-    .replace(/[^a-z0-9\s]/g, "");
-  const words = normalized.split(/\s+/).filter(Boolean);
+    .replace(/[^a-z0-9\\s]/g, "");
+  const words = normalized.split(/\\s+/).filter(Boolean);
   return words.some(word => BLOCKED_LANGUAGE.has(word));
+}
+
+async function sanitizeInappropriateUsername(env, user) {
+  if (!user || !containsBlockedLanguage(user.username)) return user;
+  const publicId = Number(user.public_id);
+  if (!Number.isSafeInteger(publicId) || publicId < 1) return user;
+  const replacement = "InfinityMetaVerse_User_#" + publicId;
+  const oldUsername = String(user.username);
+  await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)").bind(user.id, oldUsername).run();
+  const email = replacement.toLowerCase() + "@accounts.infinitymetaverse.invalid";
+  await env.DB.prepare("UPDATE users SET username = ?, email = ? WHERE id = ?").bind(replacement, email, user.id).run();
+  await env.DB.prepare("UPDATE profiles SET display_name = NULL WHERE user_id = ? AND lower(display_name) = lower(?)").bind(user.id, oldUsername).run();
+  user.username = replacement;
+  user.email = email;
+  return user;
 }
 
 const CHATGPT_AVATAR_CONFIG = JSON.stringify({
@@ -617,6 +632,7 @@ export default {
 
       const [salt, savedHash] = user.password_hash.split("$");
       const candidate = await passwordHash(password, salt);
+      await sanitizeInappropriateUsername(env, user);
       if (candidate !== savedHash) return json({ error: "Incorrect username/email or password." }, 401, headers);
 
       const token = await createSession(env, user.id);
@@ -777,14 +793,16 @@ export default {
       ).bind(Math.floor(Date.now() / 1000) - 300, query, query, query, limit).all();
       const viewer = await currentUser(request, env);
       const canSeeMarrlowAvatar = String(viewer?.username || "").toLowerCase() === "marrlow";
-      const players = (result.results || []).map(player => {
+      const players = await Promise.all((result.results || []).map(async player => {
+        await sanitizeInappropriateUsername(env, player);
+        if (!player.display_name || containsBlockedLanguage(player.display_name)) player.display_name = player.username;
         applyPlatformAvatar(player);
         if (String(player.username || "").toLowerCase() === "marrlow" && !canSeeMarrlowAvatar) {
           player.avatar_config = "{}";
           player.avatar_private = 1;
         }
         return player;
-      });
+      }));
       return json({ players }, 200, headers);
     }
 
@@ -799,6 +817,8 @@ export default {
         "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.status, '') AS status, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, publicId).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
+      await sanitizeInappropriateUsername(env, player);
+      if (!player.display_name || containsBlockedLanguage(player.display_name)) player.display_name = player.username;
       const wallet = await env.DB.prepare("SELECT balance FROM imv_wallets WHERE user_id = ? LIMIT 1").bind(player.id).first();
       player.infbux_balance = String(wallet?.balance || "0");
       const testerRole = await env.DB.prepare("SELECT granted_at FROM user_testing_roles WHERE user_id = ? AND role_key = 'tester' LIMIT 1").bind(player.id).first();
@@ -806,7 +826,7 @@ export default {
       const history = await env.DB.prepare(
         "SELECT username FROM username_history WHERE user_id = (SELECT id FROM users WHERE public_id = ? LIMIT 1) ORDER BY changed_at ASC"
       ).bind(publicId).all();
-      player.previous_usernames = (history.results || []).map(row => row.username);
+      player.previous_usernames = (history.results || []).map(row => containsBlockedLanguage(row.username) ? "#######" : row.username);
       const badgeHistory = await env.DB.prepare(
         "SELECT action, created_at FROM moderation_logs WHERE target_id = ? AND action IN ('make_admin', 'verify', 'unverify', 'premium_grant', 'premium_revoke') ORDER BY created_at ASC"
       ).bind(player.id).all();
@@ -854,10 +874,12 @@ export default {
         "SELECT u.id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.status, '') AS status, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, CASE WHEN pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE lower(u.username) = lower(?) AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
       ).bind(Math.floor(Date.now() / 1000) - 300, username).first();
       if (!player) return json({ error: "Player not found." }, 404, headers);
+      await sanitizeInappropriateUsername(env, player);
+      if (!player.display_name || containsBlockedLanguage(player.display_name)) player.display_name = player.username;
       const history = await env.DB.prepare(
         "SELECT username FROM username_history WHERE user_id = ? ORDER BY changed_at ASC"
       ).bind(player.id).all();
-      player.previous_usernames = (history.results || []).map(row => row.username);
+      player.previous_usernames = (history.results || []).map(row => containsBlockedLanguage(row.username) ? "#######" : row.username);
       const badgeHistory = await env.DB.prepare(
         "SELECT action, created_at FROM moderation_logs WHERE target_id = ? AND action IN ('make_admin', 'verify', 'unverify', 'premium_grant', 'premium_revoke') ORDER BY created_at ASC"
       ).bind(player.id).all();
