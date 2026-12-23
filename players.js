@@ -188,7 +188,7 @@ function formatInfBux(value) {
             '<div class="player-meta"><strong>Permanently banned account</strong>' +
             '<span>@' + escapeHtml(player.username) + '</span></div></div>';
         }
-        return '<a class="player-card" href="/Users/' + encodeURIComponent(player.public_id) + '/profile">' +
+        return '<a class="player-card" href="/user/' + encodeURIComponent(player.public_id) + '/profile">' +
           avatar(player) + '<div class="player-meta"><strong>' +
           escapeHtml(player.display_name || player.username) + badges(player) + '</strong>' +
           '<span>@' + escapeHtml(player.username) + '</span><span class="presence ' +
@@ -321,7 +321,7 @@ function formatInfBux(value) {
               const result = await response.json();
               if (!response.ok) throw new Error(result.error || 'Could not change username.');
               window.alert('Username changed to @' + result.username + '. Charged ' + formatInfBux(result.charged || 0) + ' InfBux. Balance: ' + formatInfBux(result.balance || 0) + ' InfBux.');
-              window.location.href = '/Users/' + encodeURIComponent(player.public_id) + '/profile';
+              window.location.href = '/user/' + encodeURIComponent(player.public_id) + '/profile';
             } else {
               const response = await fetch(API + '/api/verification/self', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({}) });
               const result = await response.json();
