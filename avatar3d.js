@@ -1,11 +1,19 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { createAvatar } from './avatar-rig.js';
+import { createAvatar, createConvertedAvatar, animateAvatar } from './avatar-rig.js';
 (() => {
 'use strict';
 const canvas=document.getElementById('avatarCanvas');
+const walkButton=document.getElementById('toggleAvatarWalk');
+let previewWalking=false;
+walkButton?.addEventListener('click',()=>{previewWalking=!previewWalking;walkButton.textContent=previewWalking?'Stop walk preview':'Preview walk';walkButton.setAttribute('aria-pressed',String(previewWalking));});
 const ids=['bodyStyle','skinColor','shirtColor','pantsColor','clothingStyle','pantsStyle','hairStyle','hairColor','accessory'];
 const controls=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
-const defaults={bodyStyle:'man',skinColor:'#f2c6a0',shirtColor:'#335fff',pantsColor:'#26364f',clothingStyle:'classic',pantsStyle:'classic',hairStyle:'short',hairColor:'#38251f',accessory:'none'};
+const defaults={bodyStyle:'man',skinColor:'#f2c6a0',shirtColor:'#335fff',pantsColor:'#26364f',clothingStyle:'classic',pantsStyle:'classic',hairStyle:'short',hairColor:'#38251f',accessory:'none',faceIndex:0};
+let faceIndex=0;
+const faceGrid=document.getElementById('facePickerGrid');
+const faceSearch=document.getElementById('faceSearch');
+const faceCount=document.getElementById('facePickerCount');
+let faceCatalog=null;
 let bodyDetail='classic';
 const storageKey='imv-avatar-v1';
 const status=document.getElementById('avatarStatus');
@@ -121,12 +129,48 @@ function addClothingDetails(parent,shirtStyle,pantsStyle,shirtColor,pantsColor,b
   b(.68,.09,.39,0,.91,0,waistband);
  }
 }
-function build(){
+let buildSequence=0;
+async function build(){
+ const sequence=++buildSequence;
+ const settings={...getSettings(),faceIndex};
  avatar.clear();
- avatar.add(createAvatar(getSettings()));
+ // Keep the page usable immediately while the converted GLB loads.
+ avatar.add(createAvatar(settings));
+ try{
+  const imported=await createConvertedAvatar(settings);
+  if(sequence!==buildSequence)return;
+  avatar.clear();
+  avatar.add(imported);
+ }catch(error){
+  console.warn('Converted avatar rig unavailable; using classic fallback.',error);
+ }
 }
-function getSettings(){return {...Object.fromEntries(ids.map(id=>[id,controls[id].value])),bodyDetail};}
-function applySettings(data){for(const id of ids)if(data&&typeof data[id]==='string'&&controls[id].querySelector('option[value="'+CSS.escape(data[id])+'"]'))controls[id].value=data[id];bodyDetail=data?.bodyDetail==='detailed'?'detailed':'classic';build();}
+function getSettings(){return {...Object.fromEntries(ids.map(id=>[id,controls[id].value])),bodyDetail,faceIndex};}
+function applySettings(data){for(const id of ids)if(data&&typeof data[id]==='string'&&controls[id].querySelector('option[value="'+CSS.escape(data[id])+'"]'))controls[id].value=data[id];bodyDetail=data?.bodyDetail==='detailed'?'detailed':'classic';faceIndex=Number.isInteger(data?.faceIndex)&&data.faceIndex>=0&&data.faceIndex<382?data.faceIndex:0;renderFaceGrid();build();}
+function renderFaceGrid(){
+ if(!faceGrid||!faceCatalog)return;
+ const query=(faceSearch?.value||'').trim().toLowerCase();
+ faceGrid.replaceChildren();
+ faceCatalog.faces.forEach(face=>{
+  const label='Face '+(face.id+1);
+  if(query&&!label.toLowerCase().includes(query)&&!String(face.id).includes(query))return;
+  const button=document.createElement('button');
+  button.type='button';button.className='face-choice'+(face.id===faceIndex?' selected':'');
+  button.setAttribute('role','option');button.setAttribute('aria-selected',String(face.id===faceIndex));button.setAttribute('aria-label',label);
+  button.style.backgroundImage='url("assets/faces-atlas.webp")';
+  button.style.backgroundSize=faceCatalog.columns*100+'% '+faceCatalog.rows*100+'%';
+  button.style.backgroundPosition=(faceCatalog.columns===1?0:face.x/(faceCatalog.columns-1)*100)+'% '+(faceCatalog.rows===1?0:face.y/(faceCatalog.rows-1)*100)+'%';
+  button.addEventListener('click',()=>{faceIndex=face.id;renderFaceGrid();build();status.textContent='Face selected — select Save Avatar to keep this design.';});
+  faceGrid.append(button);
+ });
+ faceCount.textContent='382 classic faces · '+(faceIndex+1)+' selected';
+}
+async function loadFaceCatalog(){
+ try{const r=await fetch('faces-index.json');if(!r.ok)throw new Error('Face index unavailable');faceCatalog=await r.json();renderFaceGrid();}
+ catch(e){if(faceCount)faceCount.textContent='Face collection could not load';}
+}
+faceSearch?.addEventListener('input',renderFaceGrid);
+loadFaceCatalog();
 async function save(){const config=getSettings();try{const base='https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/profile';const currentResponse=await fetch(base,{credentials:'include'});const current=await currentResponse.json().catch(()=>({}));if(!currentResponse.ok)throw new Error(current.error||'Sign in to save your avatar.');const profile=current.profile||{};const response=await fetch(base,{method:'PUT',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({display_name:profile.display_name||'',description:profile.description||'',avatar_color:profile.avatar_color||'#7657d9',avatar_config:config})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not save avatar.');localStorage.setItem(storageKey,JSON.stringify(config));status.textContent='Avatar saved to your account. Your profile will show this character.';}catch(e){status.textContent='Could not save to your account: '+e.message;}}
 async function load(){try{const response=await fetch('https://infinitymetaverse-api.xxmilocatsxx.workers.dev/api/profile',{credentials:'include'});if(response.ok){const data=await response.json();if(data.profile?.avatar_config){applySettings(typeof data.profile.avatar_config==='string'?JSON.parse(data.profile.avatar_config):data.profile.avatar_config);return;}}}catch(e){}try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');if(saved)applySettings(saved);else build();}catch{build();}}
 async function loadBodyUpgrade(){
@@ -147,5 +191,5 @@ document.getElementById('saveAvatar').addEventListener('click',save);
 document.getElementById('resetAvatar').addEventListener('click',()=>{applySettings(defaults);status.textContent='Avatar reset. Select Save Avatar to keep the default design.';});
 let dragging=false,lastX=0;canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!dragging)return;avatar.rotation.y+=(e.clientX-lastX)*.012;lastX=e.clientX;});const stop=()=>dragging=false;canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
 function resize(){const w=canvas.clientWidth||320,h=canvas.clientHeight||340;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(canvas);resize();load().then(loadBodyUpgrade);
-function frame(){requestAnimationFrame(frame);renderer.render(scene,camera);}frame();
+function frame(){requestAnimationFrame(frame);animateAvatar(avatar.children[0],performance.now()/1000,previewWalking);renderer.render(scene,camera);}frame();
 })();

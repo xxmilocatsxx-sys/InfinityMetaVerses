@@ -18,6 +18,8 @@ jobs:
           node --check auth.js
           node --input-type=module --check < api/worker.js
           node --input-type=module --check < play.js
+          node --input-type=module --check < avatar-rig.js
+          node --input-type=module --check < avatar3d.js
       - name: Check required site files
         run: |
           test -f index.html
@@ -25,6 +27,9 @@ jobs:
           test -f play.html
           test -f play.css
           test -f play.js
+          test -f avatar-rig.js
+          test -f avatar3d.js
+          test -f "assets/rigs/converted/Roblox Starter Rigs v1.2.glb"
       - name: Validate D1 migration against existing auth tables
         run: |
           python - <<'PY'

@@ -1,0 +1,69 @@
+name: Inspect converted avatar rig
+on:
+  push:
+    branches: [reboot-2013-design]
+    paths:
+      - 'assets/rigs/converted/*.glb'
+      - '.github/workflows/inspect-converted-rig.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read GLB structure
+        run: |
+          python - <<'PY'
+          import json, struct
+          from pathlib import Path
+          files = list(Path("assets/rigs/converted").glob("*.glb"))
+          if not files:
+              raise SystemExit("No GLB files found")
+          reports = []
+          for path in files:
+              data = path.read_bytes()
+              if data[:4] != b"glTF":
+                  raise SystemExit(f"{path} is not a GLB")
+              version, total = struct.unpack_from("<II", data, 4)
+              offset = 12
+              doc = None
+              while offset + 8 <= len(data):
+                  length, kind = struct.unpack_from("<II", data, offset)
+                  offset += 8
+                  chunk = data[offset:offset+length]
+                  offset += length
+                  if kind == 0x4E4F534A:
+                      doc = json.loads(chunk.decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+                      break
+              if doc is None:
+                  raise SystemExit(f"No JSON chunk in {path}")
+              nodes = doc.get("nodes", [])
+              meshes = doc.get("meshes", [])
+              reports.append({
+                  "file": str(path),
+                  "bytes": len(data),
+                  "glbVersion": version,
+                  "sceneCount": len(doc.get("scenes", [])),
+                  "nodeCount": len(nodes),
+                  "meshCount": len(meshes),
+                  "materialCount": len(doc.get("materials", [])),
+                  "animationCount": len(doc.get("animations", [])),
+                  "nodes": [{"name": n.get("name", f"node-{i}"), "mesh": n.get("mesh"), "skin": n.get("skin"), "children": n.get("children", [])} for i,n in enumerate(nodes)],
+                  "meshes": [{"name": m.get("name", f"mesh-{i}"), "primitives": len(m.get("primitives", []))} for i,m in enumerate(meshes)],
+                  "skins": [{"name": s.get("name", f"skin-{i}"), "jointCount": len(s.get("joints", []))} for i,s in enumerate(doc.get("skins", []))],
+                  "animations": [a.get("name", f"animation-{i}") for i,a in enumerate(doc.get("animations", []))]
+              })
+          Path("assets/rigs/converted/rig-inspection.json").write_text(json.dumps(reports, indent=2))
+          print(json.dumps(reports, indent=2))
+          PY
+      - name: Commit inspection report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/rigs/converted/rig-inspection.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Inspect converted avatar rig structure"
+            git push
+          fi

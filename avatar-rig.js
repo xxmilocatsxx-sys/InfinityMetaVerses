@@ -1,9 +1,11 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 
 const DEFAULTS = {
   skinColor:'#f2c6a0', shirtColor:'#335fff', pantsColor:'#26364f',
   hairColor:'#38251f', hairStyle:'short', clothingStyle:'classic',
-  pantsStyle:'classic', accessory:'none', bodyDetail:'classic'
+  pantsStyle:'classic', accessory:'none', bodyDetail:'classic', faceIndex:0
 };
 const validColor = (v, d) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : d;
 export function normalizeAvatar(input={}) {
@@ -19,8 +21,13 @@ export function normalizeAvatar(input={}) {
     accessory:['none','cap','crown','headphones'], bodyDetail:['classic','detailed']
   };
   for(const [k,values] of Object.entries(allowed)) if(!values.includes(c[k])) c[k]=DEFAULTS[k];
+  c.faceIndex=Number.isInteger(c.faceIndex)&&c.faceIndex>=0&&c.faceIndex<382?c.faceIndex:0;
   return c;
 }
+const faceAtlasTexture=new THREE.TextureLoader().load('assets/faces-atlas.webp');
+faceAtlasTexture.colorSpace=THREE.SRGBColorSpace;
+faceAtlasTexture.magFilter=THREE.LinearFilter;
+faceAtlasTexture.minFilter=THREE.LinearMipmapLinearFilter;
 export function createAvatar(input={}) {
   const c=normalizeAvatar(input), root=new THREE.Group();
   const material=(color,roughness=.86)=>new THREE.MeshStandardMaterial({color,roughness});
@@ -37,7 +44,19 @@ export function createAvatar(input={}) {
   // Face is on the front (+Z), centered and aligned for every view.
   box(head,.105,.12,.025,-.19,.64,.374,dark);
   box(head,.105,.12,.025,.19,.64,.374,dark);
-  box(head,.25,.035,.025,0,.40,.374,material('#985c55'));
+  // Classic face texture selected in the face picker (16 × 24 atlas).
+  const faceTile=new THREE.Mesh(
+    new THREE.PlaneGeometry(.62,.62),
+    new THREE.MeshBasicMaterial({map:faceAtlasTexture,transparent:true,side:THREE.DoubleSide})
+  );
+  const faceCol=c.faceIndex%16, faceRow=Math.floor(c.faceIndex/16);
+  const faceMap=faceAtlasTexture.clone();
+  faceMap.needsUpdate=true;
+  faceMap.repeat.set(1/16,1/24);
+  faceMap.offset.set(faceCol/16,1-(faceRow+1)/24);
+  faceTile.material.map=faceMap;
+  faceTile.position.set(0,.60,.373);
+  head.add(faceTile);
   const arms=[], legs=[];
   for(const side of [-1,1]){
     const arm=new THREE.Group(); arm.position.set(side*.62,-.08,0); torso.add(arm); arms.push(arm);
@@ -140,9 +159,122 @@ export function createAvatar(input={}) {
   return root;
 }
 export function animateAvatar(root,time=0,moving=false){
-  const rig=root?.userData?.rig; if(!rig)return;
-  const swing=moving?Math.sin(time*9)*.62:Math.sin(time*1.8)*.025;
-  rig.arms[0].rotation.x=swing; rig.arms[1].rotation.x=-swing;
-  rig.legs[0].rotation.x=-swing*.82; rig.legs[1].rotation.x=swing*.82;
-  rig.torso.position.y=1.95+(moving?Math.abs(Math.sin(time*9))*.035:0);
+  const rig=root?.userData?.rig;
+  if(!rig)return;
+  const walkPhase=time*8.5;
+  const swing=moving?Math.sin(walkPhase)*.58:Math.sin(time*1.65)*.018;
+  const idleBreath=Math.sin(time*2.1)*.012;
+  const stepLift=moving?Math.abs(Math.sin(walkPhase))*.045:idleBreath;
+  if(rig.imported){
+    // Imported GLB bones keep their original rest pose; animate by applying
+    // small local rotations instead of overwriting the rig's authored positions.
+    const rotateFromRest=(bone,axis,angle)=>{
+      if(!bone)return;
+      const rest=bone.userData.imvRestQuaternion;
+      if(!rest)return;
+      const delta=new THREE.Quaternion().setFromAxisAngle(axis,angle);
+      bone.quaternion.copy(rest).multiply(delta);
+    };
+    const xAxis=new THREE.Vector3(1,0,0);
+    const yAxis=new THREE.Vector3(0,1,0);
+    const zAxis=new THREE.Vector3(0,0,1);
+    rotateFromRest(rig.arms[0],xAxis,swing);
+    rotateFromRest(rig.arms[1],xAxis,-swing);
+    rotateFromRest(rig.legs[0],xAxis,-swing*.88);
+    rotateFromRest(rig.legs[1],xAxis,swing*.88);
+    rotateFromRest(rig.torso,yAxis,moving?Math.sin(walkPhase)*.025:Math.sin(time*1.1)*.01);
+    rotateFromRest(rig.torso,zAxis,moving?Math.sin(walkPhase)*.012:0);
+    rotateFromRest(rig.head,xAxis,moving?Math.sin(walkPhase+Math.PI/2)*.018:Math.sin(time*1.3)*.008);
+    root.position.y=stepLift;
+    return;
+  }
+  // Procedural R6 fallback animation.
+  rig.arms[0].rotation.x=swing;
+  rig.arms[1].rotation.x=-swing;
+  rig.arms[0].rotation.z=moving?-.035:Math.sin(time*1.2)*.012;
+  rig.arms[1].rotation.z=moving?.035:-Math.sin(time*1.2)*.012;
+  rig.legs[0].rotation.x=-swing*.88;
+  rig.legs[1].rotation.x=swing*.88;
+  rig.torso.position.y=1.95+stepLift;
+  rig.torso.rotation.y=moving?Math.sin(walkPhase)*.035:Math.sin(time*1.1)*.012;
+  rig.torso.rotation.z=moving?Math.sin(walkPhase)*.018:0;
+  rig.head.rotation.x=moving?Math.sin(walkPhase+Math.PI/2)*.018:Math.sin(time*1.3)*.008;
+}
+
+// Imported converted Starter 2.0 GLB. Keep the procedural R6 rig as a fallback.
+const convertedRigUrl = new URL('./assets/rigs/converted/Roblox%20Starter%20Rigs%20v1.2.glb', import.meta.url).href;
+const convertedRigLoader = new GLTFLoader();
+let convertedRigPromise;
+function getConvertedRig(){
+  if(!convertedRigPromise) convertedRigPromise=new Promise((resolve,reject)=>{
+    convertedRigLoader.load(convertedRigUrl,gltf=>resolve(gltf.scene),undefined,reject);
+  });
+  return convertedRigPromise;
+}
+export async function createConvertedAvatar(input={}){
+  const c=normalizeAvatar(input);
+  const source=await getConvertedRig();
+  const model=cloneSkeleton(source);
+  model.name='IMVConvertedStarterRig';
+  const materials={
+    skin:new THREE.MeshStandardMaterial({color:c.skinColor,roughness:.86}),
+    shirt:new THREE.MeshStandardMaterial({color:c.shirtColor,roughness:.86}),
+    pants:new THREE.MeshStandardMaterial({color:c.pantsColor,roughness:.86})
+  };
+  let headMesh=null;
+  model.traverse(object=>{
+    if(!object.isMesh)return;
+    const n=(object.name||'').toLowerCase();
+    object.castShadow=true; object.receiveShadow=true;
+    if(n==='head'||n.includes('head')){headMesh=object;object.material=materials.skin.clone();}
+    else if(n.includes('arm'))object.material=materials.skin.clone();
+    else if(n.includes('leg'))object.material=materials.pants.clone();
+    else if(n.includes('torso'))object.material=materials.shirt.clone();
+    else if(object.material)object.material=object.material.clone();
+  });
+  // Apply the selected classic face as a transparent atlas tile on the front of the head.
+  if(headMesh){
+    headMesh.geometry.computeBoundingBox();
+    const bounds=headMesh.geometry.boundingBox;
+    const size=new THREE.Vector3(); bounds.getSize(size);
+    const center=new THREE.Vector3(); bounds.getCenter(center);
+    const faceMap=faceAtlasTexture.clone();
+    faceMap.needsUpdate=true;
+    faceMap.repeat.set(1/16,1/24);
+    faceMap.offset.set((c.faceIndex%16)/16,1-(Math.floor(c.faceIndex/16)+1)/24);
+    const face=new THREE.Mesh(
+      new THREE.PlaneGeometry(size.x*.76,size.y*.76),
+      new THREE.MeshBasicMaterial({map:faceMap,transparent:true,side:THREE.DoubleSide,depthWrite:false})
+    );
+    face.name='IMVClassicFace';
+    face.position.set(center.x,center.y,bounds.max.z+Math.max(.002,size.z*.015));
+    headMesh.add(face);
+  }
+  // Normalize imported model size and place its feet on the preview floor.
+  model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model);
+  const size=new THREE.Vector3(); bounds.getSize(size);
+  const center=new THREE.Vector3(); bounds.getCenter(center);
+  const scale=3.0/Math.max(size.y,.001);
+  const wrapper=new THREE.Group();
+  wrapper.name='IMVAvatarRoot';
+  model.scale.setScalar(scale);
+  model.position.x-=center.x*scale;
+  model.position.z-=center.z*scale;
+  model.position.y-=bounds.min.y*scale;
+  wrapper.add(model);
+  wrapper.scale.setScalar(1);
+  const importedRig={
+    imported:true,
+    model,
+    torso:model.getObjectByName('Uppertorso')||model.getObjectByName('Torso'),
+    arms:[model.getObjectByName('Upperarm.L'),model.getObjectByName('Upperarm.R')].filter(Boolean),
+    legs:[model.getObjectByName('Upperleg.L'),model.getObjectByName('Upperleg.R')].filter(Boolean),
+    head:model.getObjectByName('Head')||headMesh
+  };
+  for(const bone of [importedRig.torso,...importedRig.arms,...importedRig.legs,importedRig.head]){
+    if(bone)bone.userData.imvRestQuaternion=bone.quaternion.clone();
+  }
+  wrapper.userData.rig=importedRig;
+  return wrapper;
 }

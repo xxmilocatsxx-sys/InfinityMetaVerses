@@ -6,10 +6,10 @@
 <title>Avatar — InfinityMetaVerse</title>
 <link rel="stylesheet" href="style.css?v=20261219-15">
 <link rel="stylesheet" href="roblox-2025.css?v=2">
-<link rel="stylesheet" href="avatar.css?v=20261222-marketplace-tabs">
-<link rel="stylesheet" href="roblox-2013.css?v=20161222"></head>
+<link rel="stylesheet" href="avatar.css?v=20261223-2016-customize">
+<link rel="stylesheet" href="roblox-2013.css?v=20161222"><link rel="stylesheet" href="roblox-2014.css?v=2014"><link rel="stylesheet" href="roblox-2015.css?v=2015"><link rel="stylesheet" href="roblox-2016.css?v=2016"></head>
 <body class="discover-page">
-<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">∞</span><span>InfinityMetaVerse</span></a><div class="top-actions"><a class="create-link" href="games.html">Games</a><a class="button button-small" href="login.html">Log in</a></div></header>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">∞</span><span>InfinityMetaVerse</span></a><div class="top-actions"><a class="create-link" href="games.html">Games</a><a class="button button-small" href="login.html">Log in</a></div></header><nav class="imv-2016-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="games.html">Games</a><a href="catalog.html">Catalog</a><a href="avatar.html" aria-current="page">Avatar</a><a href="communities.html">Communities</a><a href="players.html">Players</a><a href="premium.html">Premium</a></nav>
 <div class="page-layout">
 <aside class="sidebar"><p class="side-label">DISCOVER</p><a class="side-link" href="index.html">⌂ <span>Home</span></a><a class="side-link" href="games.html">▣ <span>Games</span></a><a class="side-link" href="players.html">♧ <span>Players</span></a><div class="side-divider"></div><p class="side-label">YOUR WORLD</p><a class="side-link selected" href="avatar.html">♙ <span>Avatar</span></a><a class="side-link" href="account.html">♙ <span>My profile</span></a></aside>
 <main class="main-content avatar-main">
@@ -19,7 +19,7 @@
 <button type="button" data-avatar-page="customize">Customize</button>
 </nav>
 <section class="avatar-editor" id="customizePage" hidden>
-<div class="avatar-preview-card"><div class="preview-stage"><canvas id="avatarCanvas" aria-label="Interactive 3D avatar preview"></canvas></div><div class="preview-caption"><strong>Your IMV character</strong><span>3D preview · drag to rotate</span></div></div>
+<div class="avatar-preview-card"><div class="preview-stage"><canvas id="avatarCanvas" aria-label="Interactive 3D avatar preview"></canvas></div><div class="preview-caption"><strong>Your IMV character</strong><span>3D preview · drag to rotate</span><button class="button button-small" id="toggleAvatarWalk" type="button" aria-pressed="false">Preview walk</button></div></div>
 <div class="avatar-controls"><h2>Customize</h2><p>Choose colors for your character.</p>
 <section class="body-upgrade"><h3>Detailed body</h3><p>Unlock a more detailed block-style character with separate arms, hands, legs and shoes.</p><button class="button" id="unlockDetailedBody" type="button">Checking access…</button><p class="avatar-note" id="bodyUpgradeStatus" role="status" aria-live="polite">Checking your IMV Coins balance…</p></section>
 <label for="bodyStyle">Character</label><select id="bodyStyle"><option value="man">Man</option><option value="woman">Woman</option></select>
@@ -27,6 +27,11 @@
 <label for="hairStyle">Hairstyle</label><select id="hairStyle"><option value="short">Short swept hair</option><option value="long">Long layered hair</option><option value="catgirl-long">Cat girl long hair + ears</option><option value="layered">Layered back hair</option><option value="bob">Bob cut</option><option value="curly">Curly curls</option><option value="braids">Braids</option><option value="spiky">Spiky hair</option><option value="ponytail">High ponytail</option><option value="buns">Double buns</option><option value="none">No hair</option></select>
 <label for="hairColor">Hair color</label><select id="hairColor"><option value="#38251f">Dark brown</option><option value="#171717">Black</option><option value="#8b542d">Brown</option><option value="#e4bd62">Blonde</option><option value="#d94d65">Pink</option><option value="#7650b8">Purple</option><option value="#32b85a">Green</option><option value="#2585e8">Blue</option><option value="#f08a24">Orange</option><option value="#e34848">Red</option><option value="#f2f2f2">White</option><option value="#9aa6b2">Silver</option><option value="#20b9b0">Teal</option></select>
 <label for="accessory">Accessory</label><select id="accessory"><option value="none">None</option><option value="cap">Classic cap</option><option value="crown">Golden crown</option><option value="headphones">Headphones</option></select>
+<section class="face-picker" aria-labelledby="facePickerTitle">
+<div class="face-picker-heading"><h3 id="facePickerTitle">Face</h3><span id="facePickerCount">Loading 382 faces…</span></div>
+<input id="faceSearch" type="search" placeholder="Search faces…" aria-label="Search faces">
+<div class="face-picker-grid" id="facePickerGrid" role="listbox" aria-label="Choose a face"></div>
+</section>
 <label for="clothingStyle">Shirt style</label><select id="clothingStyle"><option value="classic">Classic T-shirt</option><option value="hoodie">Hoodie</option><option value="jacket">Zip jacket</option><option value="suit">Formal suit</option><option value="striped">Striped shirt</option><option value="graphic">Graphic tee</option></select>
 <label for="pantsStyle">Pants style</label><select id="pantsStyle"><option value="classic">Classic pants</option><option value="jeans">Denim jeans</option><option value="cargo">Cargo pants</option><option value="shorts">Shorts + fishnet</option><option value="tights">Tights (full-length)</option></select>
 <label for="shirtColor">Shirt color</label><select id="shirtColor"><option value="#e34848">Red</option><option value="#f08a24">Orange</option><option value="#f0c52e">Yellow</option><option value="#9acb32">Lime</option><option value="#20a66a">Green</option><option value="#20b9b0">Teal</option><option value="#35c5dc">Cyan</option><option value="#62a9f5">Sky blue</option><option value="#335fff">Blue</option><option value="#26364f">Navy</option><option value="#8a55c7">Purple</option><option value="#c044a0">Magenta</option><option value="#ed79ad">Pink</option><option value="#f2f2f2">White</option><option value="#858b96">Grey</option><option value="#252525">Black</option><option value="#9a653c">Brown</option></select>

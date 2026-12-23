@@ -1,0 +1,25 @@
+/* InfinityMetaVerse — 2014-era visual evolution.
+   Presentation-only overrides. Keep existing pages, APIs, account data and badges intact. */
+:root{--imv14-blue:#2878bd;--imv14-blue-dark:#1c5f9a;--imv14-line:#d5dde6;--imv14-bg:#eef1f5;--imv14-text:#344252}
+body.discover-page{background:var(--imv14-bg)!important;color:var(--imv14-text)!important;font-family:Arial,Helvetica,sans-serif!important}
+.discover-page .topbar{height:62px!important;background:linear-gradient(#fff,#f4f6f8)!important;border-bottom:1px solid #cbd5df!important;box-shadow:0 1px 3px #1d35501c!important}
+.discover-page .brand{font-size:20px!important;color:#26394c!important}
+.discover-page .brand-mark{color:var(--imv14-blue)!important}
+.discover-page .top-search{background:#fff!important;border:1px solid #c5d0dc!important;border-radius:5px!important;box-shadow:inset 0 1px 2px #0000000c!important}
+.discover-page .page-layout{background:var(--imv14-bg)!important}
+.discover-page .sidebar{background:#f8fafc!important;border-right:1px solid #d4dce5!important;top:62px!important;height:calc(100vh - 62px)!important}
+.discover-page .side-link{border-radius:5px!important;color:#46596d!important;padding:11px 12px!important}
+.discover-page .side-link:hover{background:#e6edf5!important;color:#1d5d96!important}
+.discover-page .side-link.selected{background:#dceaf7!important;color:#14558e!important;box-shadow:inset 3px 0 var(--imv14-blue)!important}
+.discover-page .featured-banner{border-radius:8px!important;background:linear-gradient(110deg,#276db2,#398fca 60%,#55b3d0)!important;box-shadow:0 2px 6px #183c5c20!important}
+.discover-page .banner-orb{box-shadow:0 4px 24px #123d8750!important}
+.discover-page .game-card,.discover-page .feature,.discover-page .home-player,.discover-page .friend-card,.discover-page .played-card,.discover-page .account-card,.discover-page .player-card,.discover-page .player-profile,.discover-page .community-card,.discover-page .catalog-item{border:1px solid var(--imv14-line)!important;border-radius:7px!important;box-shadow:0 1px 3px #1d355012!important;background:#fff!important;color:var(--imv14-text)!important}
+.discover-page .game-card:hover{transform:translateY(-2px)!important;border-color:#a9bfd4!important;box-shadow:0 4px 10px #1d35501c!important}
+.discover-page .button,.discover-page .button-small{background:linear-gradient(#4a96d2,#2874b4)!important;border:1px solid #1d5e98!important;border-radius:5px!important;box-shadow:inset 0 1px #ffffff55!important}
+.discover-page .button:hover{background:linear-gradient(#5ba5df,#3282c3)!important}
+.discover-page h1,.discover-page h2,.discover-page h3{color:#344252!important}
+.discover-page p,.discover-page .welcome-sub,.discover-page .section-sub{color:#667586}
+.discover-page input,.discover-page textarea,.discover-page select{border-radius:5px!important}
+.discover-page .home-section-heading>a,.discover-page .create-link,.discover-page .back-link{color:#176ca9!important}
+.discover-page .main-content footer{border-top:1px solid #d5dde6!important}
+@media(max-width:600px){.discover-page .topbar{height:58px!important}.discover-page .sidebar{top:58px!important;height:calc(100vh - 58px)!important}.discover-page .brand{font-size:16px!important}}
