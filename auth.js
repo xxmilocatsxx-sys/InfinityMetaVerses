@@ -61,6 +61,10 @@
   }
 
 
+  function isValidUsername(value) {
+    return value.length >= 3 && value.length <= 20 && /^[A-Za-z0-9_]+$/.test(value) && (value.match(/_/g) || []).length <= 1;
+  }
+
   if (page === 'register') {
     const usernameInput = document.querySelector('#registerForm input[name="username"]');
     let checkTimer;
@@ -77,7 +81,11 @@
         lastChecked = '';
         message.textContent = '';
         message.style.color = '#a8adc0';
-        if (value.length < 3 || value.length > 20 || !/^[A-Za-z0-9_]+$/.test(value)) return;
+        if (!isValidUsername(value)) {
+          message.textContent = 'Use 3–20 letters or numbers, with no more than one underscore. Symbols are not allowed.';
+          message.style.color = '#e06b6b';
+          return;
+        }
         message.textContent = 'Checking username...';
         checkTimer = setTimeout(async () => {
           try {
@@ -102,6 +110,15 @@
     if (form && error) {
       form.addEventListener('submit', async event => {
         event.preventDefault();
+        if (page === 'register') {
+          const usernameInput = form.querySelector('input[name="username"]');
+          const username = String(usernameInput?.value || '').trim();
+          if (!isValidUsername(username)) {
+            error.textContent = 'Username must be 3–20 characters, using letters and numbers with at most one underscore. Symbols are not allowed.';
+            usernameInput?.focus();
+            return;
+          }
+        }
         const button = form.querySelector('button[type="submit"]');
         button.disabled = true;
         error.textContent = '';
