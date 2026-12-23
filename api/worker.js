@@ -40,9 +40,9 @@ function containsBlockedLanguage(value) {
 // Reserve official platform identities, including numeric and separator variants.
 function containsReservedPlatformName(value) {
   const normalized = String(value || "").normalize("NFKD").toLowerCase()
-    .replace(/[013457@$]/g, char => ({ "0":"o", "1":"i", "3":"e", "4":"a", "5":"s", "7":"t", "@":"a", "$":"s" })[char])
     .replace(/[^a-z0-9]/g, "")
-    .replace(/[0-9]+$/g, "");
+    .replace(/[0-9]+$/g, "")
+    .replace(/[013457@$]/g, char => ({ "0":"o", "1":"i", "3":"e", "4":"a", "5":"s", "7":"t", "@":"a", "$":"s" })[char]);
   return normalized === "roblox" || normalized === "infinitymetaverse";
 }
 
@@ -529,8 +529,9 @@ export default {
       const reserved = await env.DB.prepare("SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1").bind(username, now).first();
       const platformName = username.toLowerCase() === "chatgpt";
       const inappropriate = containsBlockedLanguage(username);
-      const available = !taken && !historical && !reserved && !platformName && !inappropriate;
-      return json({ available, message: inappropriate ? "That username contains inappropriate language." : (available ? "Username is available" : "Username taken by players") }, 200, headers);
+      const reservedPlatformName = containsReservedPlatformName(username);
+      const available = !taken && !historical && !reserved && !platformName && !inappropriate && !reservedPlatformName;
+      return json({ available, message: reservedPlatformName ? "That username is reserved for an official platform identity." : (inappropriate ? "That username contains inappropriate language." : (available ? "Username is available" : "Username taken by players")) }, 200, headers);
     }
 
     if (request.method === "GET" && url.pathname === "/api/catalog") {
@@ -573,6 +574,7 @@ export default {
       const email = username.toLowerCase() + "@accounts.infinitymetaverse.invalid";
       const password = String(body?.password || "");
       if (containsBlockedLanguage(username)) return json({ error: "That username contains inappropriate language. Please choose another." }, 400, headers);
+      if (containsReservedPlatformName(username)) return json({ error: "That username is reserved for an official platform identity." }, 400, headers);
       if (containsReservedPlatformName(username)) return json({ error: "That username is reserved for an official platform identity." }, 400, headers);
 
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
@@ -659,6 +661,7 @@ export default {
       const username = String(body?.username || "").trim();
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
       if (containsBlockedLanguage(username)) return json({ error: "That username contains inappropriate language. Please choose another." }, 400, headers);
+      if (containsReservedPlatformName(username)) return json({ error: "That username is reserved for an official platform identity." }, 400, headers);
       if (username.toLowerCase() === user.username.toLowerCase()) return json({ ok: true, username: user.username, balance: null }, 200, headers);
       const now = Math.floor(Date.now() / 1000);
       await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
