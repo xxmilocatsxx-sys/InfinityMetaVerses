@@ -107,6 +107,18 @@ function parseInfBuxAmount(value) {
   }
 }
 
+const JOINED_ACHIEVEMENT_EPOCH = 1767225600; // 2026-01-01 00:00:00 UTC
+async function ensureJoinedAchievementEpoch(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS imv_migrations (migration_key TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)").run();
+  const migration = await env.DB.prepare("SELECT migration_key FROM imv_migrations WHERE migration_key = 'joined-achievements-2026-epoch' LIMIT 1").first();
+  if (migration) return;
+  // Existing accounts, including the platform ChatGPT account, share the agreed launch date.
+  await env.DB.prepare("UPDATE users SET joined_at = ? WHERE joined_at IS NULL OR joined_at <> ?")
+    .bind(JOINED_ACHIEVEMENT_EPOCH, JOINED_ACHIEVEMENT_EPOCH).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO imv_migrations (migration_key, applied_at) VALUES ('joined-achievements-2026-epoch', ?)")
+    .bind(Math.floor(Date.now() / 1000)).run();
+}
+
 async function ensureWallet(env, userId) {
   await env.DB.prepare("INSERT OR IGNORE INTO imv_wallets (user_id, balance) VALUES (?, '500')").bind(userId).run();
 }
@@ -231,6 +243,8 @@ export default {
       if (!isAllowedOrigin(origin)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers });
     }
+
+    await ensureJoinedAchievementEpoch(env);
 
     if (request.method === "GET" && url.pathname === "/") {
       return json({
@@ -687,7 +701,7 @@ export default {
           try {
             await env.DB.prepare(
               "INSERT INTO users (id, username, email, password_hash, joined_at, is_platform_account) VALUES (?, 'ChatGPT', 'chatgpt@accounts.infinitymetaverse.invalid', ?, ?, 1)"
-            ).bind(assistantId, unusablePasswordHash, Math.floor(Date.now() / 1000)).run();
+            ).bind(assistantId, unusablePasswordHash, JOINED_ACHIEVEMENT_EPOCH).run();
             assistant = { id: assistantId };
           } catch {
             assistant = await env.DB.prepare(
