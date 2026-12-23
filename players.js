@@ -234,9 +234,7 @@ function formatInfBux(value) {
           : new Date(rawJoinDate);
       const joinDate = String(player.username || '').trim().toLowerCase() === 'lol'
         ? 'Test Account'
-        : parsedJoinDate && !Number.isNaN(parsedJoinDate.getTime())
-          ? 'Joined ' + parsedJoinDate.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
-          : 'Join date unavailable';
+        : 'Joined 01/01/2026';
       let socialLinks = player.social_links || [];
       if (typeof socialLinks === 'string') { try { socialLinks = JSON.parse(socialLinks || '[]'); } catch { socialLinks = []; } }
       const socialApps = { instagram:{label:'Instagram',base:'https://www.instagram.com/'}, youtube:{label:'YouTube',base:'https://www.youtube.com/@'}, tiktok:{label:'TikTok',base:'https://www.tiktok.com/@'}, x:{label:'X',base:'https://x.com/'}, twitch:{label:'Twitch',base:'https://www.twitch.tv/'} };
