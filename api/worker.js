@@ -632,8 +632,8 @@ export default {
 
       const [salt, savedHash] = user.password_hash.split("$");
       const candidate = await passwordHash(password, salt);
-      await sanitizeInappropriateUsername(env, user);
       if (candidate !== savedHash) return json({ error: "Incorrect username/email or password." }, 401, headers);
+      await sanitizeInappropriateUsername(env, user);
 
       const token = await createSession(env, user.id);
       return json({ ok: true, user: { id: user.id, public_id: user.public_id, username: user.username, email: user.email } }, 200, {
