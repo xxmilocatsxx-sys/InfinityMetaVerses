@@ -1,0 +1,47 @@
+name: Extract converted Roblox rigs
+on:
+  push:
+    branches: [reboot-2013-design]
+    paths:
+      - 'FabConvert.com_Roblox Starter Rigs v1.2.zip'
+      - '.github/workflows/extract-converted-rigs.yml'
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Safely extract converted models
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          archive = Path("FabConvert.com_Roblox Starter Rigs v1.2.zip")
+          root = Path("assets/rigs/converted").resolve()
+          root.mkdir(parents=True, exist_ok=True)
+          with ZipFile(archive) as z:
+              for info in z.infolist():
+                  target = (root / info.filename).resolve()
+                  if target != root and root not in target.parents:
+                      raise SystemExit("Unsafe archive path: " + info.filename)
+                  if info.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(z.read(info))
+          files = [p for p in root.rglob("*") if p.is_file()]
+          if not files:
+              raise SystemExit("Archive contained no files")
+          print("Extracted files:")
+          for p in sorted(files):
+              print(f"{p.relative_to(root)} ({p.stat().st_size} bytes)")
+          PY
+      - name: Commit extracted models and remove temporary workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/extract-converted-rigs.yml
+          git add assets/rigs/converted .github/workflows/extract-converted-rigs.yml
+          git commit -m "Extract converted Roblox rig models"
+          git push
