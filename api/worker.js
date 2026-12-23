@@ -54,7 +54,9 @@ async function sanitizeInappropriateUsername(env, user) {
   const oldUsername = String(user.username);
   await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)").bind(user.id, oldUsername).run();
   const email = replacement.toLowerCase() + "@accounts.infinitymetaverse.invalid";
-  await env.DB.prepare("UPDATE users SET username = ?, email = ? WHERE id = ?").bind(replacement, email, user.id).run();
+  // Automatic moderation resets follow the normal username-change rules:
+  // preserve account data, record the old name, and remove verification.
+  await env.DB.prepare("UPDATE users SET username = ?, email = ?, is_verified = 0 WHERE id = ?").bind(replacement, email, user.id).run();
   await env.DB.prepare("UPDATE profiles SET display_name = NULL WHERE user_id = ? AND lower(display_name) = lower(?)").bind(user.id, oldUsername).run();
   user.username = replacement;
   user.email = email;
@@ -358,7 +360,7 @@ async function autoVerifyEligibleUsers(env) {
   // Verification is permanent once granted: this only promotes accounts that
   // are currently unverified and never clears an existing verified status.
   const candidates = await env.DB.prepare(
-    "SELECT u.id, (SELECT COUNT(*) FROM follows f WHERE f.followed_id = u.id) AS followers, (SELECT COUNT(*) FROM follows f WHERE f.follower_id = u.id) AS followings, COALESCE((SELECT w.balance FROM imv_wallets w WHERE w.user_id = u.id LIMIT 1), '0') AS balance FROM users u WHERE u.is_verified = 0 AND u.is_terminated = 0 AND u.is_permanently_banned = 0"
+    "SELECT u.id, (SELECT COUNT(*) FROM follows f WHERE f.followed_id = u.id) AS followers, (SELECT COUNT(*) FROM follows f WHERE f.follower_id = u.id) AS followings, COALESCE((SELECT w.balance FROM imv_wallets w WHERE w.user_id = u.id LIMIT 1), '0') AS balance FROM users u WHERE u.is_verified = 0 AND u.is_terminated = 0 AND u.is_permanently_banned = 0 AND NOT EXISTS (SELECT 1 FROM username_history h WHERE h.user_id = u.id)"
   ).all();
 
   for (const candidate of candidates.results || []) {
