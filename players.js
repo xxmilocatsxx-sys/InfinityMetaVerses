@@ -172,6 +172,8 @@ function formatInfBux(value) {
   }
 
   async function loadPlayers(query = '') {
+    profileView.hidden = true;
+    directory.hidden = false;
     status.textContent = 'Loading players...';
     grid.innerHTML = '';
     try {
@@ -530,6 +532,11 @@ function formatInfBux(value) {
     event.preventDefault();
     loadPlayers(queryInput.value.trim());
   });
+
+  // Hide the directory until the URL has been classified. This prevents a
+  // profile URL from briefly displaying the Players directory while loading.
+  directory.hidden = true;
+  profileView.hidden = true;
 
   // Canonical public profile route: /user/<public_id>/profile.
   // Legacy /users/<public_id>/profile and query-string links remain supported.
