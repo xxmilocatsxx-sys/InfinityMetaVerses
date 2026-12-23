@@ -221,10 +221,14 @@ async function ensureMoonAccount(env) {
   ).bind(moon.id).run();
 
   await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS moon_profile_rotation (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, last_rotated_at INTEGER NOT NULL, rotation_index INTEGER NOT NULL DEFAULT 0)"
+    "CREATE TABLE IF NOT EXISTS moon_profile_rotation (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, last_rotated_at INTEGER NOT NULL, rotation_index INTEGER NOT NULL DEFAULT 0, is_online INTEGER NOT NULL DEFAULT 1)"
   ).run();
+  // Upgrade the table created by the first Moon rotation version.
+  try {
+    await env.DB.prepare("ALTER TABLE moon_profile_rotation ADD COLUMN is_online INTEGER NOT NULL DEFAULT 1").run();
+  } catch {}
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO moon_profile_rotation (user_id, last_rotated_at, rotation_index) VALUES (?, unixepoch(), 0)"
+    "INSERT OR IGNORE INTO moon_profile_rotation (user_id, last_rotated_at, rotation_index, is_online) VALUES (?, unixepoch(), 0, 1)"
   ).bind(moon.id).run();
   return moon;
 }
@@ -233,7 +237,7 @@ async function rotateMoonProfile(env) {
   const moon = await ensureMoonAccount(env);
   if (!moon) return;
   const rotation = await env.DB.prepare(
-    "SELECT last_rotated_at, rotation_index FROM moon_profile_rotation WHERE user_id = ? LIMIT 1"
+    "SELECT last_rotated_at, rotation_index, is_online FROM moon_profile_rotation WHERE user_id = ? LIMIT 1"
   ).bind(moon.id).first();
   if (!rotation) return;
 
@@ -241,14 +245,28 @@ async function rotateMoonProfile(env) {
   if (now - Number(rotation.last_rotated_at || 0) < 5 * 60 * 60) return;
 
   const nextIndex = (Number(rotation.rotation_index || 0) + 1) % MOON_STATUSES.length;
+  const nextOnline = Number(rotation.is_online) === 1 ? 0 : 1;
   const claimed = await env.DB.prepare(
-    "UPDATE moon_profile_rotation SET last_rotated_at = ?, rotation_index = ? WHERE user_id = ? AND last_rotated_at = ?"
-  ).bind(now, nextIndex, moon.id, rotation.last_rotated_at).run();
+    "UPDATE moon_profile_rotation SET last_rotated_at = ?, rotation_index = ?, is_online = ? WHERE user_id = ? AND last_rotated_at = ?"
+  ).bind(now, nextIndex, nextOnline, moon.id, rotation.last_rotated_at).run();
   if (!claimed.meta?.changes) return;
+
+  const nextStatus = nextOnline
+    ? MOON_STATUSES[nextIndex]
+    : "Sleeping peacefully under the moonlight. 🌙💤";
+  const nextBio = nextOnline
+    ? MOON_BIOS[nextIndex]
+    : MOON_BIOS[(nextIndex + 3) % MOON_BIOS.length];
 
   await env.DB.prepare(
     "UPDATE profiles SET display_name = 'Moon_Guest', description = ?, status = ?, updated_at = ? WHERE user_id = ?"
-  ).bind(MOON_BIOS[nextIndex], MOON_STATUSES[nextIndex], now, moon.id).run();
+  ).bind(nextBio, nextStatus, now, moon.id).run();
+
+  // Presence is normally considered online for five minutes after last_seen.
+  // Set it explicitly so Moon's profile follows the scheduled online/offline cycle.
+  await env.DB.prepare(
+    "INSERT INTO player_presence (user_id, last_seen) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET last_seen = excluded.last_seen"
+  ).bind(moon.id, nextOnline ? now : now - 301).run();
 }
 
 async function ensureJoinedAchievementEpoch(env) {
@@ -1385,8 +1403,9 @@ export default {
       const body = await bodyJson(request);
       const username = String(body?.username || "").trim();
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Enter a valid username." }, 400, headers);
-      const target = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = lower(?) LIMIT 1").bind(username).first();
+      const target = await env.DB.prepare("SELECT id, is_platform_account FROM users WHERE lower(username) = lower(?) AND is_terminated = 0 LIMIT 1").bind(username).first();
       if (!target) return json({ error: "No account found with that username." }, 404, headers);
+      if (Number(target.is_platform_account) === 1) return json({ error: "This is an official platform guest account and cannot receive friend requests." }, 403, headers);
       if (target.id === user.id) return json({ error: "You cannot add yourself." }, 400, headers);
       try {
         await env.DB.prepare(
