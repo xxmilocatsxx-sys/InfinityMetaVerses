@@ -249,7 +249,7 @@ function formatInfBux(value) {
         '<button type="button" data-player-view="favourites">Favourites</button>' +
         (isOwnProfile && Number(player.is_verified) === 1 ? '<button type="button" data-self-action="unverify">Remove My Verified Badge</button>' : '') +
         (isOwnProfile ? '<button type="button" data-self-action="change_username">Change Username</button>' : '') +
-        (isAdminViewer ? '<hr><button type="button" data-admin-action="toggle_tester">' + (Number(player.is_tester) === 1 ? 'Remove Tester' : 'Grant Tester') + '</button><button type="button" data-admin-action="grant_infbux">Grant InfBux</button><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
+        (isAdminViewer ? '<hr><button type="button" data-admin-action="toggle_tester">' + (Number(player.is_tester) === 1 ? 'Remove Tester' : 'Grant Tester') + '</button><button type="button" data-admin-action="grant_infbux">Grant InfBux</button><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button><button type="button" data-admin-action="reset_username">Reset Username</button>' : '') +
         '</div></details></div>' +
         '<p>@' + escapeHtml(player.username) + '</p>' +
         (String(player.status || '').trim() ? '<p class="profile-public-status' + (String(player.username || '').toLowerCase() === 'hacker' ? ' hacker-glitch-status' : '') + '">&quot;' + escapeHtml(player.status) + '&quot;</p>' : '') +
@@ -423,6 +423,25 @@ function formatInfBux(value) {
               window.alert(formatInfBux(amount) + ' InfBux granted to @' + player.username + '. New balance: ' + formatInfBux(result.balance) + ' InfBux.');
             } catch (error) { window.alert(error.message); }
             finally { adminButton.disabled = false; }
+            menu.open = false;
+            return;
+          }
+          if (action === 'reset_username') {
+            const nextUsername = window.prompt('Enter the replacement username for @' + player.username + ' (3–20 letters, numbers, or underscores):', '');
+            if (nextUsername === null) return;
+            if (!window.confirm('Reset @' + player.username + ' username to @' + nextUsername.trim() + '? The old username will be saved in username history and the Verified badge will be removed. The account, friends, followers, and posts will stay.')) return;
+            adminButton.disabled = true;
+            try {
+              const response = await fetch(API + '/api/admin/reset-username', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ public_id:Number(player.public_id), username:nextUsername.trim() }) });
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error || 'Could not reset username.');
+              window.alert('Username reset to @' + result.username + '. The account and its content were preserved.');
+              await loadProfile(result.public_id, true);
+            } catch (error) {
+              const status = document.getElementById('socialStatus');
+              if (status) status.textContent = error.message;
+              adminButton.disabled = false;
+            }
             menu.open = false;
             return;
           }
