@@ -1452,6 +1452,15 @@ export default {
       if (!target) return json({ error: "No account found with that username." }, 404, headers);
       if (Number(target.is_platform_account) === 1 && username.toLowerCase() !== "hacker") return json({ error: "This official guest account cannot receive friend requests." }, 403, headers);
       if (target.id === user.id) return json({ error: "You cannot add yourself." }, 400, headers);
+      if (username.toLowerCase() === "hacker") {
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO friendships (requester_id, addressee_id, status) VALUES (?, ?, 'accepted')"
+        ).bind(user.id, target.id).run();
+        await env.DB.prepare(
+          "UPDATE friendships SET status = 'accepted' WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)"
+        ).bind(user.id, target.id, target.id, user.id).run();
+        return json({ ok: true, accepted: true }, 201, headers);
+      }
       try {
         await env.DB.prepare(
           "INSERT INTO friendships (requester_id, addressee_id, status) VALUES (?, ?, 'pending')"
