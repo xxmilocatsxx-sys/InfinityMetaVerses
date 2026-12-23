@@ -1,4 +1,6 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 
 const DEFAULTS = {
   skinColor:'#f2c6a0', shirtColor:'#335fff', pantsColor:'#26364f',
@@ -175,4 +177,79 @@ export function animateAvatar(root,time=0,moving=false){
   rig.torso.rotation.y=moving?Math.sin(walkPhase)*.035:Math.sin(time*1.1)*.012;
   rig.torso.rotation.z=moving?Math.sin(walkPhase)*.018:0;
   rig.head.rotation.x=moving?Math.sin(walkPhase+Math.PI/2)*.018:Math.sin(time*1.3)*.008;
+}
+
+
+// Imported converted Starter 2.0 GLB. Keep the procedural R6 rig as a fallback.
+const convertedRigUrl = new URL('./assets/rigs/converted/Roblox%20Starter%20Rigs%20v1.2.glb', import.meta.url).href;
+const convertedRigLoader = new GLTFLoader();
+let convertedRigPromise;
+function getConvertedRig(){
+  if(!convertedRigPromise) convertedRigPromise=new Promise((resolve,reject)=>{
+    convertedRigLoader.load(convertedRigUrl,gltf=>resolve(gltf.scene),undefined,reject);
+  });
+  return convertedRigPromise;
+}
+export async function createConvertedAvatar(input={}){
+  const c=normalizeAvatar(input);
+  const source=await getConvertedRig();
+  const model=cloneSkeleton(source);
+  model.name='IMVConvertedStarterRig';
+  const materials={
+    skin:new THREE.MeshStandardMaterial({color:c.skinColor,roughness:.86}),
+    shirt:new THREE.MeshStandardMaterial({color:c.shirtColor,roughness:.86}),
+    pants:new THREE.MeshStandardMaterial({color:c.pantsColor,roughness:.86})
+  };
+  let headMesh=null;
+  model.traverse(object=>{
+    if(!object.isMesh)return;
+    const n=(object.name||'').toLowerCase();
+    object.castShadow=true; object.receiveShadow=true;
+    if(n==='head'||n.includes('head')){headMesh=object;object.material=materials.skin.clone();}
+    else if(n.includes('arm'))object.material=materials.skin.clone();
+    else if(n.includes('leg'))object.material=materials.pants.clone();
+    else if(n.includes('torso'))object.material=materials.shirt.clone();
+    else if(object.material)object.material=object.material.clone();
+  });
+  // Apply the selected classic face as a transparent atlas tile on the front of the head.
+  if(headMesh){
+    headMesh.geometry.computeBoundingBox();
+    const bounds=headMesh.geometry.boundingBox;
+    const size=new THREE.Vector3(); bounds.getSize(size);
+    const center=new THREE.Vector3(); bounds.getCenter(center);
+    const faceMap=faceAtlasTexture.clone();
+    faceMap.needsUpdate=true;
+    faceMap.repeat.set(1/16,1/24);
+    faceMap.offset.set((c.faceIndex%16)/16,1-(Math.floor(c.faceIndex/16)+1)/24);
+    const face=new THREE.Mesh(
+      new THREE.PlaneGeometry(size.x*.76,size.y*.76),
+      new THREE.MeshBasicMaterial({map:faceMap,transparent:true,side:THREE.DoubleSide,depthWrite:false})
+    );
+    face.name='IMVClassicFace';
+    face.position.set(center.x,center.y,bounds.max.z+Math.max(.002,size.z*.015));
+    headMesh.add(face);
+  }
+  // Normalize imported model size and place its feet on the preview floor.
+  model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model);
+  const size=new THREE.Vector3(); bounds.getSize(size);
+  const center=new THREE.Vector3(); bounds.getCenter(center);
+  const scale=3.0/Math.max(size.y,.001);
+  const wrapper=new THREE.Group();
+  wrapper.name='IMVAvatarRoot';
+  model.scale.setScalar(scale);
+  model.position.x-=center.x;
+  model.position.z-=center.z;
+  model.position.y-=bounds.min.y;
+  wrapper.add(model);
+  wrapper.scale.setScalar(1);
+  wrapper.userData.rig={
+    imported:true,
+    model,
+    torso:model.getObjectByName('Uppertorso')||model.getObjectByName('Torso'),
+    arms:[model.getObjectByName('Upperarm.L'),model.getObjectByName('Upperarm.R')].filter(Boolean),
+    legs:[model.getObjectByName('Upperleg.L'),model.getObjectByName('Upperleg.R')].filter(Boolean),
+    head:model.getObjectByName('Head')||headMesh
+  };
+  return wrapper;
 }
