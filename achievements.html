@@ -22,6 +22,7 @@ infinity_metaverse:'<span style="font-size:58px;font-weight:900;color:#1686ed">�
 tester:'<span style="display:inline-flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:10px;background:#e8f3ff;color:#1766b1;font-size:15px;font-weight:900">TEST</span>'
 };
 const names={administrator:'Administrator',account_terminator:'Account Terminator',verified:'Verified',premium:'Premium',roblox_plus:'Roblox Plus',forever_premium:'Forever Premium',infinity_metaverse:'InfinityMetaVerse',tester:'Tester'};
+const descriptions={administrator:'Recognizes an account with administrator privileges on InfinityMetaVerse.',account_terminator:'Awarded to administrators who have successfully terminated two different accounts.',verified:'Your account has been officially verified by InfinityMetaVerse.',premium:'Recognizes an account with Premium membership.',roblox_plus:'Awarded for having Roblox Plus membership enabled on your account.',forever_premium:'A special award for accounts with permanent Premium membership.',infinity_metaverse:'A special recognition for helping build and shape InfinityMetaVerse.',tester:'Thanks for helping test InfinityMetaVerse and find issues before release.'};
 const joinedMilestones=[
 {years:0,minutes:1,name:'Seed And Water',description:'Your journey in InfinityMetaVerse has officially begun!',art:'🌱'},
 {years:1,name:'One Leef',description:'You have completed your first year in InfinityMetaVerse.',art:'🍃'},
@@ -93,8 +94,8 @@ function formatInfBux(value) {
   return Math.trunc(n).toLocaleString('en-US');
 }
 document.getElementById("infBuxBalance").textContent="InfBux balance: "+formatInfBux(balance)+" InfBux";
-const moneyCards=milestones.filter(n=>balance>=n).map(n=>'<article class="ach-card"><div class="ach-art"><svg viewBox="0 0 100 100" role="img" aria-label="InfBux milestone"><circle cx="50" cy="50" r="44" fill="#1264c8" stroke="#82c8ff" stroke-width="5"/><path d="M50 15v70M67 31c-5-8-28-10-31 3-5 17 33 11 31 29-2 15-25 17-36 6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div><div><div class="ach-name">'+formatInfBux(n)+' InfBux</div><div class="ach-date">Balance milestone reached</div></div></article>').join('');
-const platformCards=keys.map(k=>'<article class="ach-card"><div class="ach-art">'+icons[k]+'</div><div><div class="ach-name">'+names[k]+'</div><div class="ach-date">Received: '+esc(date(dates[k]))+'</div></div></article>').join('');
+const moneyCards=milestones.filter(n=>balance>=n).map(n=>'<article class="ach-card"><div class="ach-art"><svg viewBox="0 0 100 100" role="img" aria-label="InfBux milestone"><circle cx="50" cy="50" r="44" fill="#1264c8" stroke="#82c8ff" stroke-width="5"/><path d="M50 15v70M67 31c-5-8-28-10-31 3-5 17 33 11 31 29-2 15-25 17-36 6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg></div><div><div class="ach-name">'+formatInfBux(n)+' InfBux</div><div class="ach-date">Your balance has reached '+formatInfBux(n)+' InfBux. Keep earning and growing your fortune!</div></div></article>').join('');
+const platformCards=keys.map(k=>'<article class="ach-card"><div class="ach-art">'+icons[k]+'</div><div><div class="ach-name">'+names[k]+'</div><div class="ach-date">'+descriptions[k]+'</div><div class="ach-date">Received: '+esc(date(dates[k]))+'</div></div></article>').join('');
 const joinedCards=joinedAchievementCards(p.joined_at);\nroot.innerHTML=(platformCards+moneyCards+joinedCards)||'<p class="ach-empty">This player has not earned any achievements yet.</p>';
 }catch(e){who.textContent='Could not load achievements';root.innerHTML='<p class="ach-empty">'+esc(e.message)+'</p>';}
 })();
