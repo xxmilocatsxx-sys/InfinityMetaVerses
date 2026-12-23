@@ -321,7 +321,7 @@ function formatInfBux(value) {
               const result = await response.json();
               if (!response.ok) throw new Error(result.error || 'Could not change username.');
               window.alert('Username changed to @' + result.username + '. Charged ' + formatInfBux(result.charged || 0) + ' InfBux. Balance: ' + formatInfBux(result.balance || 0) + ' InfBux.');
-              window.location.href = '/Users/' + encodeURIComponent(player.public_id);
+              window.location.href = '/Users/' + encodeURIComponent(player.public_id) + '/profile';
             } else {
               const response = await fetch(API + '/api/verification/self', { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({}) });
               const result = await response.json();
