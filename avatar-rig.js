@@ -3,7 +3,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const DEFAULTS = {
   skinColor:'#f2c6a0', shirtColor:'#335fff', pantsColor:'#26364f',
   hairColor:'#38251f', hairStyle:'short', clothingStyle:'classic',
-  pantsStyle:'classic', accessory:'none', bodyDetail:'classic'
+  pantsStyle:'classic', accessory:'none', bodyDetail:'classic', faceIndex:0
 };
 const validColor = (v, d) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : d;
 export function normalizeAvatar(input={}) {
@@ -19,8 +19,13 @@ export function normalizeAvatar(input={}) {
     accessory:['none','cap','crown','headphones'], bodyDetail:['classic','detailed']
   };
   for(const [k,values] of Object.entries(allowed)) if(!values.includes(c[k])) c[k]=DEFAULTS[k];
+  c.faceIndex=Number.isInteger(c.faceIndex)&&c.faceIndex>=0&&c.faceIndex<382?c.faceIndex:0;
   return c;
 }
+const faceAtlasTexture=new THREE.TextureLoader().load('assets/faces-atlas.webp');
+faceAtlasTexture.colorSpace=THREE.SRGBColorSpace;
+faceAtlasTexture.magFilter=THREE.LinearFilter;
+faceAtlasTexture.minFilter=THREE.LinearMipmapLinearFilter;
 export function createAvatar(input={}) {
   const c=normalizeAvatar(input), root=new THREE.Group();
   const material=(color,roughness=.86)=>new THREE.MeshStandardMaterial({color,roughness});
@@ -37,7 +42,19 @@ export function createAvatar(input={}) {
   // Face is on the front (+Z), centered and aligned for every view.
   box(head,.105,.12,.025,-.19,.64,.374,dark);
   box(head,.105,.12,.025,.19,.64,.374,dark);
-  box(head,.25,.035,.025,0,.40,.374,material('#985c55'));
+  // Classic face texture selected in the face picker (16 × 24 atlas).
+  const faceTile=new THREE.Mesh(
+    new THREE.PlaneGeometry(.62,.62),
+    new THREE.MeshBasicMaterial({map:faceAtlasTexture,transparent:true,side:THREE.DoubleSide})
+  );
+  const faceCol=c.faceIndex%16, faceRow=Math.floor(c.faceIndex/16);
+  const faceMap=faceAtlasTexture.clone();
+  faceMap.needsUpdate=true;
+  faceMap.repeat.set(1/16,1/24);
+  faceMap.offset.set(faceCol/16,1-(faceRow+1)/24);
+  faceTile.material.map=faceMap;
+  faceTile.position.set(0,.60,.373);
+  head.add(faceTile);
   const arms=[], legs=[];
   for(const side of [-1,1]){
     const arm=new THREE.Group(); arm.position.set(side*.62,-.08,0); torso.add(arm); arms.push(arm);
