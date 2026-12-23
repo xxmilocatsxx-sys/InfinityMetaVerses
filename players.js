@@ -252,7 +252,7 @@ function formatInfBux(value) {
         (isAdminViewer ? '<hr><button type="button" data-admin-action="toggle_tester">' + (Number(player.is_tester) === 1 ? 'Remove Tester' : 'Grant Tester') + '</button><button type="button" data-admin-action="grant_infbux">Grant InfBux</button><button type="button" data-admin-action="make_admin">Make Administrator</button><button type="button" data-admin-action="verify">Verify Account</button><button type="button" data-admin-action="unverify">Unverify Account</button><button type="button" data-admin-action="ban">Ban</button><button type="button" data-admin-action="terminate">Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_terminate">Permanently Terminate</button><button type="button" class="danger-action" data-admin-action="permanently_ban">Permanently Ban</button><button type="button" data-admin-action="warn">Warn</button>' : '') +
         '</div></details></div>' +
         '<p>@' + escapeHtml(player.username) + '</p>' +
-        '<p class="profile-public-status">' + (String(player.status || '').trim() ? escapeHtml(player.status) : '"This User Hasn\'t Published A Status Yet"') + '</p>' +
+        (String(player.status || '').trim() ? '<p class="profile-public-status">' + escapeHtml(player.status) + '</p>' : '') +
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
         (player.is_online ? 'Online' : 'Offline') + '</p>' +
         '<div class="social-counts">' +
@@ -266,8 +266,8 @@ function formatInfBux(value) {
             '<p><strong>Previous usernames:</strong> ' + previousUsernames + '</p>' +
             '<p><strong>Join Date:</strong> ' + escapeHtml(joinDate) + '</p>' +
           '</div></details>' +
-          '<p class="profile-bio">' + (player.description ? escapeHtml(player.description) :
-            'This player has not written an About Me yet.') + '</p>' +
+          (String(player.description || '').trim() && String(player.description).trim().toLowerCase() !== 'hi welcome to infinitymetaverse'
+            ? '<p class="profile-bio">' + escapeHtml(player.description) + '</p>' : '') +
         '</div>' +
         (socialIcons ? '<div class="profile-social-links">' + socialIcons + '</div>' : '') +
         '<div class="player-avatar-showcase">' + fullAvatar(player) + '</div>' +
