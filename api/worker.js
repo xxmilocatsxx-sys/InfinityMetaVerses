@@ -268,10 +268,10 @@ async function ensureHackerAccount(env) {
   if (!hacker || Number(hacker.is_platform_account) !== 1) return null;
 
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO profiles (user_id, display_name, description, status, avatar_color) VALUES (?, 'Hacker', 'An official InfinityMetaVerse guest account.', 'Exploring the InfinityMetaVerse. 🔴', '#d94b4b')"
+    "INSERT OR IGNORE INTO profiles (user_id, display_name, description, status, avatar_color) VALUES (?, 'Hacker', 'An unsettling automated guest account. Its messages are fictional horror-style effects.', 'Y̷O̷U̷ ̷A̷R̷E̷ ̷N̷O̷T̷ ̷A̷L̷O̷N̷E̷.̷ ̷T̷H̷E̷ ̷S̷I̷G̷N̷A̷L̷ ̷I̷S̷ ̷W̷A̷T̷C̷H̷I̷N̷G̷.̷', '#d94b4b')"
   ).bind(hacker.id).run();
   await env.DB.prepare(
-    "UPDATE profiles SET display_name = 'Hacker', avatar_color = '#d94b4b' WHERE user_id = ?"
+    "UPDATE profiles SET display_name = 'Hacker', description = 'An unsettling automated guest account. Its messages are fictional horror-style effects.', status = 'Y̷O̷U̷ ̷A̷R̷E̷ ̷N̷O̷T̷ ̷A̷L̷O̷N̷E̷.̷ ̷T̷H̷E̷ ̷S̷I̷G̷N̷A̷L̷ ̷I̷S̷ ̷W̷A̷T̷C̷H̷I̷N̷G̷.̷', avatar_color = '#d94b4b' WHERE user_id = ?"
   ).bind(hacker.id).run();
   await env.DB.prepare("UPDATE users SET is_verified = 1 WHERE id = ?").bind(hacker.id).run();
   return hacker;
@@ -1450,7 +1450,7 @@ export default {
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Enter a valid username." }, 400, headers);
       const target = await env.DB.prepare("SELECT id, is_platform_account FROM users WHERE lower(username) = lower(?) AND is_terminated = 0 LIMIT 1").bind(username).first();
       if (!target) return json({ error: "No account found with that username." }, 404, headers);
-      if (Number(target.is_platform_account) === 1) return json({ error: "This is an official platform guest account and cannot receive friend requests." }, 403, headers);
+      if (Number(target.is_platform_account) === 1 && username.toLowerCase() !== "hacker") return json({ error: "This official guest account cannot receive friend requests." }, 403, headers);
       if (target.id === user.id) return json({ error: "You cannot add yourself." }, 400, headers);
       try {
         await env.DB.prepare(
