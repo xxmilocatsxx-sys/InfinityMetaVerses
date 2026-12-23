@@ -232,7 +232,7 @@ function formatInfBux(value) {
         : (typeof rawJoinDate === 'number' || /^\d+(?:\.\d+)?$/.test(String(rawJoinDate).trim()))
           ? new Date(Number(rawJoinDate) < 100000000000 ? Number(rawJoinDate) * 1000 : Number(rawJoinDate))
           : new Date(rawJoinDate);
-      const joinDate = Number(player.public_id) === 1
+      const joinDate = String(player.username || '').trim().toLowerCase() === 'lol'
         ? 'Test Account'
         : parsedJoinDate && !Number.isNaN(parsedJoinDate.getTime())
           ? 'Joined ' + parsedJoinDate.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
