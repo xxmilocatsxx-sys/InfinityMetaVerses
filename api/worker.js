@@ -50,7 +50,7 @@ async function sanitizeInappropriateUsername(env, user) {
   if (!user || (!containsBlockedLanguage(user.username) && !containsReservedPlatformName(user.username))) return user;
   const publicId = Number(user.public_id);
   if (!Number.isSafeInteger(publicId) || publicId < 1) return user;
-  const replacement = "InfinityMetaVerse_User_#" + publicId;
+  const replacement = "InfinityMetaVerse_User_" + publicId;
   const oldUsername = String(user.username);
   await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)").bind(user.id, oldUsername).run();
   const email = replacement.toLowerCase() + "@accounts.infinitymetaverse.invalid";
@@ -1199,18 +1199,7 @@ export default {
       if (!target) return json({ error: "Player not found or account is unavailable." }, 404, headers);
       const now = Math.floor(Date.now() / 1000);
       await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
-      let username = "";
-      for (let attempt = 0; attempt < 30; attempt++) {
-        const bytes = new Uint32Array(1);
-        crypto.getRandomValues(bytes);
-        const digits = String(bytes[0] % 1000000000).padStart(9, "0");
-        const candidate = "InfinityMetaVerse_User_" + digits;
-        const taken = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = lower(?) AND is_terminated = 0 LIMIT 1").bind(candidate).first();
-        const historical = await env.DB.prepare("SELECT h.username FROM username_history h JOIN users u ON u.id = h.user_id WHERE lower(h.username) = lower(?) AND u.is_terminated = 0 LIMIT 1").bind(candidate).first();
-        const reservation = await env.DB.prepare("SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1").bind(candidate, now).first();
-        if (!taken && !historical && !reservation) { username = candidate; break; }
-      }
-      if (!username) return json({ error: "A unique automatic username could not be generated. Please try again." }, 503, headers);
+      const username = "InfinityMetaVerse_User_" + publicId;
       await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)").bind(target.id, target.username).run();
       const email = username.toLowerCase() + "@accounts.infinitymetaverse.invalid";
       try {
