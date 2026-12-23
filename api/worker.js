@@ -227,9 +227,15 @@ async function ensureMoonAccount(env) {
   try {
     await env.DB.prepare("ALTER TABLE moon_profile_rotation ADD COLUMN is_online INTEGER NOT NULL DEFAULT 1").run();
   } catch {}
-  await env.DB.prepare(
+  const initialRotation = await env.DB.prepare(
     "INSERT OR IGNORE INTO moon_profile_rotation (user_id, last_rotated_at, rotation_index, is_online) VALUES (?, unixepoch(), 0, 1)"
   ).bind(moon.id).run();
+  if (initialRotation.meta?.changes) {
+    const now = Math.floor(Date.now() / 1000);
+    await env.DB.prepare(
+      "INSERT INTO player_presence (user_id, last_seen) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET last_seen = excluded.last_seen"
+    ).bind(moon.id, now).run();
+  }
   return moon;
 }
 
