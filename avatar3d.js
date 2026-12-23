@@ -1,8 +1,11 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { createAvatar } from './avatar-rig.js';
+import { createAvatar, animateAvatar } from './avatar-rig.js';
 (() => {
 'use strict';
 const canvas=document.getElementById('avatarCanvas');
+const walkButton=document.getElementById('toggleAvatarWalk');
+let previewWalking=false;
+walkButton?.addEventListener('click',()=>{previewWalking=!previewWalking;walkButton.textContent=previewWalking?'Stop walk preview':'Preview walk';walkButton.setAttribute('aria-pressed',String(previewWalking));});
 const ids=['bodyStyle','skinColor','shirtColor','pantsColor','clothingStyle','pantsStyle','hairStyle','hairColor','accessory'];
 const controls=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
 const defaults={bodyStyle:'man',skinColor:'#f2c6a0',shirtColor:'#335fff',pantsColor:'#26364f',clothingStyle:'classic',pantsStyle:'classic',hairStyle:'short',hairColor:'#38251f',accessory:'none',faceIndex:0};
@@ -176,5 +179,5 @@ document.getElementById('saveAvatar').addEventListener('click',save);
 document.getElementById('resetAvatar').addEventListener('click',()=>{applySettings(defaults);status.textContent='Avatar reset. Select Save Avatar to keep the default design.';});
 let dragging=false,lastX=0;canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!dragging)return;avatar.rotation.y+=(e.clientX-lastX)*.012;lastX=e.clientX;});const stop=()=>dragging=false;canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
 function resize(){const w=canvas.clientWidth||320,h=canvas.clientHeight||340;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(canvas);resize();load().then(loadBodyUpgrade);
-function frame(){requestAnimationFrame(frame);renderer.render(scene,camera);}frame();
+function frame(){requestAnimationFrame(frame);animateAvatar(avatar,performance.now()/1000,previewWalking);renderer.render(scene,camera);}frame();
 })();
