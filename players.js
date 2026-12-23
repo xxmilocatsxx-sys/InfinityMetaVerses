@@ -533,6 +533,28 @@ function formatInfBux(value) {
     loadPlayers(queryInput.value.trim());
   });
 
+  // Handle profile clicks inside the directory without a full page reload.
+  // This keeps the profile view transition reliable even if edge routing is stale.
+  grid.addEventListener('click', event => {
+    const link = event.target.closest('a.player-card[href]');
+    if (!link) return;
+    const match = new URL(link.href, window.location.origin).pathname.match(/^\\/user\\/(\\d+)\\/profile\\/?$/i);
+    if (!match) return;
+    event.preventDefault();
+    window.history.pushState({}, '', link.href);
+    loadProfile(match[1], true);
+  });
+
+  window.addEventListener('popstate', () => {
+    const route = window.location.pathname.replace(/\\/+$/, '');
+    const match = route.match(/^\\/(?:user|users)\\/(\\d+)\\/profile$/i);
+    if (match) {
+      loadProfile(match[1], true);
+    } else {
+      loadPlayers();
+    }
+  });
+
   // Hide the directory until the URL has been classified. This prevents a
   // profile URL from briefly displaying the Players directory while loading.
   directory.hidden = true;
