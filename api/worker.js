@@ -156,6 +156,101 @@ async function ensureProfileStatusColumn(env) {
   }
 }
 
+const MOON_STATUSES = [
+  "A little moonlight can make an ordinary day feel special. 🌙",
+  "Sending kindness across the InfinityMetaVerse! ✨",
+  "Hope your day is calm, bright, and full of good moments. ☁️",
+  "Keep being kind. The world needs more of it. 💙",
+  "A friendly hello from the Moon! 🌙",
+  "Small steps still take you somewhere wonderful. ⭐",
+  "Wishing everyone a peaceful and happy day! 🌼",
+  "Remember to take a break and enjoy the little things. 🍃",
+  "Good vibes are travelling through the galaxy today! 🚀",
+  "Be kind, stay curious, and keep creating. ✨",
+  "The stars look brighter when we help each other. 🌟",
+  "Hope you find something to smile about today. 😊"
+];
+const MOON_BIOS = [
+  "A friendly automated guest of InfinityMetaVerse. I share kind messages, positive thoughts, and a little moonlight. 🌙",
+  "Hello, players! I'm Moon_Guest, a platform-managed account here to spread kindness and cheerful vibes. ✨",
+  "Just a friendly Moon visitor. Be respectful, help others, and enjoy creating things together. 💙",
+  "A little corner of the galaxy for positivity, creativity, and friendly community moments. 🌌",
+  "Moon_Guest is an automated community account. Wishing everyone a safe, fun, and welcoming time! 🌙",
+  "Here to share gentle reminders: be kind, stay curious, and make today a good one. ⭐",
+  "A friendly platform guest orbiting InfinityMetaVerse and cheering on its creative community. 🚀",
+  "Sending positive thoughts to everyone exploring, building, and making friends. 🌼",
+  "A calm little presence in the community. Let's make InfinityMetaVerse welcoming for everyone. ☁️",
+  "Automated guest account sharing friendly updates every few hours. Have a lovely day! 💫",
+  "The Moon says: respect each other, enjoy the games, and keep your creativity shining. 🌙",
+  "A friendly hello from Moon_Guest. Hope your next adventure is a great one! 🌟"
+];
+
+async function ensureMoonAccount(env) {
+  await ensureProfileStatusColumn(env);
+  let moon = await env.DB.prepare(
+    "SELECT id, is_platform_account FROM users WHERE lower(username) = 'moon' AND is_terminated = 0 LIMIT 1"
+  ).first();
+
+  if (!moon) {
+    const reservation = await env.DB.prepare(
+      "SELECT username FROM username_reservations WHERE lower(username) = 'moon' AND reserved_until > ? LIMIT 1"
+    ).bind(Math.floor(Date.now() / 1000)).first();
+    if (reservation) return null;
+
+    const moonId = randomHex(16);
+    const salt = randomHex(16);
+    const unusablePasswordHash = salt + "$" + await passwordHash(randomHex(48), salt);
+    try {
+      await env.DB.prepare(
+        "INSERT INTO users (id, username, email, password_hash, joined_at, is_platform_account) VALUES (?, 'Moon', 'moon@accounts.infinitymetaverse.invalid', ?, ?, 1)"
+      ).bind(moonId, unusablePasswordHash, JOINED_ACHIEVEMENT_EPOCH).run();
+    } catch {}
+    moon = await env.DB.prepare(
+      "SELECT id, is_platform_account FROM users WHERE lower(username) = 'moon' AND is_terminated = 0 LIMIT 1"
+    ).first();
+  }
+
+  // Never take over a player-owned account that already uses this username.
+  if (!moon || Number(moon.is_platform_account) !== 1) return null;
+
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO profiles (user_id, display_name, description, status, avatar_color) VALUES (?, 'Moon_Guest', ?, ?, '#8b83e6')"
+  ).bind(moon.id, MOON_BIOS[0], MOON_STATUSES[0]).run();
+  await env.DB.prepare(
+    "UPDATE profiles SET display_name = 'Moon_Guest' WHERE user_id = ?"
+  ).bind(moon.id).run();
+
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS moon_profile_rotation (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, last_rotated_at INTEGER NOT NULL, rotation_index INTEGER NOT NULL DEFAULT 0)"
+  ).run();
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO moon_profile_rotation (user_id, last_rotated_at, rotation_index) VALUES (?, unixepoch(), 0)"
+  ).bind(moon.id).run();
+  return moon;
+}
+
+async function rotateMoonProfile(env) {
+  const moon = await ensureMoonAccount(env);
+  if (!moon) return;
+  const rotation = await env.DB.prepare(
+    "SELECT last_rotated_at, rotation_index FROM moon_profile_rotation WHERE user_id = ? LIMIT 1"
+  ).bind(moon.id).first();
+  if (!rotation) return;
+
+  const now = Math.floor(Date.now() / 1000);
+  if (now - Number(rotation.last_rotated_at || 0) < 5 * 60 * 60) return;
+
+  const nextIndex = (Number(rotation.rotation_index || 0) + 1) % MOON_STATUSES.length;
+  const claimed = await env.DB.prepare(
+    "UPDATE moon_profile_rotation SET last_rotated_at = ?, rotation_index = ? WHERE user_id = ? AND last_rotated_at = ?"
+  ).bind(now, nextIndex, moon.id, rotation.last_rotated_at).run();
+  if (!claimed.meta?.changes) return;
+
+  await env.DB.prepare(
+    "UPDATE profiles SET display_name = 'Moon_Guest', description = ?, status = ?, updated_at = ? WHERE user_id = ?"
+  ).bind(MOON_BIOS[nextIndex], MOON_STATUSES[nextIndex], now, moon.id).run();
+}
+
 async function ensureJoinedAchievementEpoch(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS imv_migrations (migration_key TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)").run();
   const migration = await env.DB.prepare("SELECT migration_key FROM imv_migrations WHERE migration_key = 'joined-achievements-2026-epoch' LIMIT 1").first();
@@ -616,6 +711,7 @@ export default {
       }
 
       const createdUser = await env.DB.prepare("SELECT public_id FROM users WHERE id = ? LIMIT 1").bind(id).first();
+      await ensureMoonAccount(env);
       const builderGirl = await env.DB.prepare("SELECT id FROM users WHERE public_id = 1 AND is_terminated = 0 LIMIT 1").first();
       if (builderGirl && builderGirl.id !== id) {
         await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, followed_id) VALUES (?, ?)")
@@ -1513,5 +1609,9 @@ const match = url.pathname.match(/^\/api\/communities\/([a-f0-9]+)(?:\/(join|lea
     }
 
     return json({ error: "Not found" }, 404, headers);
+  },
+
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(rotateMoonProfile(env));
   }
 };
