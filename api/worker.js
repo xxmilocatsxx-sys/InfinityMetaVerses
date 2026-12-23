@@ -49,7 +49,7 @@ function containsReservedPlatformName(value) {
 async function sanitizeInappropriateUsername(env, user) {
   if (!user || (!containsBlockedLanguage(user.username) && !containsReservedPlatformName(user.username))) return user;
   const publicId = Number(user.public_id);
-  if (!Number.isSafeInteger(publicId) || publicId < 1) return user;
+  if (!Number.isSafeInteger(publicId) || publicId < 0) return user;
   const replacement = "InfinityMetaVerse_User_" + publicId;
   const oldUsername = String(user.username);
   await env.DB.prepare("INSERT OR IGNORE INTO username_history (user_id, username) VALUES (?, ?)").bind(user.id, oldUsername).run();
@@ -985,7 +985,7 @@ export default {
       await autoVerifyEligibleUsers(env);
       const rawId = url.pathname.slice("/api/users/".length, -"/profile".length);
       const publicId = Number(rawId);
-      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Player not found." }, 404, headers);
+      if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Player not found." }, 404, headers);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_roles (user_id TEXT NOT NULL, role_key TEXT NOT NULL CHECK (role_key IN ('tester')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, role_key))").run();
       const player = await env.DB.prepare(
         "SELECT u.id, u.public_id, u.username, u.is_admin, u.is_premium, u.is_verified, u.is_permanently_banned, COALESCE(u.joined_at, u.created_at) AS joined_at, COALESCE(p.display_name, u.username) AS display_name, COALESCE(p.description, '') AS description, COALESCE(p.status, '') AS status, COALESCE(p.avatar_color, '#7657d9') AS avatar_color, COALESCE(p.avatar_config, '{}') AS avatar_config, COALESCE(p.social_links, '[]') AS social_links, CASE WHEN lower(u.username) = 'hacker' OR pp.last_seen >= ? THEN 1 ELSE 0 END AS is_online FROM users u LEFT JOIN profiles p ON p.user_id = u.id LEFT JOIN player_presence pp ON pp.user_id = u.id WHERE u.public_id = ? AND u.is_terminated = 0 AND u.is_permanently_banned = 0 LIMIT 1"
@@ -1124,7 +1124,7 @@ export default {
       if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
       const body = await bodyJson(request);
       const publicId = Number(body?.public_id);
-      if (!Number.isSafeInteger(publicId) || publicId < 1 || typeof body?.grant !== "boolean") return json({ error: "Enter a valid player ID and choose Grant or Remove Tester." }, 400, headers);
+      if (!Number.isSafeInteger(publicId) || publicId < 0 || typeof body?.grant !== "boolean") return json({ error: "Enter a valid player ID and choose Grant or Remove Tester." }, 400, headers);
       const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found or account is unavailable." }, 404, headers);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_roles (user_id TEXT NOT NULL, role_key TEXT NOT NULL CHECK (role_key IN ('tester')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, role_key))").run();
@@ -1144,7 +1144,7 @@ export default {
       if (!badgeTester) return json({ error: "Badge testing controls are restricted to Marrlow and BuilderCat administrator accounts." }, 403, headers);
       const body = await bodyJson(request);
       const publicId = Number(body?.public_id);
-      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid public player ID." }, 400, headers);
+      if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Enter a valid public player ID." }, 400, headers);
       const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found." }, 404, headers);
       if (target.id === admin.id) return json({ error: "You cannot terminate your own account." }, 400, headers);
@@ -1175,7 +1175,7 @@ export default {
       const body = await bodyJson(request);
       const publicId = Number(body?.public_id);
       const amount = parseInfBuxAmount(body?.amount);
-      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid player ID." }, 400, headers);
+      if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Enter a valid player ID." }, 400, headers);
       if (amount === null || amount < 1n) {
         return json({ error: "Enter a whole-number grant between 1 and 10^46 InfBux." }, 400, headers);
       }
@@ -1194,7 +1194,7 @@ export default {
       if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
       const body = await bodyJson(request);
       const publicId = Number(body?.public_id);
-      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid player ID." }, 400, headers);
+      if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Enter a valid player ID." }, 400, headers);
       const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found or account is unavailable." }, 404, headers);
       const now = Math.floor(Date.now() / 1000);
@@ -1217,7 +1217,7 @@ export default {
       const publicId = Number(body?.public_id);
       const action = String(body?.action || "");
       const reason = String(body?.reason || "").trim().slice(0, 500);
-      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid player ID." }, 400, headers);
+      if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Enter a valid player ID." }, 400, headers);
       const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found." }, 404, headers);
       if (target.id === admin.id && action !== "verify" && action !== "unverify") return json({ error: "You cannot moderate your own account." }, 400, headers);
@@ -1276,7 +1276,7 @@ export default {
       if (!allowedAdmin) return json({ error: "Premium testing controls are restricted to Marrlow and BuilderCat administrator accounts." }, 403, headers);
       const body = await bodyJson(request);
       const publicId = Number(body?.public_id);
-      if (!Number.isSafeInteger(publicId) || publicId < 1 || typeof body?.is_premium !== "boolean") {
+      if (!Number.isSafeInteger(publicId) || publicId < 0 || typeof body?.is_premium !== "boolean") {
         return json({ error: "Enter a valid player ID and choose Grant or Revoke Premium." }, 400, headers);
       }
       const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? AND is_terminated = 0 AND is_permanently_banned = 0 LIMIT 1").bind(publicId).first();
@@ -1295,7 +1295,7 @@ export default {
       if (!admin || admin.is_admin !== 1) return json({ error: "Administrator access required." }, 403, headers);
       const body = await bodyJson(request);
       const publicId = Number(body?.public_id);
-      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Enter a valid public player ID." }, 400, headers);
+      if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Enter a valid public player ID." }, 400, headers);
       const isAdmin = body?.is_admin;
       const isPremium = body?.is_premium;
       const isVerified = body?.is_verified;
@@ -1513,7 +1513,7 @@ export default {
       if (!user) return json({ error: "Sign in to unfriend players." }, 401, headers);
       const body = await bodyJson(request);
       const publicId = Number(body?.public_id);
-      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Invalid player ID." }, 400, headers);
+      if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Invalid player ID." }, 400, headers);
       const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found." }, 404, headers);
       if (target.id === user.id) return json({ error: "You cannot unfriend yourself." }, 400, headers);
@@ -1526,7 +1526,7 @@ export default {
 
     if (request.method === "GET" && url.pathname === "/api/social") {
       const publicId = Number(url.searchParams.get("public_id"));
-      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Invalid player ID." }, 400, headers);
+      if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Invalid player ID." }, 400, headers);
       const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found." }, 404, headers);
       const [friends, followers, following] = await Promise.all([
@@ -1555,7 +1555,7 @@ export default {
       if (!user) return json({ error: "Sign in to follow players." }, 401, headers);
       const body = await bodyJson(request);
       const publicId = Number(body?.public_id);
-      if (!Number.isSafeInteger(publicId) || publicId < 1) return json({ error: "Invalid player ID." }, 400, headers);
+      if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Invalid player ID." }, 400, headers);
       const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found." }, 404, headers);
       if (target.id === user.id) return json({ error: "You cannot follow yourself." }, 400, headers);
@@ -1575,7 +1575,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/social/list") {
       const publicId = Number(url.searchParams.get("public_id"));
       const type = String(url.searchParams.get("type") || "");
-      if (!Number.isSafeInteger(publicId) || publicId < 1 || !["friends", "followers", "following"].includes(type)) {
+      if (!Number.isSafeInteger(publicId) || publicId < 0 || !["friends", "followers", "following"].includes(type)) {
         return json({ error: "Invalid social list request." }, 400, headers);
       }
       const now = Math.floor(Date.now() / 1000);
