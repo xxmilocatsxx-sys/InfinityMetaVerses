@@ -74,6 +74,7 @@
       const profile = data.profile || {};
       byId('displayName').value = profile.display_name || '';
       byId('description').value = profile.description || '';
+      byId('profileStatus').value = profile.status || '';
       byId('avatarColor').value = profile.avatar_color || '#7657d9';
       if (byId('themeColor')) byId('themeColor').value = profile.theme_color || '#335fff';
       savedAvatarConfig = profile.avatar_config || {};
@@ -111,6 +112,7 @@
         body: JSON.stringify({
           display_name: byId('displayName').value.trim(),
           description: byId('description').value.trim(),
+          status: byId('profileStatus').value.trim(),
           avatar_color: byId('avatarColor').value,
           avatar_image: null,
           avatar_config: savedAvatarConfig,
