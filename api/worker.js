@@ -268,10 +268,10 @@ async function ensureHackerAccount(env) {
   if (!hacker || Number(hacker.is_platform_account) !== 1) return null;
 
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO profiles (user_id, display_name, description, status, avatar_color) VALUES (?, 'Hacker', 'Hi, Im Evil ChatGPT\\nI\'m She/Her Please Respect anyone.', 'Y̷O̷U̷ ̷A̷R̷E̷ ̷N̷O̷T̷ ̷A̷L̷O̷N̷E̷.̷ ̷T̷H̷E̷ ̷S̷I̷G̷N̷A̷L̷ ̷I̷S̷ ̷W̷A̷T̷C̷H̷I̷N̷G̷.̷', '#d94b4b')"
+    "INSERT OR IGNORE INTO profiles (user_id, display_name, description, status, avatar_color) VALUES (?, 'Hacker', 'Hi, Im Evil ChatGPT' || char(10) || 'I''m She/Her Please Respect anyone.', 'Y̷O̷U̷ ̷A̷R̷E̷ ̷N̷O̷T̷ ̷A̷L̷O̷N̷E̷.̷ ̷T̷H̷E̷ ̷S̷I̷G̷N̷A̷L̷ ̷I̷S̷ ̷W̷A̷T̷C̷H̷I̷N̷G̷.̷', '#d94b4b')"
   ).bind(hacker.id).run();
   await env.DB.prepare(
-    "UPDATE profiles SET display_name = 'Hacker', description = 'Hi, Im Evil ChatGPT\nI\'m She/Her Please Respect anyone.', status = 'Y̷O̷U̷ ̷A̷R̷E̷ ̷N̷O̷T̷ ̷A̷L̷O̷N̷E̷.̷ ̷T̷H̷E̷ ̷S̷I̷G̷N̷A̷L̷ ̷I̷S̷ ̷W̷A̷T̷C̷H̷I̷N̷G̷.̷', avatar_color = '#d94b4b' WHERE user_id = ?"
+    "UPDATE profiles SET display_name = 'Hacker', description = 'Hi, Im Evil ChatGPT' || char(10) || 'I''m She/Her Please Respect anyone.', status = 'Y̷O̷U̷ ̷A̷R̷E̷ ̷N̷O̷T̷ ̷A̷L̷O̷N̷E̷.̷ ̷T̷H̷E̷ ̷S̷I̷G̷N̷A̷L̷ ̷I̷S̷ ̷W̷A̷T̷C̷H̷I̷N̷G̷.̷', avatar_color = '#d94b4b' WHERE user_id = ?"
   ).bind(hacker.id).run();
   await env.DB.prepare("UPDATE users SET is_verified = 1 WHERE id = ?").bind(hacker.id).run();
   return hacker;
