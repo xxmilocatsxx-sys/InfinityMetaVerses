@@ -239,6 +239,44 @@ async function ensureMoonAccount(env) {
   return moon;
 }
 
+
+async function ensureHackerAccount(env) {
+  let hacker = await env.DB.prepare(
+    "SELECT id, is_platform_account FROM users WHERE lower(username) = 'hacker' AND is_terminated = 0 LIMIT 1"
+  ).first();
+
+  if (!hacker) {
+    const reservation = await env.DB.prepare(
+      "SELECT username FROM username_reservations WHERE lower(username) = 'hacker' AND reserved_until > ? LIMIT 1"
+    ).bind(Math.floor(Date.now() / 1000)).first();
+    if (reservation) return null;
+
+    const hackerId = randomHex(16);
+    const salt = randomHex(16);
+    const unusablePasswordHash = salt + "$" + await passwordHash(randomHex(48), salt);
+    try {
+      await env.DB.prepare(
+        "INSERT INTO users (id, username, email, password_hash, joined_at, is_platform_account, is_verified) VALUES (?, 'Hacker', 'hacker@accounts.infinitymetaverse.invalid', ?, ?, 1, 1)"
+      ).bind(hackerId, unusablePasswordHash, JOINED_ACHIEVEMENT_EPOCH).run();
+    } catch {}
+    hacker = await env.DB.prepare(
+      "SELECT id, is_platform_account FROM users WHERE lower(username) = 'hacker' AND is_terminated = 0 LIMIT 1"
+    ).first();
+  }
+
+  // Never take over a player-owned account with this username.
+  if (!hacker || Number(hacker.is_platform_account) !== 1) return null;
+
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO profiles (user_id, display_name, description, status, avatar_color) VALUES (?, 'Hacker', 'An official InfinityMetaVerse guest account.', 'Exploring the InfinityMetaVerse. 🔴', '#d94b4b')"
+  ).bind(hacker.id).run();
+  await env.DB.prepare(
+    "UPDATE profiles SET display_name = 'Hacker', avatar_color = '#d94b4b' WHERE user_id = ?"
+  ).bind(hacker.id).run();
+  await env.DB.prepare("UPDATE users SET is_verified = 1 WHERE id = ?").bind(hacker.id).run();
+  return hacker;
+}
+
 async function rotateMoonProfile(env) {
   const moon = await ensureMoonAccount(env);
   if (!moon) return;
@@ -918,6 +956,7 @@ export default {
           "INSERT OR IGNORE INTO follows (follower_id, followed_id) SELECT ?, id FROM users WHERE id <> ? AND is_terminated = 0"
         ).bind(builderGirl.id, builderGirl.id).run();
       }
+      await ensureHackerAccount(env);
       const query = String(url.searchParams.get("q") || "").trim().slice(0, 30);
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 30, 1), 50);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_testing_roles (user_id TEXT NOT NULL, role_key TEXT NOT NULL CHECK (role_key IN ('tester')), granted_at INTEGER NOT NULL, granted_by TEXT NOT NULL, PRIMARY KEY (user_id, role_key))").run();
@@ -1637,6 +1676,6 @@ const match = url.pathname.match(/^\/api\/communities\/([a-f0-9]+)(?:\/(join|lea
   },
 
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(rotateMoonProfile(env));
+    ctx.waitUntil(Promise.all([rotateMoonProfile(env), ensureHackerAccount(env)]));
   }
 };
