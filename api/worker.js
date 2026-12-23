@@ -20,6 +20,23 @@ function isAllowedOrigin(origin) {
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
 const PBKDF2_ITERATIONS = 100000;
 
+const BLOCKED_LANGUAGE = new Set([
+  "arse", "ass", "asshole", "bastard", "bitch", "bullshit", "crap",
+  "cunt", "damn", "dick", "douche", "fag", "faggot", "fuck", "fucker",
+  "fucking", "motherfucker", "nigger", "nigga", "penis", "piss", "porn",
+  "pussy", "rape", "retard", "shit", "slut", "twat", "whore",
+  "anal", "blowjob", "cock", "cum", "hentai", "jerkoff", "nude",
+  "orgasm", "sex", "sexual", "tits", "vagina", "vulva"
+]);
+
+function containsBlockedLanguage(value) {
+  const normalized = String(value || "").normalize("NFKD").toLowerCase()
+    .replace(/[013457@$]/g, char => ({ "0":"o", "1":"i", "3":"e", "4":"a", "5":"s", "7":"t", "@":"a", "$":"s" })[char])
+    .replace(/[^a-z0-9\s]/g, "");
+  const words = normalized.split(/\s+/).filter(Boolean);
+  return words.some(word => BLOCKED_LANGUAGE.has(word));
+}
+
 const CHATGPT_AVATAR_CONFIG = JSON.stringify({
   bodyStyle: "woman",
   skinColor: "#f2c6a0",
@@ -487,8 +504,9 @@ export default {
       const historical = await env.DB.prepare("SELECT h.username FROM username_history h JOIN users u ON u.id = h.user_id WHERE lower(h.username) = lower(?) AND u.is_terminated = 0 LIMIT 1").bind(username).first();
       const reserved = await env.DB.prepare("SELECT username FROM username_reservations WHERE lower(username) = lower(?) AND reserved_until > ? LIMIT 1").bind(username, now).first();
       const platformName = username.toLowerCase() === "chatgpt";
-      const available = !taken && !historical && !reserved && !platformName;
-      return json({ available, message: available ? "Username is available" : "Username taken by players" }, 200, headers);
+      const inappropriate = containsBlockedLanguage(username);
+      const available = !taken && !historical && !reserved && !platformName && !inappropriate;
+      return json({ available, message: inappropriate ? "That username contains inappropriate language." : (available ? "Username is available" : "Username taken by players") }, 200, headers);
     }
 
     if (request.method === "GET" && url.pathname === "/api/catalog") {
@@ -530,6 +548,7 @@ export default {
       const username = String(body?.username || "").trim();
       const email = username.toLowerCase() + "@accounts.infinitymetaverse.invalid";
       const password = String(body?.password || "");
+      if (containsBlockedLanguage(username)) return json({ error: "That username contains inappropriate language. Please choose another." }, 400, headers);
 
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
         return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
@@ -613,6 +632,7 @@ export default {
       const body = await bodyJson(request);
       const username = String(body?.username || "").trim();
       if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ error: "Username must be 3–20 characters using letters, numbers, or underscores." }, 400, headers);
+      if (containsBlockedLanguage(username)) return json({ error: "That username contains inappropriate language. Please choose another." }, 400, headers);
       if (username.toLowerCase() === user.username.toLowerCase()) return json({ ok: true, username: user.username, balance: null }, 200, headers);
       const now = Math.floor(Date.now() / 1000);
       await env.DB.prepare("DELETE FROM username_reservations WHERE reserved_until <= ?").bind(now).run();
@@ -1203,6 +1223,7 @@ export default {
       if (displayName.length > 24) return json({ error: "Display name must be 24 characters or fewer." }, 400, headers);
       if (description.length > 160) return json({ error: "Description must be 160 characters or fewer." }, 400, headers);
       if (profileStatus.length > 160) return json({ error: "Status must be 160 characters or fewer." }, 400, headers);
+      if (containsBlockedLanguage(displayName) || containsBlockedLanguage(description) || containsBlockedLanguage(profileStatus)) return json({ error: "Your display name, About Me, and status cannot contain inappropriate language." }, 400, headers);
       if (!/^#[0-9a-fA-F]{6}$/.test(avatarColor)) return json({ error: "Choose a valid avatar color." }, 400, headers);
       const hasThemeColor = body && Object.prototype.hasOwnProperty.call(body, "theme_color");
       const themeColor = String(body?.theme_color || "");
