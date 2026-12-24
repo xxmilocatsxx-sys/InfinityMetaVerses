@@ -10,20 +10,30 @@ const characterName=value=>{const text=String(value||'Player');return '<span cla
 const online=p=>Number(p?.is_online)===1||p?.is_online===true;
 const avatar=(p,cls='')=>'<div class="headshot-wrap '+cls+'"><span class="headshot">'+initial(p?.display_name||p?.username)+'</span><span class="presence-dot '+(online(p)?'online':'offline')+'" title="'+(online(p)?'Online':'Offline')+'"></span></div>';
 async function get(path){const r=await fetch(API+path,{credentials:'include'});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Could not load data');return d;}
-async function playerByName(username){try{const d=await get('/api/players?q='+encodeURIComponent(username)+'&limit=50');const list=d.players||d.results||[];return list.find(p=>String(p.username).toLowerCase()===String(username).toLowerCase())||{username};}catch{return{username};}}
 function gameCard(g){const title=esc(g.title||'Untitled game'),url=esc(g.launch_path||'play.html'),thumb=g.thumbnail_url?'<img src="'+esc(g.thumbnail_url)+'" alt="">':'<span class="game-placeholder">✦</span>';return '<a class="home-game-card" href="'+url+'"><div class="home-game-art">'+thumb+'</div><div class="home-game-info"><strong>'+title+'</strong><span>'+esc(g.category||'Experience')+'</span></div></a>';}
 function fillGames(id,list,empty){$(id).innerHTML=list.length?list.map(gameCard).join(''):'<p class="home-empty">'+empty+'</p>';}
 async function load(){
- try{const d=await get('/api/me'),u=d.user||{},name=u.display_name||u.username||'Player';$('ownDisplayname').textContent=name;$('ownUsername').textContent='@'+(u.username||'');$('ownHeadshot').textContent=initial(name);$('navAvatar').textContent=initial(name);$('ownNameBadges').innerHTML=badges(u);const dot=$('ownPresence');dot.className='presence-dot '+(online(u)?'online':'offline');dot.title=online(u)?'Online':'Offline';}
- catch(e){$('ownDisplayname').textContent='Profile unavailable';}
- try{const d=await get('/api/friends'),accepted=(d.friends||[]).filter(f=>f.status==='accepted');$('friendsHeading').textContent='Friends ('+accepted.length+')';const people=await Promise.all(accepted.slice(0,24).map(f=>playerByName(f.other_username)));$('friendList').innerHTML='<a class="add-friend-card" href="search-players.html"><span class="add-friend-icon">♟+</span><span>Add Friends</span></a>'+(people.length?people.map(p=>'<a class="friend-card" href="players.html'+(p.public_id?'?public_id='+encodeURIComponent(p.public_id):'?username='+encodeURIComponent(p.username||''))+'">'+avatar(p)+'<span class="friend-name">'+characterName(p.display_name||p.username||'Player')+'<span class="name-badges">'+badges(p)+'</span></span></a>').join(''):'<p class="home-empty">Your friends will appear here.</p>');}
- catch{$('friendList').innerHTML='<a class="add-friend-card" href="search-players.html"><span class="add-friend-icon">♟+</span><span>Add Friends</span></a><p class="home-empty">Friends could not be loaded.</p>';}
- try{const d=await get('/api/games'),games=d.games||[];fillGames('gameGrid',games.slice(0,12),'No games available yet.');const role=games.filter(g=>/role.?play|life|town|city|brookhaven|hospital|school/i.test((g.category||'')+' '+(g.title||'')));fillGames('roleplayGrid',(role.length?role:games).slice(0,12),'Roleplay experiences will appear here.');fillGames('popularGrid',games.slice().sort((a,b)=>(Number(b.playing)||0)-(Number(a.playing)||0)).slice(0,12),'Popular experiences will appear here.');}
- catch{$('gameGrid').innerHTML=$('roleplayGrid').innerHTML=$('popularGrid').innerHTML='<p class="home-empty">Games could not be loaded.</p>';}
-}
-const sb=$('settingsButton'),sm=$('settingsMenu');sb?.addEventListener('click',()=>{const open=sm.hidden;sm.hidden=!open;sb.setAttribute('aria-expanded',String(open));});
-document.addEventListener('click',e=>{if(sm&&!e.target.closest('.settings-wrap')){sm.hidden=true;sb?.setAttribute('aria-expanded','false');}});
-$('settingsLogout')?.addEventListener('click',async()=>{try{const r=await fetch(API+'/api/logout',{method:'POST',credentials:'include'});if(!r.ok)throw Error();location.href='login.html';}catch{alert('Could not log out. Please try again.');}});
-$('search')?.addEventListener('input',()=>{const q=$('search').value.trim().toLowerCase();document.querySelectorAll('.home-game-card').forEach(c=>c.hidden=!c.textContent.toLowerCase().includes(q));document.querySelectorAll('.friend-card').forEach(c=>c.hidden=!c.textContent.toLowerCase().includes(q));});
-load();
-})();
+ const [meResult,friendsResult,gamesResult]=await Promise.allSettled([
+  get('/api/me'),get('/api/friends'),get('/api/games')
+ ]);
+ if(meResult.status==='fulfilled'){
+  const d=meResult.value,u=d.user||{},name=u.display_name||u.username||'Player';
+  $('ownDisplayname').textContent=name;$('ownUsername').textContent='@'+(u.username||'');
+  $('ownHeadshot').textContent=initial(name);$('navAvatar').textContent=initial(name);
+  $('ownNameBadges').innerHTML=badges(u);const dot=$('ownPresence');
+  dot.className='presence-dot '+(online(u)?'online':'offline');dot.title=online(u)?'Online':'Offline';
+ }else{$('ownDisplayname').textContent='Profile unavailable';}
+ if(friendsResult.status==='fulfilled'){
+  const accepted=(friendsResult.value.friends||[]).filter(f=>f.status==='accepted').slice(0,24);
+  $('friendsHeading').textContent='Friends ('+accepted.length+')';
+  $('friendList').innerHTML='<a class="add-friend-card" href="search-players.html"><span class="add-friend-icon">♟+</span><span>Add Friends</span></a>'+
+   (accepted.length?accepted.map(f=>{const p={username:f.other_username};return '<a class="friend-card" href="players.html?username='+encodeURIComponent(p.username||'')+'">'+avatar(p)+'<span class="friend-name">'+characterName(p.username||'Player')+'</span></a>';}).join(''):'<p class="home-empty">Your friends will appear here.</p>');
+ }else{$('friendList').innerHTML='<a class="add-friend-card" href="search-players.html"><span class="add-friend-icon">♟+</span><span>Add Friends</span></a><p class="home-empty">Friends could not be loaded.</p>';}
+ if(gamesResult.status==='fulfilled'){
+  const games=gamesResult.value.games||[];
+  fillGames('gameGrid',games.slice(0,12),'No games available yet.');
+  const role=games.filter(g=>/role.?play|life|town|city|brookhaven|hospital|school/i.test((g.category||'')+' '+(g.title||'')));
+  fillGames('roleplayGrid',(role.length?role:games).slice(0,12),'Roleplay experiences will appear here.');
+  fillGames('popularGrid',games.slice().sort((a,b)=>(Number(b.playing)||0)-(Number(a.playing)||0)).slice(0,12),'Popular experiences will appear here.');
+ }else{$('gameGrid').innerHTML=$('roleplayGrid').innerHTML=$('popularGrid').innerHTML='<p class="home-empty">Games could not be loaded.</p>';}
+};
