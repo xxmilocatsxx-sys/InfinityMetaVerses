@@ -1,6 +1,6 @@
 (() => {
   // Each browser displays the update screen once for every published checker version.
-  const VERSION = "20261224-desktop-persistent-v1";
+  const VERSION = "20261224-desktop-persistent-v2";
   const STORAGE_KEY = "imv_seen_deployment_version";
   const DURATION = 60000;
   let screenShown = false;
