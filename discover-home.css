@@ -95,3 +95,20 @@
 .home-rebuild.imv-dark .nav-avatar{background:#343a43!important;color:#fff!important}
 .home-rebuild.imv-dark .own-headshot .headshot,.home-rebuild.imv-dark .friend-card .headshot{background:linear-gradient(145deg,#394555,#252d38)!important;color:#eaf0f8!important}
 .home-rebuild.imv-dark .presence-dot{border-color:#15171b!important}
+
+
+/* Fix unreadable button labels on the light Home page. */
+.home-rebuild button,
+.home-rebuild [role="button"],
+.home-rebuild .button,
+.home-rebuild input[type="button"],
+.home-rebuild input[type="submit"]{color:#303640!important}
+.home-rebuild .back-top{color:#fff!important}
+.home-rebuild .settings-menu button{color:#303947!important}
+.home-rebuild.imv-dark button,
+.home-rebuild.imv-dark [role="button"],
+.home-rebuild.imv-dark .button,
+.home-rebuild.imv-dark input[type="button"],
+.home-rebuild.imv-dark input[type="submit"]{color:#f1f3f5!important}
+.home-rebuild.imv-dark .back-top{color:#fff!important}
+.home-rebuild.imv-dark .settings-menu button{color:#f1f3f5!important}
