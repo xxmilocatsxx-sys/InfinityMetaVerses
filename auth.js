@@ -225,6 +225,16 @@
       body :where(.community-actions .secondary,.avatar-page-tabs button,.market-filters button,.catalog-tabs button,.profile-more summary,.profile-social-icon,.button-secondary){background:var(--imv-theme-soft)!important;color:var(--imv-theme-text)!important;border-color:var(--imv-theme-border)!important}
       body :where(.community-actions button,.players-search .button,.search-players-page .players-search .button,.social-add,.catalog-tabs button.active,.avatar-page-tabs button.active,.market-filters button.active){background:${theme}!important;color:#fff!important;border-color:${theme}!important}
       body :where(.home-rebuild .home-player,.home-rebuild .home-section,.home-rebuild .home-footer,.home-rebuild .home-game-card){background:transparent!important}
+      /* The Home page's own My Profile strip must use the signed-in Premium theme too. */
+      body.home-rebuild .home-player{background:var(--imv-theme-surface)!important;color:var(--imv-theme-text)!important;border:1px solid var(--imv-theme-border)!important;box-shadow:0 2px 8px var(--imv-theme-soft)!important;border-radius:12px!important}
+      body.home-rebuild .own-player-info,body.home-rebuild .displayname-line{color:var(--imv-theme-text)!important}
+      body.home-rebuild .own-displayname,body.home-rebuild .own-username{color:var(--imv-theme-text)!important}
+      body.home-rebuild .own-headshot .headshot{background:var(--imv-theme-soft)!important;color:var(--imv-theme-text)!important;border:1px solid var(--imv-theme-border)!important}
+      body.home-rebuild .own-headshot .presence-dot{border-color:var(--imv-theme-surface)!important}
+      body.home-rebuild .name-badges{color:var(--imv-theme-text)!important}
+      body.home-rebuild .mobile-bottom-nav{background:var(--imv-theme-surface)!important;color:var(--imv-theme-text)!important;border-color:var(--imv-theme-border)!important}
+      body.home-rebuild .mobile-bottom-nav a,body.home-rebuild .mobile-bottom-nav a.active{color:var(--imv-theme-text)!important}
+      body.home-rebuild .nav-avatar{background:var(--imv-theme-soft)!important;color:var(--imv-theme-text)!important;border-color:var(--imv-theme-border)!important}
       /* Player profile surfaces follow this viewer's saved Premium theme. */
       .player-profile,.player-profile .player-avatar-showcase,.player-profile .player-collection-panel,.player-profile .profile-big-badges,.player-profile .profile-communities,.player-profile .profile-more-content,.player-profile .profile-big-badge,.player-profile .badge-date-panel{background:var(--imv-theme-surface)!important;color:var(--imv-theme-text)!important;border-color:var(--imv-theme-border)!important}
       .player-profile :where(h2,h3,p,strong,span,small,label,li,a,summary){color:var(--imv-theme-text)!important}
