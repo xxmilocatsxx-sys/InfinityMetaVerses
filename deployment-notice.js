@@ -5,6 +5,8 @@
   const DURATION = 60000;
   let screenShown = false;
   let currentVersion = null;
+  let checkTimer = null;
+  let checking = false;
 
   function showUpdateScreen(version) {
     if (screenShown) return;
@@ -40,21 +42,42 @@
   }
 
   async function checkVersion() {
+    if (checking || screenShown) return;
+    checking = true;
     try {
-      const response=await fetch(VERSION_URL+"?t="+Date.now(),{cache:"no-store",credentials:"same-origin"});
-      if(!response.ok) return;
-      const data=await response.json();
-      if(!data || typeof data.version!=="string" || !data.version) return;
-      currentVersion=data.version;
-      let seen=null;
-      try { seen=localStorage.getItem(STORAGE_KEY); } catch (_) {}
-      if(seen!==currentVersion) showUpdateScreen(currentVersion);
-    } catch (_) {}
+      // Unique URL and no-cache headers stop caches hiding a newly published version.
+      const nonce = Date.now().toString(36) + Math.random().toString(36).slice(2);
+      const response = await fetch(VERSION_URL + "?imv_check=" + nonce, {
+        method: "GET", cache: "no-store", credentials: "same-origin",
+        headers: { "Cache-Control": "no-cache, no-store, max-age=0", "Pragma": "no-cache" }
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (!data || typeof data.version !== "string" || !data.version) return;
+      currentVersion = data.version;
+      let seen = null;
+      try { seen = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+      if (seen !== currentVersion) showUpdateScreen(currentVersion);
+    } catch (_) {
+      // Keep checking after temporary network failures.
+    } finally {
+      checking = false;
+    }
+  }
+
+  function scheduleCheck() {
+    window.clearTimeout(checkTimer);
+    checkTimer = window.setTimeout(async () => {
+      await checkVersion();
+      scheduleCheck();
+    }, CHECK_INTERVAL);
   }
 
   function start() {
     checkVersion();
-    window.setInterval(checkVersion,CHECK_INTERVAL);
+    scheduleCheck();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) checkVersion(); });
+    window.addEventListener("focus", checkVersion);
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",start,{once:true});
   else start();
