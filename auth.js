@@ -216,6 +216,16 @@
       body.home-rebuild .presence-dot{border-color:${theme}!important}
       body.home-rebuild .settings-button{color:var(--imv-theme-text)!important}
       body.home-rebuild .back-top{background:${theme}!important;color:#fff!important}
+      /* Player profile surfaces follow this viewer's saved Premium theme. */
+      .player-profile,.player-profile .player-avatar-showcase,.player-profile .player-collection-panel,.player-profile .profile-big-badges,.player-profile .profile-communities,.player-profile .profile-more-content,.player-profile .profile-big-badge,.player-profile .badge-date-panel{background:var(--imv-theme-surface)!important;color:var(--imv-theme-text)!important;border-color:var(--imv-theme-border)!important}
+      .player-profile :where(h2,h3,p,strong,span,small,label,li,a,summary){color:var(--imv-theme-text)!important}
+      .player-profile .profile-more summary,.player-profile .profile-big-badge:hover,.player-profile .profile-big-badge[aria-pressed="true"]{background:var(--imv-theme-soft)!important;border-color:var(--imv-theme-border)!important}
+      .player-profile .social-counts,.player-profile .social-counts a,.player-profile .join-date,.player-profile .profile-about-row p,.player-profile .profile-more-content p,.player-profile .profile-community-list span{color:var(--imv-theme-soft-text)!important}
+      .player-profile .social-counts strong{color:var(--imv-theme-text)!important}
+      .player-profile .player-menu summary,.player-profile .player-menu-panel{background:var(--imv-theme-surface)!important;color:var(--imv-theme-text)!important;border-color:var(--imv-theme-border)!important}
+      .player-profile .player-menu-panel button{color:var(--imv-theme-text)!important}
+      .player-profile .player-menu-panel button:hover{background:var(--imv-theme-soft)!important}
+      .player-profile .profile-social-icon,.player-profile .social-actions .button-secondary{background:var(--imv-theme-soft)!important;color:var(--imv-theme-text)!important;border-color:var(--imv-theme-border)!important}
     `;
   }
   window.IMVApplyAccountTheme = applyAccountTheme;
