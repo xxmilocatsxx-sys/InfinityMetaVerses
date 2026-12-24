@@ -161,3 +161,34 @@ body.discover-page{background:#f2f4f7;color:#232a35;font-family:Arial,Helvetica,
 @media(min-width:1100px) and (max-width:1399px){
   .home-game-grid,.game-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+
+
+/* Larger, easier-to-read typography on desktop; mobile sizing stays unchanged. */
+@media(min-width:1100px){
+  body{font-size:17px;line-height:1.55}
+  p,li,label,small,.muted,.description,.subtitle,.section-sub,.welcome-sub,
+  .card-info p,.status,.side-link,.nav-link,.button,.filter,
+  input,textarea,select{font-size:16px}
+  h1{font-size:38px}
+  h2{font-size:29px}
+  h3{font-size:21px}
+  .topbar,.topbar a{font-size:16px}
+  .brand{font-size:20px}
+  .discover-page .welcome-row h1{font-size:40px}
+  .discover-page .banner-copy h2{font-size:36px}
+  .discover-page .section-heading h2{font-size:26px}
+  .discover-page .card-info h3{font-size:18px}
+  .discover-page .card-info p{font-size:15px}
+  .discover-page .side-label{font-size:12px}
+  .imv-balance{font-size:15px}
+  .imv-balance-name{font-size:13px}
+}
+@media(min-width:1500px){
+  body{font-size:18px}
+  p,li,label,small,.muted,.description,.subtitle,.section-sub,.welcome-sub,
+  .card-info p,.status,.side-link,.nav-link,.button,.filter,
+  input,textarea,select{font-size:17px}
+  h1{font-size:42px}
+  h2{font-size:32px}
+  h3{font-size:23px}
+}
