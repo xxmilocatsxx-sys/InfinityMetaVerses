@@ -1440,7 +1440,7 @@ export default {
       if (displayName.length > 24) return json({ error: "Display name must be 24 characters or fewer." }, 400, headers);
       if (description.length > 160) return json({ error: "Description must be 160 characters or fewer." }, 400, headers);
       if (profileStatus.length > 160) return json({ error: "Status must be 160 characters or fewer." }, 400, headers);
-      if (containsBlockedLanguage(displayName) || containsBlockedLanguage(description) || containsBlockedLanguage(profileStatus)) return json({ error: "Your display name, About Me, and status cannot contain inappropriate language." }, 400, headers);
+      if (containsBlockedLanguage(displayName) || containsBlockedLanguage(description)) return json({ error: "Your display name and About Me cannot contain inappropriate language." }, 400, headers);
       if (containsReservedPlatformName(displayName)) return json({ error: "That display name is reserved for an official platform identity." }, 400, headers);
       if (!/^#[0-9a-fA-F]{6}$/.test(avatarColor)) return json({ error: "Choose a valid avatar color." }, 400, headers);
       const hasThemeColor = body && Object.prototype.hasOwnProperty.call(body, "theme_color");
