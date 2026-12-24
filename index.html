@@ -2,31 +2,31 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
-<meta name="description" content="Discover games and friends in InfinityMetaVerse.">
-<title>Discover — InfinityMetaVerse</title>
-<link rel="stylesheet" href="style.css?v=20261222-home"><link rel="stylesheet" href="roblox-2025.css?v=1"><link rel="stylesheet" href="discover-home.css?v=20261222-badgefix">
-<link rel="stylesheet" href="roblox-2013.css?v=20161222"></head>
-<body class="discover-page">
+<meta name="description" content="Play games and connect with friends in InfinityMetaVerse.">
+<title>Home — InfinityMetaVerse</title>
+<link rel="stylesheet" href="style.css?v=20261224-home"><link rel="stylesheet" href="roblox-2025.css?v=1"><link rel="stylesheet" href="discover-home.css?v=20261224-rebuild"><link rel="stylesheet" href="roblox-2013.css?v=20161222">
+</head>
+<body class="discover-page home-rebuild">
 <header class="topbar home-topbar" id="top">
-<a class="brand" href="index.html"><span class="brand-mark">∞</span><span>InfinityMetaVerse</span></a>
-<div class="top-search"><span>⌕</span><input id="search" type="search" placeholder="Search games and experiences..." aria-label="Search experiences"></div>
+<a class="brand" href="index.html"><span class="brand-mark">∞</span><span class="brand-word">Home</span></a>
+<div class="top-search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search" aria-label="Search games and players"></div>
 <div class="top-actions">
-<a class="imv-balance" id="infBuxBalance" href="catalog.html" hidden aria-label="Your InfBux balance"><span class="imv-balance-icon">◆</span><span id="infBuxAmount">0</span><span class="imv-balance-name">InfBux</span></a>
-<div class="settings-wrap"><button class="settings-button" id="settingsButton" type="button" aria-label="Settings" aria-expanded="false">⚙</button><div class="settings-menu" id="settingsMenu" hidden><a href="account.html">My profile</a><a href="avatar.html">Avatar</a><a href="catalog.html">InfBux and catalog</a><a href="premium.html">Premium</a><button type="button" id="settingsLogout">Log out</button></div></div>
-</div></header>
-<div class="page-layout">
-<aside class="sidebar"><p class="side-label">MENU</p>
-<a class="side-link selected" href="#discover">⌂ <span>Discover</span></a><a class="side-link" href="games.html">▣ <span>Games</span></a><a class="side-link" href="players.html">♧ <span>Players</span></a><a class="side-link" href="communities.html">▣ <span>Communities</span></a><a class="side-link" href="catalog.html">▦ <span>Catalog</span></a><a class="side-link" href="premium.html">✦ <span>Premium</span></a>
-<div class="side-divider"></div><p class="side-label">YOUR WORLD</p><a class="side-link" href="#friends">♧ <span>Friends</span></a><a class="side-link" href="account.html">♙ <span>My profile</span></a><a class="side-link" href="avatar.html">✧ <span>Avatar</span></a>
-</aside>
+<a class="imv-balance" id="infBuxBalance" href="catalog.html" hidden aria-label="Your InfBux balance"><span class="imv-balance-icon">◆</span><span id="infBuxAmount">0</span></a>
+<a class="header-icon" href="social.html" aria-label="Notifications">♟</a>
+<div class="settings-wrap"><button class="settings-button" id="settingsButton" type="button" aria-label="More options" aria-expanded="false">•••</button><div class="settings-menu" id="settingsMenu" hidden><a href="account.html">My profile</a><a href="avatar.html">Avatar</a><a href="catalog.html">Catalog</a><a href="premium.html">Premium</a><button type="button" id="settingsLogout">Log out</button></div></div>
+</div>
+</header>
 <main class="main-content home-content">
 <section class="home-player" aria-label="Your profile"><div class="headshot-wrap own-headshot"><a class="headshot" id="ownHeadshot" href="account.html">?</a><span class="presence-dot" id="ownPresence" title="Online"></span></div><div class="own-player-info"><div class="displayname-line"><a class="own-displayname" id="ownDisplayname" href="account.html">Loading profile…</a><span class="name-badges" id="ownNameBadges"></span></div><a class="own-username" id="ownUsername" href="account.html"></a></div></section>
-<section class="home-section" id="friends"><div class="home-section-heading"><h2>Friends</h2><a href="social.html?type=friends">See all</a></div><div class="friend-strip" id="friendList"><p class="home-loading">Loading friends…</p></div></section>
-<section class="home-section" id="discover"><div class="home-section-heading"><h2>Games</h2><a href="games.html">More games</a></div><div class="home-game-grid" id="gameGrid"><p class="home-loading">Loading games…</p></div></section>
-<section class="home-section" id="playedTogether"><div class="home-section-heading"><h2>Played Together</h2></div><div class="played-strip" id="playedTogetherList"><p class="home-empty">Players you meet in games will appear here.</p></div></section>
-<section class="home-section more-games"><div class="home-section-heading"><h2>More games</h2><a href="games.html">Explore all games</a></div><p class="home-empty">Discover more experiences in the Games directory.</p></section>
-<footer class="home-footer"><span>You have reached the end. Click to go back up.</span><a class="back-top" href="#top">Back to top ↑</a></footer>
-</main></div>
+<section class="home-section" id="friends"><div class="home-section-heading"><h2 id="friendsHeading">Friends</h2><a href="social.html?type=friends">→</a></div><div class="friend-strip" id="friendList"><a class="add-friend-card" href="players.html"><span class="add-friend-icon">♟+</span><span>Add Friends</span></a><p class="home-loading">Loading friends…</p></div></section>
+<section class="home-section" id="continue"><div class="home-section-heading"><h2>Continue</h2><a href="games.html">→</a></div><div class="home-game-strip" id="gameGrid"><p class="home-loading">Loading games…</p></div></section>
+<section class="home-section" id="roleplay"><div class="home-section-heading"><h2>Real World Roleplay</h2><a href="games.html?category=roleplay">→</a></div><div class="home-game-strip" id="roleplayGrid"><p class="home-loading">Loading games…</p></div></section>
+<section class="home-section" id="popular"><div class="home-section-heading"><h2>Popular experiences</h2><a href="games.html">→</a></div><div class="home-game-strip" id="popularGrid"><p class="home-loading">Loading games…</p></div></section>
+<footer class="home-footer"><span>InfinityMetaVerse</span><a class="back-top" href="#top">Back to top ↑</a></footer>
+</main>
+<nav class="mobile-bottom-nav" aria-label="Main navigation">
+<a class="active" href="index.html"><span>⌂</span><small>Home</small></a><a href="games.html"><span>▷</span><small>Games</small></a><a href="account.html"><span class="nav-avatar" id="navAvatar">?</span><small>Profile</small></a><a href="social.html"><span>▤</span><small>Chat</small></a><a href="players.html"><span>•••</span><small>More</small></a>
+</nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261213-2"></script><script src="auth.js?v=20261222-theme3"></script><script src="discover-home.js?v=20261222-1"></script><script src="deployment-notice.js?v=20261223-shared-clock"></script>
+<script src="app.js?v=20261213-2"></script><script src="auth.js?v=20261224-home"></script><script src="discover-home.js?v=20261224-rebuild"></script><script src="deployment-notice.js?v=20261223-shared-clock"></script>
 </body></html>
