@@ -27,7 +27,8 @@
     style.textContent = `
       #imv-deploy-screen{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#090b16;color:#fff;font-family:Arial,Helvetica,sans-serif;text-align:center;opacity:1;transition:opacity .35s ease}
       #imv-deploy-screen .imv-deploy-card{width:min(440px,100%)}
-      #imv-deploy-screen .imv-deploy-logo{width:92px;height:92px;margin:0 auto 25px;border-radius:25px;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#102d55 0%,#091629 68%);border:1px solid #174d78;box-shadow:0 0 12px #20cfff66,0 0 30px #155bff55,inset 0 0 18px #123c7066;color:transparent;font-size:66px;font-weight:900;line-height:1;background-image:linear-gradient(115deg,#b8f7ff 0%,#45dcff 42%,#247aff 58%,#102fbb 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 5px #54e5ff) drop-shadow(0 0 12px #176bff) drop-shadow(0 0 20px #123cff);animation:imv-neon-pulse 2.2s ease-in-out infinite alternate}
+      #imv-deploy-screen .imv-deploy-logo{width:112px;height:112px;margin:0 auto 25px;display:grid;place-items:center;background:transparent;border:0;box-shadow:none}
+      #imv-deploy-screen .imv-deploy-logo img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 5px #54e5ff) drop-shadow(0 0 12px #176bff) drop-shadow(0 0 20px #123cff);animation:imv-neon-pulse 2.2s ease-in-out infinite alternate}
       #imv-deploy-screen h1{font-size:clamp(25px,6vw,34px);margin:0 0 12px}
       #imv-deploy-screen p{color:#b8bdd0;line-height:1.6;margin:0}
       #imv-deploy-screen .imv-spinner{width:38px;height:38px;margin:26px auto 18px;border:4px solid #343b58;border-top-color:#9b8aff;border-radius:50%;animation:imv-spin .8s linear infinite}
@@ -44,7 +45,7 @@
     overlay.id = "imv-deploy-screen";
     overlay.setAttribute("role", "status");
     overlay.setAttribute("aria-live", "polite");
-    overlay.innerHTML = '<div class="imv-deploy-card"><div class="imv-deploy-logo">∞</div><h1>InfinityMetaVerse is updating</h1><p>A new website update is ready. Please wait while the updated experience finishes loading. This page will refresh automatically when the update is ready.</p><div class="imv-spinner" aria-hidden="true"></div><p>Update in progress · Please wait</p><div class="imv-progress" aria-hidden="true"><span></span></div><p class="imv-small">InfinityMetaVerse · Powered by imagination</p></div>';
+    overlay.innerHTML = '<div class="imv-deploy-card"><div class="imv-deploy-logo"><img src="/assets/admin-badge.webp?v=20261224-admin-neon" alt="InfinityMetaVerse Administrator logo"></div><h1>InfinityMetaVerse is updating</h1><p>A new website update is ready. Please wait while the updated experience finishes loading. This page will refresh automatically when the update is ready.</p><div class="imv-spinner" aria-hidden="true"></div><p>Update in progress · Please wait</p><div class="imv-progress" aria-hidden="true"><span></span></div><p class="imv-small">InfinityMetaVerse · Powered by imagination</p></div>';
     document.body.appendChild(overlay);
 
     window.setTimeout(() => window.location.reload(), remaining);
