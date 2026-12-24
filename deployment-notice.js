@@ -3,6 +3,7 @@
   // show the update screen, and refresh themselves without player interaction.
   const COMMIT_URL = "https://api.github.com/repos/xxmilocatsxx-sys/InfinityMetaVerses/commits/main";
   const DURATION = 60000;
+  const RECENT_UPDATE_WINDOW = 5 * 60 * 1000;
   const CHECK_INTERVAL = 3 * 1000;
   let knownCommit = null;
   let screenShown = false;
@@ -52,7 +53,7 @@
       if (knownCommit === null) {
         knownCommit = latest.sha;
         const remaining = DURATION - Math.max(0, Date.now() - latest.startedAt);
-        if (initial && remaining > 0) showUpdateScreen(remaining);
+        if (initial && latest.startedAt <= Date.now() && Date.now() - latest.startedAt < RECENT_UPDATE_WINDOW) showUpdateScreen(DURATION);
         return;
       }
       if (latest.sha !== knownCommit) {
