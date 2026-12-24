@@ -25,3 +25,49 @@
 .own-displayname{display:inline;}
 .friend-name .account-badge{width:14px;height:14px;min-width:14px;max-width:14px;flex-basis:14px;}
 .friend-name .account-badge img,.friend-name .account-badge svg{width:14px!important;height:14px!important;max-width:14px!important;max-height:14px!important;}
+
+/* 2026-12-24 classic mobile Home rebuild */
+.home-rebuild{background:#f4f5f7!important;color:#252a32!important;padding-bottom:76px}
+.home-rebuild .topbar{height:76px;background:#f4f5f7;border:0;box-shadow:none;padding:0 5%;gap:24px}
+.home-rebuild .brand{font-size:28px;color:#242a33;font-weight:800;min-width:170px}
+.home-rebuild .brand-mark{display:none}.home-rebuild .top-search{background:#e5e7ea;border:0;border-radius:9px;max-width:560px}
+.home-rebuild .top-search input{font-size:15px}.home-rebuild .top-actions{gap:12px}
+.home-rebuild .header-icon{font-size:24px;color:#303640}.home-rebuild .settings-button{border:0;background:transparent;font-size:19px}
+.home-rebuild .home-content{max-width:1500px;margin:0 auto}
+.home-rebuild .home-player{margin:22px 4% 8px;padding:0;background:transparent;border:0;box-shadow:none;gap:12px}
+.home-rebuild .own-headshot,.home-rebuild .own-headshot .headshot{width:46px;height:46px;flex-basis:46px;border-radius:50%}
+.home-rebuild .own-headshot .headshot{font-size:19px}
+.home-rebuild .own-player-info{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.home-rebuild .own-displayname{font-size:18px;font-weight:700}
+.home-rebuild .own-username{display:none}
+.home-rebuild .home-section{padding:20px 4% 4px}
+.home-rebuild .home-section-heading{justify-content:flex-start;gap:10px;margin-bottom:12px}
+.home-rebuild .home-section-heading h2{font-size:21px;font-weight:700}
+.home-rebuild .home-section-heading>a{font-size:24px;color:#303640;font-weight:400;line-height:1}
+.home-rebuild .friend-strip,.home-rebuild .home-game-strip{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 13px;scrollbar-width:none;overscroll-behavior-x:contain}
+.home-rebuild .friend-strip::-webkit-scrollbar,.home-rebuild .home-game-strip::-webkit-scrollbar{display:none}
+.home-rebuild .friend-card,.home-rebuild .add-friend-card{min-width:88px;max-width:96px;display:flex;align-items:center;flex-direction:column;gap:7px;text-align:center;color:#303640}
+.home-rebuild .friend-card .headshot-wrap,.home-rebuild .friend-card .headshot{width:76px;height:76px;flex-basis:76px;border-radius:50%}
+.home-rebuild .friend-card .headshot{font-size:26px}
+.home-rebuild .friend-card .presence-dot{right:1px;bottom:1px;width:15px;height:15px}
+.home-rebuild .friend-name{font-size:11px;font-weight:600;max-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-rebuild .add-friend-icon{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:#d9dce1;border:2px solid #8d929a;color:#454b55;font-size:29px}
+.home-rebuild .add-friend-card>span:last-child{font-size:11px;font-weight:600}
+.home-rebuild .home-game-card{flex:0 0 190px;width:190px;border:0;border-radius:10px;background:transparent;box-shadow:none;overflow:hidden}
+.home-rebuild .home-game-card:hover{transform:translateY(-2px);box-shadow:none}
+.home-rebuild .home-game-art{width:190px;height:132px;aspect-ratio:auto;border-radius:9px;background:#dce6f4;overflow:hidden;display:grid;place-items:center}
+.home-rebuild .home-game-art img{width:100%;height:100%;object-fit:cover}
+.home-rebuild .game-placeholder{font-size:45px;color:#477bdc}
+.home-rebuild .home-game-info{padding:8px 1px}
+.home-rebuild .home-game-info strong{font-size:14px;line-height:1.25;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#282e37}
+.home-rebuild .home-game-info span{font-size:11px;margin-top:5px;color:#69717d}
+.home-rebuild .home-footer{margin:25px 4% 0;padding:18px 0;border-top:1px solid #e0e2e5}
+.home-rebuild .mobile-bottom-nav{position:fixed;z-index:30;left:0;right:0;bottom:0;height:64px;background:#fff;border-top:1px solid #e1e3e6;display:flex;justify-content:space-around;align-items:center;padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+.home-rebuild .mobile-bottom-nav a{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;color:#6b727d;text-decoration:none;min-width:0}
+.home-rebuild .mobile-bottom-nav a>span{font-size:23px;line-height:25px;font-weight:600}
+.home-rebuild .mobile-bottom-nav small{font-size:10px}
+.home-rebuild .mobile-bottom-nav a.active{color:#202630}
+.home-rebuild .nav-avatar{width:27px;height:27px;border-radius:50%;background:#d9e5f6;color:#315d9e;display:grid;place-items:center;font-size:13px!important}
+.home-rebuild .home-loading,.home-rebuild .home-empty{font-size:12px;color:#78818d}
+@media(min-width:900px){.home-rebuild .home-game-card{flex-basis:210px;width:210px}.home-rebuild .home-game-art{width:210px;height:145px}.home-rebuild .home-section{padding-left:5%;padding-right:5%}}
+@media(max-width:600px){.home-rebuild .topbar{height:58px;padding:0 4%;gap:9px}.home-rebuild .brand{min-width:auto;font-size:22px}.home-rebuild .brand-word{display:inline}.home-rebuild .top-search{padding:0 8px;gap:6px}.home-rebuild .top-search input{font-size:12px;padding:9px 0}.home-rebuild .top-actions{gap:6px}.home-rebuild .header-icon{font-size:20px}.home-rebuild .settings-button{width:28px;height:32px;padding:0}.home-rebuild .home-player{margin-top:17px}.home-rebuild .home-section{padding-top:18px}.home-rebuild .home-game-card{flex-basis:160px;width:160px}.home-rebuild .home-game-art{width:160px;height:112px}.home-rebuild .friend-card .headshot-wrap,.home-rebuild .friend-card .headshot,.home-rebuild .add-friend-icon{width:68px;height:68px;flex-basis:68px}.home-rebuild .friend-card,.home-rebuild .add-friend-card{min-width:78px}}
