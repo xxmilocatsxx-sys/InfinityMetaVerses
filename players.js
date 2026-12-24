@@ -58,12 +58,6 @@ function formatInfBux(value) {
   }
 
 
-  function characterName(value) {
-    const name = String(value || '?');
-    const first = name.slice(0, 1);
-    const rest = name.slice(1);
-    return '<span class="imv-character-name"><span class="imv-character-initial">' + escapeHtml(first.toUpperCase()) + '</span><span class="imv-character-rest">' + escapeHtml(rest) + '</span></span>';
-  }
 
   function avatar(player, large = false) {
     const isPrivate = String(player.username || '').toLowerCase() === 'marrlow';
@@ -200,7 +194,7 @@ function formatInfBux(value) {
         }
         return '<a class="player-card" href="/user/' + encodeURIComponent(player.public_id) + '/profile">' +
           avatar(player) + '<div class="player-meta"><strong>' +
-          characterName(player.display_name || player.username) + badges(player) +
+          escapeHtml(player.display_name || player.username) + badges(player) +
           (Number(player.is_tester) === 1 ? ' <span class="tester-role-label" title="InfinityMetaVerse Tester" style="display:inline-block;margin-left:5px;padding:3px 8px;border-radius:4px;background:#e8f3ff;color:#1766b1;font-size:12px;font-weight:700;vertical-align:middle">Tester</span>' : '') + '</strong>' +
           '<span>@' + escapeHtml(player.username) + '</span><span class="presence ' +
           (player.is_online ? 'online' : '') + '">' +
