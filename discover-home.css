@@ -168,7 +168,7 @@ body.home-rebuild .back-top {
  .home-rebuild .home-content{margin-left:68px!important;width:calc(100% - 68px)!important}
 }
 @media(max-width:700px){
- .home-rebuild{padding-bottom:76px!important}
+ .home-rebuild{padding-bottom:0!important}
  .home-rebuild .home-sidebar{display:none!important}
  .home-rebuild .home-content{margin-left:auto!important;width:100%!important;max-width:1500px!important}
  .home-rebuild .mobile-bottom-nav{display:flex!important}
