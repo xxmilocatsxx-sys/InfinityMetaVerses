@@ -57,6 +57,14 @@ function formatInfBux(value) {
     }[char]));
   }
 
+
+  function characterName(value) {
+    const name = String(value || '?');
+    const first = name.slice(0, 1);
+    const rest = name.slice(1);
+    return '<span class="imv-character-name"><span class="imv-character-initial">' + escapeHtml(first.toUpperCase()) + '</span><span class="imv-character-rest">' + escapeHtml(rest) + '</span></span>';
+  }
+
   function avatar(player, large = false) {
     const isPrivate = String(player.username || '').toLowerCase() === 'marrlow';
     if (isPrivate) return '<div class="player-avatar' + (large ? ' player-avatar-large' : '') + ' avatar-private" aria-label="Avatar private"><span aria-hidden="true">🔒</span></div>';
@@ -192,7 +200,7 @@ function formatInfBux(value) {
         }
         return '<a class="player-card" href="/user/' + encodeURIComponent(player.public_id) + '/profile">' +
           avatar(player) + '<div class="player-meta"><strong>' +
-          escapeHtml(player.display_name || player.username) + badges(player) +
+          characterName(player.display_name || player.username) + badges(player) +
           (Number(player.is_tester) === 1 ? ' <span class="tester-role-label" title="InfinityMetaVerse Tester" style="display:inline-block;margin-left:5px;padding:3px 8px;border-radius:4px;background:#e8f3ff;color:#1766b1;font-size:12px;font-weight:700;vertical-align:middle">Tester</span>' : '') + '</strong>' +
           '<span>@' + escapeHtml(player.username) + '</span><span class="presence ' +
           (player.is_online ? 'online' : '') + '">' +
@@ -249,7 +257,7 @@ function formatInfBux(value) {
         ? player.previous_usernames.map(name => '@' + escapeHtml(name)).join(', ')
         : 'None';
       profileView.innerHTML = '<section class="player-profile">' + avatar(player) +
-        '<div class="profile-name-row"><h2>' + escapeHtml(player.display_name || player.username) + badges(player) + (Number(player.is_tester) === 1 ? ' <span class="tester-role-label" style="display:inline-block;margin-left:7px;padding:3px 8px;border-radius:4px;background:#e8f3ff;color:#1766b1;font-size:12px;font-weight:700;vertical-align:middle">Tester</span>' : '') + '</h2>' +
+        '<div class="profile-name-row"><h2>' + characterName(player.display_name || player.username) + badges(player) + (Number(player.is_tester) === 1 ? ' <span class="tester-role-label" style="display:inline-block;margin-left:7px;padding:3px 8px;border-radius:4px;background:#e8f3ff;color:#1766b1;font-size:12px;font-weight:700;vertical-align:middle">Tester</span>' : '') + '</h2>' +
         '<details class="player-menu"><summary aria-label="Player options" title="Player options">•••</summary><div class="player-menu-panel">' +
         '<button type="button" data-player-view="inventory">Inventory</button>' +
         '<button type="button" data-player-view="favourites">Favourites</button>' +
@@ -315,7 +323,7 @@ function formatInfBux(value) {
           const viewers = result.viewers || [];
           list.innerHTML = viewers.length ? viewers.map(item =>
             '<div style="padding:7px 0;border-top:1px solid #e5e8ef">' +
-              '<strong>' + escapeHtml(item.display_name || item.username) + '</strong>' + badges(item) +
+              '<strong>' + characterName(item.display_name || item.username) + '</strong>' + badges(item) +
               '<div style="font-size:12px;color:var(--muted,#666)">@' + escapeHtml(item.username) + '</div>' +
               '<div style="font-size:12px">Viewed your profile</div>' +
             '</div>'
