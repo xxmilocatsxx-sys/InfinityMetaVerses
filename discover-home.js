@@ -37,6 +37,7 @@ async function load(){
   fillGames('gameGrid',games.slice(0,12),'No games available yet.');
   const role=games.filter(g=>/role.?play|life|town|city|brookhaven|hospital|school/i.test((g.category||'')+' '+(g.title||'')));
   fillGames('roleplayGrid',(role.length?role:games).slice(0,12),'Roleplay experiences will appear here.');
+  fillGames('moreGamesGrid',games.slice(0,24),'More games will appear here.');
   fillGames('popularGrid',games.slice().sort((a,b)=>(Number(b.playing)||0)-(Number(a.playing)||0)).slice(0,12),'Popular experiences will appear here.');
   document.getElementById('gameGrid').addEventListener('click',event=>{const link=event.target.closest('a.home-game-card');if(!link)return;const g=recent.find(item=>String(item.launch_path||'play.html')===link.getAttribute('href'))||games.find(item=>String(item.launch_path||'play.html')===link.getAttribute('href'));if(g)saveGame(username,g);});
  }else{$('gameGrid').innerHTML=$('roleplayGrid').innerHTML=$('popularGrid').innerHTML='<p class="home-empty">Games could not be loaded.</p>';}
