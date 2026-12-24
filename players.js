@@ -257,7 +257,7 @@ function formatInfBux(value) {
         ? player.previous_usernames.map(name => '@' + escapeHtml(name)).join(', ')
         : 'None';
       profileView.innerHTML = '<section class="player-profile">' + avatar(player) +
-        '<div class="profile-name-row"><h2>' + characterName(player.display_name || player.username) + badges(player) + (Number(player.is_tester) === 1 ? ' <span class="tester-role-label" style="display:inline-block;margin-left:7px;padding:3px 8px;border-radius:4px;background:#e8f3ff;color:#1766b1;font-size:12px;font-weight:700;vertical-align:middle">Tester</span>' : '') + '</h2>' +
+        '<div class="profile-name-row"><h2>' + escapeHtml(player.display_name || player.username) + badges(player) + (Number(player.is_tester) === 1 ? ' <span class="tester-role-label" style="display:inline-block;margin-left:7px;padding:3px 8px;border-radius:4px;background:#e8f3ff;color:#1766b1;font-size:12px;font-weight:700;vertical-align:middle">Tester</span>' : '') + '</h2>' +
         '<details class="player-menu"><summary aria-label="Player options" title="Player options">•••</summary><div class="player-menu-panel">' +
         '<button type="button" data-player-view="inventory">Inventory</button>' +
         '<button type="button" data-player-view="favourites">Favourites</button>' +
@@ -323,7 +323,7 @@ function formatInfBux(value) {
           const viewers = result.viewers || [];
           list.innerHTML = viewers.length ? viewers.map(item =>
             '<div style="padding:7px 0;border-top:1px solid #e5e8ef">' +
-              '<strong>' + characterName(item.display_name || item.username) + '</strong>' + badges(item) +
+              '<strong>' + escapeHtml(item.display_name || item.username) + '</strong>' + badges(item) +
               '<div style="font-size:12px;color:var(--muted,#666)">@' + escapeHtml(item.username) + '</div>' +
               '<div style="font-size:12px">Viewed your profile</div>' +
             '</div>'
