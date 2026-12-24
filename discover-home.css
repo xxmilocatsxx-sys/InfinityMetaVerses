@@ -71,3 +71,27 @@
 .home-rebuild .home-loading,.home-rebuild .home-empty{font-size:12px;color:#78818d}
 @media(min-width:900px){.home-rebuild .home-game-card{flex-basis:210px;width:210px}.home-rebuild .home-game-art{width:210px;height:145px}.home-rebuild .home-section{padding-left:5%;padding-right:5%}}
 @media(max-width:600px){.home-rebuild .topbar{height:58px;padding:0 4%;gap:9px}.home-rebuild .brand{min-width:auto;font-size:22px}.home-rebuild .brand-word{display:inline}.home-rebuild .top-search{padding:0 8px;gap:6px}.home-rebuild .top-search input{font-size:12px;padding:9px 0}.home-rebuild .top-actions{gap:6px}.home-rebuild .header-icon{font-size:20px}.home-rebuild .settings-button{width:28px;height:32px;padding:0}.home-rebuild .home-player{margin-top:17px}.home-rebuild .home-section{padding-top:18px}.home-rebuild .home-game-card{flex-basis:160px;width:160px}.home-rebuild .home-game-art{width:160px;height:112px}.home-rebuild .friend-card .headshot-wrap,.home-rebuild .friend-card .headshot,.home-rebuild .add-friend-icon{width:68px;height:68px;flex-basis:68px}.home-rebuild .friend-card,.home-rebuild .add-friend-card{min-width:78px}}
+
+
+/* Homepage dark theme — isolated to the signed-in account's Home view */
+.home-rebuild.imv-dark{background:#15171b!important;color:#f1f3f5!important}
+.home-rebuild.imv-dark .topbar{background:#1d2025!important;color:#f1f3f5!important}
+.home-rebuild.imv-dark .brand,.home-rebuild.imv-dark .header-icon,.home-rebuild.imv-dark .own-displayname,.home-rebuild.imv-dark .home-section-heading h2,.home-rebuild.imv-dark .home-section-heading>a{color:#f1f3f5!important}
+.home-rebuild.imv-dark .top-search{background:#292d33!important}
+.home-rebuild.imv-dark .top-search input{color:#f1f3f5!important}
+.home-rebuild.imv-dark .settings-button{color:#f1f3f5!important}
+.home-rebuild.imv-dark .settings-menu{background:#252a30!important;border-color:#3b414a!important}
+.home-rebuild.imv-dark .settings-menu a,.home-rebuild.imv-dark .settings-menu button{color:#f1f3f5!important}
+.home-rebuild.imv-dark .settings-menu a:hover,.home-rebuild.imv-dark .settings-menu button:hover{background:#353b44!important}
+.home-rebuild.imv-dark .friend-card,.home-rebuild.imv-dark .add-friend-card{color:#f1f3f5!important}
+.home-rebuild.imv-dark .add-friend-icon{background:#343a43!important;border-color:#737b87!important;color:#f1f3f5!important}
+.home-rebuild.imv-dark .home-game-art{background:#292f38!important}
+.home-rebuild.imv-dark .home-game-info strong{color:#f1f3f5!important}
+.home-rebuild.imv-dark .home-game-info span,.home-rebuild.imv-dark .friend-name,.home-rebuild.imv-dark .home-loading,.home-rebuild.imv-dark .home-empty{color:#aeb6c2!important}
+.home-rebuild.imv-dark .home-footer{border-color:#343a43!important;color:#aeb6c2!important}
+.home-rebuild.imv-dark .mobile-bottom-nav{background:#1d2025!important;border-color:#343a43!important}
+.home-rebuild.imv-dark .mobile-bottom-nav a{color:#aeb6c2!important}
+.home-rebuild.imv-dark .mobile-bottom-nav a.active{color:#fff!important}
+.home-rebuild.imv-dark .nav-avatar{background:#343a43!important;color:#fff!important}
+.home-rebuild.imv-dark .own-headshot .headshot,.home-rebuild.imv-dark .friend-card .headshot{background:linear-gradient(145deg,#394555,#252d38)!important;color:#eaf0f8!important}
+.home-rebuild.imv-dark .presence-dot{border-color:#15171b!important}
