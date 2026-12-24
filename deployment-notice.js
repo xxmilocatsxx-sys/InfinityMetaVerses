@@ -45,7 +45,7 @@
     overlay.id = "imv-deploy-screen";
     overlay.setAttribute("role", "status");
     overlay.setAttribute("aria-live", "polite");
-    overlay.innerHTML = '<div class="imv-deploy-card"><div class="imv-deploy-logo">∞</div><h1>ChatGPT is updating InfinityMetaVerse</h1><p>A new website update has been deployed. Please wait while the updated experience finishes loading.</p><div class="imv-spinner" aria-hidden="true"></div><p>Update in progress · Please wait up to 1 minute</p><div class="imv-progress" aria-hidden="true"><span></span></div><p class="imv-small">InfinityMetaVerse · Powered by imagination</p></div>';
+    overlay.innerHTML = '<div class="imv-deploy-card"><div class="imv-deploy-logo">∞</div><h1>ChatGPT is updating InfinityMetaVerse</h1><p>A new website update has been deployed. Please wait while the updated experience finishes loading. The page will refresh automatically when the update is ready.</p><div class="imv-spinner" aria-hidden="true"></div><p>Update in progress · This page will refresh automatically</p><div class="imv-progress" aria-hidden="true"><span></span></div><p class="imv-small">InfinityMetaVerse · Powered by imagination</p></div>';
     document.body.appendChild(overlay);
 
     const bar = overlay.querySelector(".imv-progress span");
@@ -55,9 +55,10 @@
       bar.style.width = "100%";
     });
 
+    // Keep the update screen visible until the shared deployment window ends,
+    // then reload so the latest page assets and UI are fetched again.
     window.setTimeout(() => {
-      overlay.style.opacity = "0";
-      window.setTimeout(() => overlay.remove(), 400);
+      window.location.reload();
     }, remaining);
   }
 
