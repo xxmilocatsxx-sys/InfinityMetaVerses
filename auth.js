@@ -207,6 +207,15 @@
       .home-section-heading h2,.section-heading h2{text-decoration-color:${theme}!important}
       .premium-logo{border-color:${theme}!important}
       .topbar .button,.button:hover,.back-top:hover,.social-add:hover,.filter.active:hover{color:#fff!important;filter:brightness(1.06)}
+      /* Apply the saved Premium account theme to the rebuilt Home page too. */
+      html:has(body.home-rebuild),body.home-rebuild{background:${theme}!important;background-image:linear-gradient(135deg,color-mix(in srgb,${theme} 92%,#000),${theme})!important;color:${text}!important;color-scheme:${luminance < 0.42 ? 'dark' : 'light'}}
+      body.home-rebuild .topbar,body.home-rebuild .mobile-bottom-nav,body.home-rebuild .settings-menu{background:var(--imv-theme-surface)!important;color:var(--imv-theme-text)!important;border-color:var(--imv-theme-border)!important}
+      body.home-rebuild .top-search,body.home-rebuild .add-friend-icon,body.home-rebuild .home-game-art,body.home-rebuild .nav-avatar{background:color-mix(in srgb,var(--imv-theme-surface) 82%,${theme})!important;border-color:var(--imv-theme-border)!important}
+      body.home-rebuild :where(.brand,.header-icon,.own-displayname,.home-section-heading h2,.home-section-heading>a,.friend-card,.add-friend-card,.friend-name,.home-game-info strong,.home-game-info span,.home-loading,.home-empty,.home-footer,.mobile-bottom-nav a,.settings-menu a,.settings-menu button,.top-search input){color:var(--imv-theme-text)!important}
+      body.home-rebuild .home-game-card{background:transparent!important;border-color:var(--imv-theme-border)!important}
+      body.home-rebuild .presence-dot{border-color:${theme}!important}
+      body.home-rebuild .settings-button{color:var(--imv-theme-text)!important}
+      body.home-rebuild .back-top{background:${theme}!important;color:#fff!important}
     `;
   }
   window.IMVApplyAccountTheme = applyAccountTheme;
