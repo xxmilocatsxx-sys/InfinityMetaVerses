@@ -37,3 +37,7 @@ async function load(){
   fillGames('popularGrid',games.slice().sort((a,b)=>(Number(b.playing)||0)-(Number(a.playing)||0)).slice(0,12),'Popular experiences will appear here.');
  }else{$('gameGrid').innerHTML=$('roleplayGrid').innerHTML=$('popularGrid').innerHTML='<p class="home-empty">Games could not be loaded.</p>';}
 };
+
+// Start the homepage data requests after the page script is parsed.
+load().catch(error => console.error('InfinityMetaVerse homepage load failed:', error));
+})();
