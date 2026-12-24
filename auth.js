@@ -315,6 +315,12 @@
       });
   }
   // Load the signed-in account's own theme on each page; it is never shared with other viewers.
+  // Keep the page hidden until the saved account theme has been checked/applied.
+  // The tiny head bootstrap prevents a flash of the default unthemed page.
+  let themeRevealTimer = setTimeout(() => {
+    document.documentElement.classList.remove('imv-theme-pending');
+  }, 5000);
+
   fetch(API + '/api/me', { credentials: 'include' })
     .then(r => r.json())
     .then(data => {
@@ -325,6 +331,10 @@
           if (profileData.profile && profileData.profile.theme_color) applyAccountTheme(profileData.profile.theme_color);
         });
     })
-    .catch(() => {});
+    .catch(() => {})
+    .finally(() => {
+      clearTimeout(themeRevealTimer);
+      document.documentElement.classList.remove('imv-theme-pending');
+    });
 
 })();
