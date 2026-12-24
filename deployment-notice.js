@@ -28,14 +28,14 @@
     style.textContent = `
       #imv-deploy-screen{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#090b16;color:#fff;font-family:Arial,Helvetica,sans-serif;text-align:center;opacity:1;transition:opacity .35s ease}
       #imv-deploy-screen .imv-deploy-card{width:min(440px,100%)}
-      #imv-deploy-screen .imv-deploy-logo{width:76px;height:76px;margin:0 auto 25px;border-radius:22px;display:grid;place-items:center;background:#242b49;color:#a99aff;font-size:48px;font-weight:800}
+      #imv-deploy-screen .imv-deploy-logo{width:92px;height:92px;margin:0 auto 25px;border-radius:25px;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#102d55 0%,#091629 68%);border:1px solid #174d78;box-shadow:0 0 12px #20cfff66,0 0 30px #155bff55,inset 0 0 18px #123c7066;color:transparent;font-size:66px;font-weight:900;line-height:1;background-image:linear-gradient(115deg,#b8f7ff 0%,#45dcff 42%,#247aff 58%,#102fbb 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 5px #54e5ff) drop-shadow(0 0 12px #176bff) drop-shadow(0 0 20px #123cff);animation:imv-neon-pulse 2.2s ease-in-out infinite alternate}
       #imv-deploy-screen h1{font-size:clamp(25px,6vw,34px);margin:0 0 12px}
       #imv-deploy-screen p{color:#b8bdd0;line-height:1.6;margin:0}
       #imv-deploy-screen .imv-spinner{width:38px;height:38px;margin:26px auto 18px;border:4px solid #343b58;border-top-color:#9b8aff;border-radius:50%;animation:imv-spin .8s linear infinite}
       #imv-deploy-screen .imv-progress{height:5px;margin:22px 0 0;border-radius:9px;background:#252b40;overflow:hidden}
       #imv-deploy-screen .imv-progress span{display:block;width:0;height:100%;background:#9b8aff;transition:width ${remaining}ms linear}
       #imv-deploy-screen .imv-small{font-size:12px;margin-top:14px;color:#818aa5}
-      @keyframes imv-spin{to{transform:rotate(360deg)}}
+      @keyframes imv-spin{to{transform:rotate(360deg)}}\n      @keyframes imv-neon-pulse{from{filter:drop-shadow(0 0 4px #54e5ff) drop-shadow(0 0 9px #176bff) drop-shadow(0 0 15px #123cff)}to{filter:drop-shadow(0 0 8px #9af5ff) drop-shadow(0 0 16px #2685ff) drop-shadow(0 0 27px #174dff)}}
       @media(prefers-reduced-motion:reduce){#imv-deploy-screen .imv-spinner{animation:none}}
     `;
     document.head.appendChild(style);
