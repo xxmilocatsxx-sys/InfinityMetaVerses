@@ -1,16 +1,17 @@
 (() => {
-  // Each browser displays the update screen once for every published checker version.
-  const VERSION = "20261224-desktop-persistent-v2";
   const STORAGE_KEY = "imv_seen_deployment_version";
+  const VERSION_URL = "/deployment-version.json";
+  const CHECK_INTERVAL = 3000;
   const DURATION = 60000;
   let screenShown = false;
+  let currentVersion = null;
 
-  function showUpdateScreen() {
+  function showUpdateScreen(version) {
     if (screenShown) return;
     screenShown = true;
     const style = document.createElement("style");
     style.textContent = `
-      #imv-deploy-screen{visibility:visible!important;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#090b16;color:#fff;font-family:Arial,Helvetica,sans-serif;text-align:center;opacity:1;transition:opacity .35s ease}
+      #imv-deploy-screen{visibility:visible!important;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#090b16;color:#fff;font-family:Arial,Helvetica,sans-serif;text-align:center}
       #imv-deploy-screen .imv-deploy-card{width:min(440px,100%)}
       #imv-deploy-screen .imv-deploy-logo{width:140px;height:112px;margin:0 auto 25px;display:grid;place-items:center}
       #imv-deploy-screen .imv-deploy-logo img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 7px #168bff) drop-shadow(0 0 16px #075bba);animation:imv-neon-pulse 2.2s ease-in-out infinite alternate}
@@ -26,24 +27,35 @@
       @media(prefers-reduced-motion:reduce){#imv-deploy-screen .imv-spinner{animation:none}#imv-deploy-screen .imv-progress span{animation:none;left:0;width:100%;opacity:.75}}
     `;
     document.head.appendChild(style);
-    const overlay = document.createElement("div");
-    overlay.id = "imv-deploy-screen";
-    overlay.setAttribute("role", "status");
-    overlay.setAttribute("aria-live", "polite");
-    overlay.innerHTML = '<div class="imv-deploy-card"><div class="imv-deploy-logo"><img src="/assets/imv-logo.svg?v=20261224" alt="InfinityMetaVerse logo"></div><h1>InfinityMetaVerse is updating</h1><p>A new website update is ready. Please wait while the updated experience finishes loading. This page will refresh automatically when the update is ready.</p><div class="imv-spinner" aria-hidden="true"></div><p>Update in progress · Please wait</p><div class="imv-progress" aria-hidden="true"><span></span></div><p class="imv-small">InfinityMetaVerse · Powered by imagination</p></div>';
+    const overlay=document.createElement("div");
+    overlay.id="imv-deploy-screen";
+    overlay.setAttribute("role","status");
+    overlay.setAttribute("aria-live","polite");
+    overlay.innerHTML='<div class="imv-deploy-card"><div class="imv-deploy-logo"><img src="/assets/imv-logo.svg?v=20261224" alt="InfinityMetaVerse logo"></div><h1>InfinityMetaVerse is updating</h1><p>A new website update is ready. Please wait while the updated experience finishes loading. This page will refresh automatically when the update is ready.</p><div class="imv-spinner" aria-hidden="true"></div><p>Update in progress · Please wait</p><div class="imv-progress" aria-hidden="true"><span></span></div><p class="imv-small">InfinityMetaVerse · Powered by imagination</p></div>';
     document.body.appendChild(overlay);
     window.setTimeout(() => {
-      try { localStorage.setItem(STORAGE_KEY, VERSION); } catch (_) {}
+      try { localStorage.setItem(STORAGE_KEY, version); } catch (_) {}
       window.location.reload();
     }, DURATION);
   }
 
-  function start() {
-    let seen = null;
-    try { seen = localStorage.getItem(STORAGE_KEY); } catch (_) {}
-    if (seen !== VERSION) showUpdateScreen();
+  async function checkVersion() {
+    try {
+      const response=await fetch(VERSION_URL+"?t="+Date.now(),{cache:"no-store",credentials:"same-origin"});
+      if(!response.ok) return;
+      const data=await response.json();
+      if(!data || typeof data.version!=="string" || !data.version) return;
+      currentVersion=data.version;
+      let seen=null;
+      try { seen=localStorage.getItem(STORAGE_KEY); } catch (_) {}
+      if(seen!==currentVersion) showUpdateScreen(currentVersion);
+    } catch (_) {}
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
+  function start() {
+    checkVersion();
+    window.setInterval(checkVersion,CHECK_INTERVAL);
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",start,{once:true});
   else start();
 })();
