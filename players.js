@@ -192,8 +192,7 @@ function formatInfBux(value) {
         }
         return '<a class="player-card" href="/user/' + encodeURIComponent(player.public_id) + '/profile">' +
           avatar(player) + '<div class="player-meta"><strong>' +
-          escapeHtml(player.display_name || player.username) +
-          (Number(player.is_tester) === 1 ? ' <span class="tester-role-label" title="InfinityMetaVerse Tester" style="display:inline-block;margin-left:5px;padding:3px 8px;border-radius:4px;background:#e8f3ff;color:#1766b1;font-size:12px;font-weight:700;vertical-align:middle">Tester</span>' : '') + '</strong>' +
+          escapeHtml(player.display_name || player.username) + badges(player) + '</strong>' +
           '<span>@' + escapeHtml(player.username) + '</span><span class="presence ' +
           (player.is_online ? 'online' : '') + '">' +
           (player.is_online ? 'Online' : 'Offline') + '</span></div></a>';
