@@ -10,7 +10,7 @@
     screenShown = true;
     const style = document.createElement("style");
     style.textContent = `
-      #imv-deploy-screen{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#090b16;color:#fff;font-family:Arial,Helvetica,sans-serif;text-align:center;opacity:1;transition:opacity .35s ease}
+      #imv-deploy-screen{visibility:visible!important;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#090b16;color:#fff;font-family:Arial,Helvetica,sans-serif;text-align:center;opacity:1;transition:opacity .35s ease}
       #imv-deploy-screen .imv-deploy-card{width:min(440px,100%)}
       #imv-deploy-screen .imv-deploy-logo{width:140px;height:112px;margin:0 auto 25px;display:grid;place-items:center}
       #imv-deploy-screen .imv-deploy-logo img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 7px #168bff) drop-shadow(0 0 16px #075bba);animation:imv-neon-pulse 2.2s ease-in-out infinite alternate}
