@@ -1527,8 +1527,17 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/social") {
       const publicId = Number(url.searchParams.get("public_id"));
       if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Invalid player ID." }, 400, headers);
-      const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? LIMIT 1").bind(publicId).first();
+      const target = await env.DB.prepare("SELECT id, username FROM users WHERE public_id = ? LIMIT 1").bind(publicId).first();
       if (!target) return json({ error: "Player not found." }, 404, headers);
+
+      // Hacker automatically accepts every incoming friend request, including
+      // requests that were already pending before this behavior was added.
+      if (String(target.username || "").toLowerCase() === "hacker") {
+        await env.DB.prepare(
+          "UPDATE friendships SET status = 'accepted' WHERE addressee_id = ? AND status = 'pending'"
+        ).bind(target.id).run();
+      }
+
       const [friends, followers, following] = await Promise.all([
         env.DB.prepare("SELECT COUNT(*) AS total FROM friendships WHERE status = 'accepted' AND (requester_id = ? OR addressee_id = ?)").bind(target.id, target.id).first(),
         env.DB.prepare("SELECT COUNT(*) AS total FROM follows WHERE followed_id = ?").bind(target.id).first(),
