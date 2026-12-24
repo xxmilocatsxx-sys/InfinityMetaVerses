@@ -1,10 +1,9 @@
 (() => {
-  // All visitors use the same GitHub commit timestamp for the initial notice.
-  // Already-open pages also check periodically so they can announce an update
-  // before the player manually refreshes to see the new version.
+  // Check GitHub frequently so already-open pages notice a new commit quickly,
+  // show the update screen, and refresh themselves without player interaction.
   const COMMIT_URL = "https://api.github.com/repos/xxmilocatsxx-sys/InfinityMetaVerses/commits/main";
-  const DURATION = 60000;
-  const CHECK_INTERVAL = 5 * 60 * 1000;
+  const DURATION = 60000; // Keep the notice visible for one minute.
+  const CHECK_INTERVAL = 15 * 1000;
   let knownCommit = null;
   let screenShown = false;
 
