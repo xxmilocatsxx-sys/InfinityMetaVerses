@@ -117,3 +117,33 @@
 /* Remove the oversized blank area after the Home footer / Back to top. */
 .home-rebuild{padding-bottom:0!important}
 .home-rebuild .home-footer{padding-bottom:0!important;margin-bottom:0!important}
+
+
+/* Final Home-page bottom-gap correction: let the document end directly after Back to top. */
+html:has(body.home-rebuild),
+body.home-rebuild {
+  min-height: 0 !important;
+  height: auto !important;
+}
+body.home-rebuild {
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+}
+body.home-rebuild .home-content {
+  min-height: 0 !important;
+  height: auto !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+}
+body.home-rebuild .home-footer {
+  min-height: 0 !important;
+  height: auto !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+body.home-rebuild .back-top {
+  margin-bottom: 0 !important;
+}
+@media (min-width: 601px) {
+  body.home-rebuild .mobile-bottom-nav { display: none !important; }
+}
