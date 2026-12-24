@@ -3,7 +3,7 @@
   // show the update screen, and refresh themselves without player interaction.
   const COMMIT_URL = "https://api.github.com/repos/xxmilocatsxx-sys/InfinityMetaVerses/commits/main";
   const DURATION = 60000;
-  const CHECK_INTERVAL = 15 * 1000;
+  const CHECK_INTERVAL = 3 * 1000;
   let knownCommit = null;
   let screenShown = false;
 
