@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = "imv_seen_deployment_version_v2";
+  const STORAGE_KEY = "imv_seen_deployment_version_v3";
   const VERSION_URL = "/deployment-version.json";
   const CHECK_INTERVAL = 3000;
   const DURATION = 60000;
