@@ -217,6 +217,9 @@ function formatInfBux(value) {
       const social = await api('/api/social?public_id=' + encodeURIComponent(player.public_id));
       const viewerData = await api('/api/me');
       const viewer = viewerData.user;
+      if (viewer && Number(viewer.public_id) !== Number(player.public_id)) {
+        fetch(API + '/api/profile-view', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ public_id: player.public_id }) }).catch(() => {});
+      }
       const isAdminViewer = Number(viewer?.is_admin) === 1;
       const counts = social.counts || { friends: 0, followers: 0, following: 0 };
       const isOwnProfile = social.friend_status === 'self';
@@ -257,6 +260,7 @@ function formatInfBux(value) {
         (String(player.status || '').trim() ? '<p class="profile-public-status' + (String(player.username || '').toLowerCase() === 'hacker' ? ' hacker-glitch-status' : '') + '">&quot;' + escapeHtml(player.status) + '&quot;</p>' : '') +
         '<p class="presence ' + (player.is_online ? 'online' : '') + '">' +
         (player.is_online ? 'Online' : 'Offline') + '</p>' +
+        (isOwnProfile ? '<button class="button button-secondary" id="profileViewersButton" type="button" style="font-size:12px;padding:5px 10px;margin:4px 0">Viewers</button><section id="profileViewersPanel" hidden style="border:1px solid #d5dbea;border-radius:8px;padding:10px;margin:6px 0;max-width:420px;background:var(--card,#fff)"><h3 style="margin:0 0 8px;font-size:14px">Profile viewers</h3><div id="profileViewersList">Loading...</div></section>' : '') +
         '<div class="social-counts">' +
         '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '&type=friends"><strong>' + counts.friends + '</strong> Friends</a>' +
         '<a href="/social.html?public_id=' + encodeURIComponent(player.public_id) + '&type=followers"><strong>' + counts.followers + '</strong> Followers</a>' +
@@ -297,6 +301,27 @@ function formatInfBux(value) {
           const showcase = avatarCanvas.closest('.player-avatar-showcase');
           if (showcase) showcase.insertAdjacentHTML('beforeend', '<p class="players-status">The 3D avatar could not be rendered. Please refresh the profile.</p>');
         });
+      const viewersButton = document.getElementById('profileViewersButton');
+      if (viewersButton) viewersButton.addEventListener('click', async () => {
+        const panel = document.getElementById('profileViewersPanel');
+        const list = document.getElementById('profileViewersList');
+        if (!panel || !list) return;
+        panel.hidden = !panel.hidden;
+        if (panel.hidden) return;
+        list.textContent = 'Loading viewers...';
+        try {
+          const result = await api('/api/profile-viewers');
+          const viewers = result.viewers || [];
+          list.innerHTML = viewers.length ? viewers.map(item =>
+            '<div style="padding:7px 0;border-top:1px solid #e5e8ef">' +
+              '<strong>' + escapeHtml(item.display_name || item.username) + '</strong>' + badges(item) +
+              '<div style="font-size:12px;color:var(--muted,#666)">@' + escapeHtml(item.username) + '</div>' +
+              '<div style="font-size:12px">Viewed your profile</div>' +
+            '</div>'
+          ).join('') : '<p style="font-size:12px;margin:4px 0">No profile views yet.</p>';
+        } catch (error) { list.textContent = error.message; }
+      });
+
       const badgePanel = document.getElementById('badgeDatePanel');
       profileView.querySelectorAll('[data-badge-key]').forEach(button => button.addEventListener('click', () => {
         const key = button.dataset.badgeKey;
