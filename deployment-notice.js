@@ -3,18 +3,25 @@
   // show the update screen, and refresh themselves without player interaction.
   const COMMIT_URL = "https://api.github.com/repos/xxmilocatsxx-sys/InfinityMetaVerses/commits/main";
   const DURATION = 60000;
-  const RECENT_UPDATE_WINDOW = 5 * 60 * 1000;
+  const RECENT_UPDATE_WINDOW = 60 * 60 * 1000;
   const CHECK_INTERVAL = 3 * 1000;
   let knownCommit = null;
   let screenShown = false;
+  let latestCommit = null;
+  let commitETag = null;
 
   async function readLatestCommit() {
-    const response = await fetch(COMMIT_URL, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
+    const headers = { Accept: "application/vnd.github+json" };
+    if (commitETag) headers["If-None-Match"] = commitETag;
+    const response = await fetch(COMMIT_URL, { cache: "no-store", headers });
+    if (response.status === 304 && latestCommit) return latestCommit;
     if (!response.ok) throw new Error("Could not check the latest update.");
     const commit = await response.json();
     const startedAt = Date.parse(commit?.commit?.committer?.date || commit?.commit?.author?.date);
     if (!commit?.sha || !Number.isFinite(startedAt)) throw new Error("Invalid update information.");
-    return { sha: commit.sha, startedAt };
+    commitETag = response.headers.get("ETag") || commitETag;
+    latestCommit = { sha: commit.sha, startedAt };
+    return latestCommit;
   }
 
   function showUpdateScreen(remaining) {
