@@ -6,10 +6,10 @@
 <meta property="og:site_name" content="InfinityMetaVerse">
 <meta property="og:title" content="InfinityMetaVerse">
 <meta property="og:description" content="Play games and connect with friends in InfinityMetaVerse.">
-<meta property="og:image" content="https://infinitymetaverse.xxmilocatsxx.workers.dev/assets/admin-badge.webp">
+<meta property="og:image" content="https://infinitymetaverse.xxmilocatsxx.workers.dev/assets/imv-logo.svg">
 <meta property="og:image:alt" content="InfinityMetaVerse original logo">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://infinitymetaverse.xxmilocatsxx.workers.dev/assets/admin-badge.webp"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b16"><title>Achievements — InfinityMetaVerse</title><link rel="stylesheet" href="style.css?v=20261219-15"><link rel="stylesheet" href="roblox-2025.css?v=1">
+<meta name="twitter:image" content="https://infinitymetaverse.xxmilocatsxx.workers.dev/assets/imv-logo.svg"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b16"><title>Achievements — InfinityMetaVerse</title><link rel="stylesheet" href="style.css?v=20261219-15"><link rel="stylesheet" href="roblox-2025.css?v=1">
 <style>
 .ach-wrap{max-width:900px;margin:0 auto;padding:32px 20px 70px}.ach-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.ach-head h1{margin:5px 0;font-size:clamp(28px,5vw,42px)}.ach-player{color:#aeb6ca}.ach-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.ach-card{display:flex;align-items:center;gap:14px;padding:16px;background:#fff;color:#20242b;border:1px solid #dfe2e7;border-radius:12px}.ach-art{width:76px;height:76px;flex:none;display:grid;place-items:center}.ach-art svg,.ach-art img{width:72px;height:72px;object-fit:contain}.ach-name{font-weight:800}.ach-date{font-size:12px;color:#667085;margin-top:5px}.ach-empty{padding:24px;background:#121625;border:1px solid #292e42;border-radius:12px;color:#b8bdd0}.ach-back{color:#b7a7ff;text-decoration:none}.achievements-see-more{display:inline-block;margin-top:13px;color:#2454e8;font-size:13px;font-weight:800;text-decoration:none}.achievements-see-more:hover{text-decoration:underline}.ach-section-title{grid-column:1/-1;font-size:20px;font-weight:900;color:#20242b;margin:12px 0 0}
 </style></head><body class="discover-page"><header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">∞</span><span>InfinityMetaVerse</span></a><div class="top-actions"><a class="create-link" href="players.html">Players</a></div></header><main class="ach-wrap"><div class="ach-head"><div><p class="eyebrow">PLAYER PROFILE</p><h1>Achievements</h1><p class="ach-player" id="achPlayer">Loading achievements...</p><p class="ach-player" id="infBuxBalance">InfBux balance: loading...</p></div><a class="ach-back" id="backProfile" href="players.html">← Back to profile</a></div><div id="achievements" class="ach-grid"></div></main>
@@ -22,13 +22,13 @@ back.href='/players.html?public_id='+encodeURIComponent(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>{if(v==null||v==='')return 'Received date not recorded';const n=Number(v),d=new Date(Number.isFinite(n)?(n<100000000000?n*1000:n):v);return Number.isNaN(d.getTime())?'Received date not recorded':d.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});};
 const icons={
-administrator:'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="27" fill="#050505" stroke="#fff" stroke-width="5"/><ellipse cx="50" cy="50" rx="47" ry="16" transform="rotate(-24 50 50)" fill="none" stroke="#111" stroke-width="8"/><ellipse cx="50" cy="50" rx="47" ry="16" transform="rotate(-24 50 50)" fill="none" stroke="#aaa" stroke-width="2"/></svg>',
+administrator:'<img src="/assets/admin-badge.svg?v=20261224-neon" alt="">',
 account_terminator:'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#500707" stroke="#ed1717" stroke-width="7"/><path d="M25 29 37 17 78 58 66 70Z" fill="#25252b" stroke="#aaa" stroke-width="3"/><path d="m17 17 17-10 18 18-10 17Z" fill="#34343b" stroke="#ddd" stroke-width="3"/><path d="M24 76 76 24" stroke="#ff2929" stroke-width="5"/></svg>',
 verified:'<img src="/assets/verified-badge.png?v=20261222-check" alt="">',
 premium:'<span style="font-size:62px;font-weight:900;color:#c48b24">P</span>',
 roblox_plus:'<span style="font-size:62px;font-weight:900;color:#4f82e8">＋</span>',
 forever_premium:'<span style="font-size:62px;font-weight:900;color:#c48b24">P</span>',
-infinity_metaverse:'<span style="font-size:58px;font-weight:900;color:#1686ed">∞</span>',
+infinity_metaverse:'<img src="/assets/infinitymetaverse-achievement.svg?v=20261224-neon" alt="">',
 tester:'<span style="display:inline-flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:10px;background:#e8f3ff;color:#1766b1;font-size:15px;font-weight:900">TEST</span>'
 };
 const names={administrator:'Administrator',account_terminator:'Account Terminator',verified:'Verified',premium:'Premium',roblox_plus:'Roblox Plus',forever_premium:'Forever Premium',infinity_metaverse:'InfinityMetaVerse',tester:'Tester'};
