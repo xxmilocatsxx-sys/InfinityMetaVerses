@@ -1524,6 +1524,31 @@ export default {
       return json({ ok: true }, 200, headers);
     }
 
+    if (request.method === "POST" && url.pathname === "/api/profile-view") {
+      const viewer = await currentUser(request, env);
+      if (!viewer) return json({ error: "Sign in to record profile views." }, 401, headers);
+      const body = await bodyJson(request);
+      const publicId = Number(body?.public_id);
+      if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Invalid profile." }, 400, headers);
+      const target = await env.DB.prepare("SELECT id FROM users WHERE public_id = ? AND is_terminated = 0 LIMIT 1").bind(publicId).first();
+      if (!target) return json({ error: "Player not found." }, 404, headers);
+      if (target.id !== viewer.id) {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_views (profile_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, viewer_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, viewed_at INTEGER NOT NULL DEFAULT (unixepoch()), PRIMARY KEY (profile_user_id, viewer_user_id))").run();
+        await env.DB.prepare("INSERT INTO profile_views (profile_user_id, viewer_user_id, viewed_at) VALUES (?, ?, unixepoch()) ON CONFLICT(profile_user_id, viewer_user_id) DO UPDATE SET viewed_at = unixepoch()").bind(target.id, viewer.id).run();
+      }
+      return json({ ok: true }, 200, headers);
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/profile-viewers") {
+      const viewer = await currentUser(request, env);
+      if (!viewer) return json({ error: "Sign in to view your profile viewers." }, 401, headers);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_views (profile_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, viewer_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, viewed_at INTEGER NOT NULL DEFAULT (unixepoch()), PRIMARY KEY (profile_user_id, viewer_user_id))").run();
+      const result = await env.DB.prepare(
+        "SELECT u.public_id, u.username, u.is_admin, u.is_verified, u.is_premium, COALESCE(p.display_name, u.username) AS display_name, v.viewed_at FROM profile_views v JOIN users u ON u.id = v.viewer_user_id LEFT JOIN profiles p ON p.user_id = u.id WHERE v.profile_user_id = ? AND u.is_terminated = 0 ORDER BY v.viewed_at DESC LIMIT 100"
+      ).bind(viewer.id).all();
+      return json({ viewers: result.results || [] }, 200, headers);
+    }
+
     if (request.method === "GET" && url.pathname === "/api/social") {
       const publicId = Number(url.searchParams.get("public_id"));
       if (!Number.isSafeInteger(publicId) || publicId < 0) return json({ error: "Invalid player ID." }, 400, headers);
