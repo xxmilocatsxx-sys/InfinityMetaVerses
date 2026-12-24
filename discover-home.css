@@ -112,3 +112,8 @@
 .home-rebuild.imv-dark input[type="submit"]{color:#f1f3f5!important}
 .home-rebuild.imv-dark .back-top{color:#fff!important}
 .home-rebuild.imv-dark .settings-menu button{color:#f1f3f5!important}
+
+
+/* Remove the oversized blank area after the Home footer / Back to top. */
+.home-rebuild{padding-bottom:0!important}
+.home-rebuild .home-footer{padding-bottom:0!important;margin-bottom:0!important}
