@@ -1,7 +1,9 @@
 const ALLOWED_ORIGINS = new Set([
   "https://infinitymetaverse.xxmilocatsxx.workers.dev",
   "https://infinitymetaverse.pages.dev",
-  "https://infinitymetaverses.pages.dev"
+  "https://infinitymetaverses.pages.dev",
+  "https://rodaxi.rodaxi.workers.dev",
+  "https://rodaxilol.rodaxi.workers.dev"
 ]);
 
 function isAllowedOrigin(origin) {
