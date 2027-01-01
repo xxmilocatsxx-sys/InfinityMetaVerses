@@ -11,7 +11,7 @@ function isAllowedOrigin(origin) {
     const url = new URL(origin);
     if (url.protocol !== "https:" || url.origin !== origin) return false;
     return ALLOWED_ORIGINS.has(origin) ||
-      /^rodaxi(?:-[a-z0-9-]+)?\\.rodaxi\\.workers\\.dev$/i.test(url.hostname) ||
+      /^rodaxi(?:-[a-z0-9-]+)?\.rodaxi\.workers\.dev$/i.test(url.hostname) ||
       /^infinitymetaverse(?:-[a-z0-9-]+)?\.xxmilocatsxx\.workers\.dev$/i.test(url.hostname) ||
       /^(?:[a-z0-9-]+\.)*infinitymetaverse(?:s)?\.pages\.dev$/i.test(url.hostname) ||
       /^infinitymetaverse(?:s)?-[a-z0-9-]+\.pages\.dev$/i.test(url.hostname);
