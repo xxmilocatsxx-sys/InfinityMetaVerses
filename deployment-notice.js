@@ -33,7 +33,7 @@
     overlay.id="imv-deploy-screen";
     overlay.setAttribute("role","status");
     overlay.setAttribute("aria-live","polite");
-    overlay.innerHTML='<div class="imv-deploy-card"><div class="imv-deploy-logo"><img src="/assets/imv-logo.svg?v=20261224" alt="InfinityMetaVerse logo"></div><h1>InfinityMetaVerse is updating</h1><p>A new website update is ready. Please wait while the updated experience finishes loading. This page will refresh automatically when the update is ready.</p><div class="imv-spinner" aria-hidden="true"></div><p>Update in progress · Please wait</p><div class="imv-progress" aria-hidden="true"><span></span></div><p class="imv-small">InfinityMetaVerse · Powered by imagination</p></div>';
+    overlay.innerHTML='<div class="imv-deploy-card"><div class="imv-deploy-logo"><img src="/assets/imv-logo.svg?v=20261224" alt="RODAXI logo"></div><h1>RODAXI is updating</h1><p>A new website update is ready. Please wait while the updated experience finishes loading. This page will refresh automatically when the update is ready.</p><div class="imv-spinner" aria-hidden="true"></div><p>Update in progress · Please wait</p><div class="imv-progress" aria-hidden="true"><span></span></div><p class="imv-small">RODAXI · Powered by imagination</p></div>';
     document.body.appendChild(overlay);
     window.setTimeout(() => {
       try { localStorage.setItem(STORAGE_KEY, version); } catch (_) {}
