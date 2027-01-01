@@ -1,20 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "infinitymetaverse-api",
-  "main": "api/worker.js",
+  "name": "rodaxi",
+  "main": "site-worker.js",
   "compatibility_date": "2026-12-12",
   "workers_dev": true,
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "infinitymetaverse-db-v2",
-      "database_id": "70995de2-0325-4cad-9401-04fbafeb8f69",
-      "migrations_dir": "migrations-v2"
-    }
-  ],
-  "triggers": {
-    "crons": [
-      "*/5 * * * *"
-    ]
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": true
   }
 }
