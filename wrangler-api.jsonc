@@ -8,7 +8,7 @@
     {
       "binding": "DB",
       "database_name": "infinitymetaverse-db-v2",
-      "database_id": "70995de2-0325-4cad-9401-04fbafeb8f69",
+      "database_id": "06ef58d5-c216-4f04-8a3e-bc9ad9b7ac00",
       "migrations_dir": "migrations-v2"
     }
   ],
