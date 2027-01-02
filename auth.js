@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const API = 'https://rodaxi.rodaxi.workers.dev';
+  const API = 'https://infinitymetaverse-api.xxmilocatsxx.workers.dev';
   function formatInfBux(value) {
   let n;
   try { n = BigInt(String(value ?? '0')); } catch { return '0'; }
